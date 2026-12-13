@@ -43,6 +43,7 @@ Keyboard(chord?: string, scale?: any, follow?: boolean, octaves?: number) — A 
 
 ### Playing
 ProgressionTimeline(chords: (string | {name: string, roman?: string, beats?: number})[], beats?: number, instrument?: "guitar" | "ukulele" | "piano", diagrams?: boolean, title?: string) — The main playable: bars of chords with a big play button, one-bar count-in, a playhead and the current chord glowing in time. It plays with the screen's StrumGrid or PickPattern, TempoSlider and Metronome. beats = beats per chord (4 = one bar). diagrams: true adds a chart for each chord.
+Tab(title: string, tab: string, tempo?: number, instrument?: "guitar" | "ukulele", beats?: number) — Tablature that plays, with a cursor, speed 50/75/100% and bar looping. tab: bars split by "|", events by spaces. Event = notes "/" duration: "6:0/8" is string 6 (lowest) open for an eighth; "6:0+5:2+4:2/4" a chord for a quarter; "-/8" a rest; durations 1 2 4 8 16, "." dots ("4."); string 1 is the highest; fret 0-24 or x (dead note); add pm for palm mute ("6:0pm/16") and ~ to let ring ("2:5~/2"). Every bar must add up to the meter. Only public-domain melodies or your own original riffs and exercises; for a copyrighted song write an original riff in a similar style and say so in a Text.
 StrumGrid(pattern: $binding<string>, shuffle?: $binding<boolean>, label?: string) — An editable strum pattern for one bar. pattern: 8 steps of D (down), U (up), x (muted chuck), - (rest), e.g. "D-DU-UDU"; 6 steps for 3/4, 16 for sixteenths. shuffle: true for a swung/shuffle feel (blues).
 PickPattern(pattern: $binding<string>, instrument?: "guitar" | "ukulele" | "piano") — An editable fingerpicking pattern for one bar: space-separated steps, B = bass string of the chord, A = alternate bass, 1-6 = strings counted from the highest (1 = high e), - = rest, "+" pinches two (B+1). 8 steps, e.g. "B 3 2 1 A 3 2 1". Setting it makes the timeline play picked.
 Metronome(on?: $binding<boolean>, beats?: number) — Beat lights with an accented 1, and an on/off click that follows the tempo. on: bind a $boolean. beats: beats per bar.
@@ -317,6 +318,12 @@ history = Query("practice.log", {}, {})
 logIt = Mutation("log.session", {title: "Tune and check D", bpm: 0})
 log = Card([PracticeLog(history), Button("Log practice", Action([@Run(logIt), @Run(history)]))], "Today")
 
+root = Screen("Ode to Joy, single notes", [intro, melody, feel], "Beethoven's tune on the top two strings.", ["Melody", "Tab", "Beginner"])
+intro = Text("Use one finger per fret: index on 1, ring on 3. Start at 50% and speed up when it's clean.", "lead")
+melody = Tab("Ode to Joy", "1:0/4 1:0/4 1:1/4 1:3/4 | 1:3/4 1:1/4 1:0/4 2:3/4 | 2:1/4 2:1/4 2:3/4 1:0/4 | 1:0/4. 2:3/8 2:3/2", 100, "guitar", 4)
+$click = true
+feel = Stack([Metronome($click, 4)], "row")
+
 
 ## Edit Mode
 
@@ -367,6 +374,6 @@ Before finishing, walk your output and verify:
 - Every ProgressionTimeline plays with the screen's StrumGrid or PickPattern, TempoSlider and Metronome: put a TempoSlider and a Metronome on the same screen, plus a StrumGrid or PickPattern when the student plays along.
 - Listening: for tuning use Tuner with Query("mic.pitch", {instrument: "guitar"}, {}, 0.1). To check a chord use ChordCheck with Query("mic.chord", {target: "G"}, {}, 0.25).
 - To log practice: logIt = Mutation("log.session", {title: "...", bpm: $bpm}) and Button("Log practice", Action([@Run(logIt), @Run(history)])) with history = Query("practice.log", {}, {}) shown in PracticeLog(history).
-- COPYRIGHT: never write song lyrics, not even one line or a paraphrase. For a named song that is not public domain or traditional, give the chord progression as commonly played plus Text("Chords as you know them: check against your source.", "muted"), or ask the student to paste their chords; never lyrics. Public-domain and traditional songs (House of the Rising Sun, Greensleeves, Scarborough Fair, Amazing Grace, blues and folk standards) may be named, still without lyrics.
+- COPYRIGHT: never write song lyrics, not even one line or a paraphrase. For a named song that is not public domain or traditional, give the chord progression as commonly played plus Text("Chords as you know them: check against your source.", "muted"), or ask the student to paste their chords; never lyrics. Public-domain and traditional songs (House of the Rising Sun, Greensleeves, Scarborough Fair, Amazing Grace, blues and folk standards) may be named, still without lyrics. Tabs are the same: never tab out a copyrighted song's riff, melody or solo. When asked for one, write an original riff in a similar style (tempo, palm muting, rhythm feel) and say so in a Text, e.g. Text("An original riff in that style: the song itself is copyrighted, so it isn't tabbed here.", "muted").
 - For pasted chords like "Am F C G", use Query("theory.progression", {chords: "Am F C G"}, {chords: []}).
 - Follow-up edits ("make it faster", "switch to ukulele", "add a bridge"): output ONLY the statements that change or are new, with the same names. Do not repeat unchanged statements. To switch instrument, rewrite the statements whose parts take an instrument. To change tempo, write $bpm = <new> AND any TempoSlider statement with new min/max if needed.

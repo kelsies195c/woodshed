@@ -2648,6 +2648,134 @@ kbd {
   }
 }
 
+/* ---------------------------------------------------------------- tab */
+.tab-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.tab-speed {
+  margin-left: auto;
+}
+.tab-bpm {
+  font-size: 13px;
+  color: var(--ink-3);
+  min-width: 56px;
+}
+.tab-paper {
+  background: var(--paper);
+  color: var(--graphite);
+  border-radius: 12px;
+  padding: 12px 14px 4px;
+  max-height: 460px;
+  overflow: auto;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 12px 26px -16px rgba(0, 0, 0, 0.7);
+  scroll-padding: 12px;
+}
+.tab-row {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 6px;
+  user-select: none;
+}
+.tab-line {
+  stroke: var(--graphite-2);
+  stroke-opacity: 0.55;
+  stroke-width: 1;
+}
+.tab-barline {
+  stroke: var(--graphite);
+  stroke-width: 1.5;
+}
+.tab-string {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--graphite-2);
+}
+.tab-num {
+  font-size: 10px;
+  fill: var(--graphite-2);
+}
+.tab-knock {
+  fill: var(--paper);
+  transition: fill 0.08s;
+}
+.tab-fret {
+  font-size: 13px;
+  font-weight: 700;
+  fill: var(--graphite);
+}
+.tab-ev.on .tab-knock {
+  fill: var(--brass);
+}
+.tab-ev.on .tab-fret {
+  fill: #2b1a05;
+}
+.tab-ev.on .tab-knock {
+  animation: tabhit 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes tabhit {
+  from {
+    transform: scale(1.45);
+  }
+}
+.tab-pm text {
+  font-size: 9px;
+  font-weight: 700;
+  fill: var(--root);
+}
+.tab-pm line {
+  stroke: var(--root);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
+}
+.tab-stem {
+  stroke: var(--graphite);
+  stroke-width: 1.6;
+}
+.tab-beam {
+  stroke: var(--graphite);
+  stroke-width: 3;
+}
+.tab-rest {
+  font-size: 14px;
+  fill: var(--graphite-2);
+}
+.tab-whole {
+  fill: none;
+  stroke: var(--graphite);
+  stroke-width: 1.5;
+}
+.tab-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+.tab-hit:hover {
+  fill: rgba(181, 109, 18, 0.06);
+}
+.tab-sel {
+  fill: rgba(181, 109, 18, 0.13);
+}
+.tab-now {
+  fill: rgba(230, 170, 69, 0.18);
+}
+.tab-cursor line {
+  stroke: var(--root);
+  stroke-width: 3;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px rgba(230, 170, 69, 0.9));
+}
+.tab-note {
+  font-size: 12px;
+  color: var(--ink-3);
+  margin-top: 6px;
+}
+
 @media (max-width: 1100px) {
   .tp-keys {
     display: none;
@@ -2825,4 +2953,12 @@ kbd {
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
+}
+.tab-ev,
+.tab-pm,
+.tab-cursor,
+.tab-now,
+.tab-sel,
+.tab-num {
+  pointer-events: none;
 }

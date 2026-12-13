@@ -32,6 +32,9 @@
   "ProgressionTimeline": {
    "$ref": "#/$defs/ProgressionTimeline"
   },
+  "Tab": {
+   "$ref": "#/$defs/Tab"
+  },
   "StrumGrid": {
    "$ref": "#/$defs/StrumGrid"
   },
@@ -74,6 +77,7 @@
   "Fretboard",
   "Keyboard",
   "ProgressionTimeline",
+  "Tab",
   "StrumGrid",
   "PickPattern",
   "Metronome",
@@ -428,6 +432,36 @@
    ],
    "additionalProperties": false,
    "description": "The main playable: bars of chords with a big play button, one-bar count-in, a playhead and the current chord glowing in time. It plays with the screen's StrumGrid or PickPattern, TempoSlider and Metronome. beats = beats per chord (4 = one bar). diagrams: true adds a chart for each chord."
+  },
+  "Tab": {
+   "type": "object",
+   "properties": {
+    "title": {
+     "type": "string"
+    },
+    "tab": {
+     "type": "string"
+    },
+    "tempo": {
+     "type": "number"
+    },
+    "instrument": {
+     "type": "string",
+     "enum": [
+      "guitar",
+      "ukulele"
+     ]
+    },
+    "beats": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "title",
+    "tab"
+   ],
+   "additionalProperties": false,
+   "description": "Tablature that plays, with a cursor, speed 50/75/100% and bar looping. tab: bars split by \"|\", events by spaces. Event = notes \"/\" duration: \"6:0/8\" is string 6 (lowest) open for an eighth; \"6:0+5:2+4:2/4\" a chord for a quarter; \"-/8\" a rest; durations 1 2 4 8 16, \".\" dots (\"4.\"); string 1 is the highest; fret 0-24 or x (dead note); add pm for palm mute (\"6:0pm/16\") and ~ to let ring (\"2:5~/2\"). Every bar must add up to the meter. Only public-domain melodies or your own original riffs and exercises; for a copyrighted song write an original riff in a similar style and say so in a Text."
   },
   "StrumGrid": {
    "type": "object",

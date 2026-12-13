@@ -4,6 +4,7 @@ import { createLibrary, defineComponent, reactive, useIsStreaming, useStateField
 import { createContext, useContext, type ReactNode } from "react";
 import { z } from "zod/v4";
 import { ChordCheckView, TunerView } from "@/components/parts/listen";
+import { TabView } from "@/components/parts/tab";
 import { ChordDiagramView, FretboardView, KeyboardView } from "@/components/parts/music";
 import {
   CounterView,
@@ -227,6 +228,27 @@ const ProgressionTimeline = defineComponent({
   ),
 });
 
+const Tab = defineComponent({
+  name: "Tab",
+  description:
+    'Tablature that plays, with a cursor, speed 50/75/100% and bar looping. tab: bars split by "|", events by spaces. Event = notes "/" duration: ' +
+    '"6:0/8" is string 6 (lowest) open for an eighth; "6:0+5:2+4:2/4" a chord for a quarter; "-/8" a rest; durations 1 2 4 8 16, "." dots ("4."); ' +
+    'string 1 is the highest; fret 0-24 or x (dead note); add pm for palm mute ("6:0pm/16") and ~ to let ring ("2:5~/2"). Every bar must add up to the meter. ' +
+    "Only public-domain melodies or your own original riffs and exercises; for a copyrighted song write an original riff in a similar style and say so in a Text.",
+  props: z.object({
+    title: z.string(),
+    tab: z.string(),
+    tempo: z.number().optional(),
+    instrument: z.enum(["guitar", "ukulele"]).optional(),
+    beats: z.number().optional(),
+  }),
+  component: ({ props, statementId }) => (
+    <Part id={statementId} kind="tab" wide>
+      <TabView tab={props.tab} title={props.title} tempo={props.tempo} instrument={props.instrument} beats={props.beats} />
+    </Part>
+  ),
+});
+
 const StrumGrid = defineComponent({
   name: "StrumGrid",
   description:
@@ -377,13 +399,13 @@ export const PART_NAMES = [
 export const library = createLibrary({
   root: "Screen",
   components: [
-    Screen, Stack, Card, Text, Tag, Button, ChordDiagram, Fretboard, Keyboard, ProgressionTimeline, StrumGrid, PickPattern,
+    Screen, Stack, Card, Text, Tag, Button, ChordDiagram, Fretboard, Keyboard, ProgressionTimeline, Tab, StrumGrid, PickPattern,
     Metronome, TempoSlider, LoopRange, Tuner, ChordCheck, Counter, Timer, PracticeLog,
   ],
   componentGroups: [
     { name: "Layout", components: ["Screen", "Stack", "Card", "Text", "Tag", "Button"] },
     { name: "Charts and instruments", components: ["ChordDiagram", "Fretboard", "Keyboard"] },
-    { name: "Playing", components: ["ProgressionTimeline", "StrumGrid", "PickPattern", "Metronome", "TempoSlider", "LoopRange"] },
+    { name: "Playing", components: ["ProgressionTimeline", "Tab", "StrumGrid", "PickPattern", "Metronome", "TempoSlider", "LoopRange"] },
     { name: "Listening and practice", components: ["Tuner", "ChordCheck", "Counter", "Timer", "PracticeLog"] },
   ],
 });

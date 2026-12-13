@@ -4,6 +4,7 @@
 import { createParser, mergeStatements } from "@openuidev/lang-core";
 import { parsePick, parseStrum } from "./audio/scheduler";
 import { isValidChord, progression, scaleInfo } from "./theory";
+import { parseTab } from "./tab";
 
 export interface GuardIssue {
   code: string;
@@ -92,6 +93,15 @@ export function guard(text: string, schema: unknown): GuardResult {
     if (node.typeName === "TempoSlider")
       for (const k of ["min", "max", "rampTo"]) if (typeof p[k] === "number" && (p[k] < 30 || p[k] > 240)) issues.push({ code: "bad-tempo", message: `TempoSlider ${k} ${p[k]} is outside 30-240.`, statementId: id });
     if (node.typeName === "StrumGrid" && typeof p.pattern === "string" && !parseStrum(p.pattern)) issues.push({ code: "bad-pattern", message: `Strum pattern "${p.pattern}" must be 4/6/8/12/16 steps of D U x -.`, statementId: id });
+    if (node.typeName === "Tab") {
+      if (typeof p.tab !== "string") issues.push({ code: "bad-tab", message: `Tab needs the tab as a string ("6:0/8 6:3/8 | ...").`, statementId: id });
+      else {
+        const t = parseTab(p.tab, p.instrument === "ukulele" ? "ukulele" : "guitar", p.beats === 3 ? 3 : p.beats === 6 ? 6 : 4);
+        // the first few findings are enough for a repair round
+        for (const e of t.errors.slice(0, 4)) issues.push({ code: "bad-tab", message: e, statementId: id });
+      }
+      if (typeof p.tempo === "number" && (p.tempo < 30 || p.tempo > 240)) issues.push({ code: "bad-tempo", message: `Tab tempo ${p.tempo} is outside 30-240.`, statementId: id });
+    }
     if (node.typeName === "PickPattern" && typeof p.pattern === "string" && !parsePick(p.pattern)) issues.push({ code: "bad-pattern", message: `Pick pattern "${p.pattern}" must be 4-16 steps of B A 1-6 -.`, statementId: id });
     if (Array.isArray(p.children))
       for (const c of p.children)

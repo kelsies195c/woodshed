@@ -47,4 +47,12 @@ history = Query("practice.log", {}, {})
 logIt = Mutation("log.session", {title: "Tune and check D", bpm: 0})
 log = Card([PracticeLog(history), Button("Log practice", Action([@Run(logIt), @Run(history)]))], "Today")`,
   },
+  {
+    question: "A first melody to practice single notes on guitar",
+    program: `root = Screen("Ode to Joy, single notes", [intro, melody, feel], "Beethoven's tune on the top two strings.", ["Melody", "Tab", "Beginner"])
+intro = Text("Use one finger per fret: index on 1, ring on 3. Start at 50% and speed up when it's clean.", "lead")
+melody = Tab("Ode to Joy", "1:0/4 1:0/4 1:1/4 1:3/4 | 1:3/4 1:1/4 1:0/4 2:3/4 | 2:1/4 2:1/4 2:3/4 1:0/4 | 1:0/4. 2:3/8 2:3/2", 100, "guitar", 4)
+$click = true
+feel = Stack([Metronome($click, 4)], "row")`,
+  },
 ];

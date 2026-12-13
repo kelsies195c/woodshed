@@ -132,3 +132,12 @@ describe("code-side repair", () => {
     expect(adoptOrphans(bad, guard(bad, schema as any).issues)).toBeNull();
   });
 });
+
+describe("guard: tabs", () => {
+  it("accepts a playable tab and rejects one that can't be played", () => {
+    expect(codes(`root = Screen("x", [t])\nt = Tab("Riff", "6:0pm/8 6:0pm/8 6:3/4 6:5/4 6:0/4 | 6:0+5:2+4:2/1", 120)`)).toEqual([]);
+    expect(codes(`root = Screen("x", [t])\nt = Tab("Riff", "7:0/4 6:0/2.", 120)`)).toContain("bad-tab");
+    expect(codes(`root = Screen("x", [t])\nt = Tab("Riff", "6:0/2 6:0/2 6:0/2", 120)`)).toContain("bad-tab");
+    expect(codes(`root = Screen("x", [t])\nt = Tab("Riff", "6:0/1", 400)`)).toContain("bad-tempo");
+  });
+});
