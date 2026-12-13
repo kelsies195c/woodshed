@@ -19,9 +19,11 @@ import sys
 
 picture, out, work = sys.argv[1:4]
 here = os.path.dirname(os.path.abspath(__file__))
-TL = json.load(open(os.path.join(here, "film", "src", "timeline.json")))
+TL = json.load(open(os.path.join(here, os.environ.get("FILM_TL", "film/src/timeline.json"))))
 os.makedirs(work, exist_ok=True)
 DUR = TL["duration"]
+LUFS = TL.get("lufs", -16)
+TP = TL.get("tp", -1.5)  # the AAC encode adds a few tenths over the limiter
 SR = 48000
 NICE = ["systemd-run", "--user", "--scope", "-q", "-p", "CPUQuota=200%", "-p", "MemoryMax=3G", "nice", "-n", "19"]
 
@@ -81,7 +83,7 @@ print(f"app bus: {len(chains)} pieces, {i:.1f} -> {lufs(app_bus)[0]:.1f} LUFS")
 # 2. Voice.
 lines = []
 for key, at in TL["vo"].items():
-    src = os.path.join(here, "vo", f"{key}.wav")
+    src = os.path.join(here, TL.get("voDir", "vo"), f"{key}.wav")
     tmp = os.path.join(work, f"vo-{key}-a.wav")
     ff("-i", src, "-af", "silenceremove=start_periods=1:start_threshold=-45dB:stop_periods=-1:stop_duration=0.4"
        ":stop_threshold=-40dB:stop_silence=0.35,atempo=1.04", "-ar", str(SR), "-ac", "1", tmp)
@@ -100,7 +102,10 @@ for n, (key, at, lev, d) in enumerate(lines):
     ms = int(round(at * 1000))
     vch.append(f"[{n}:a]adelay={ms}|{ms},apad=whole_dur={DUR}[v{n}]")
 vo_bus = os.path.join(work, "vo-bus.wav")
-ff(*vin, "-filter_complex", ";".join(vch) + ";" + "".join(f"[v{n}]" for n in range(len(lines)))
+if not lines:  # a film without a voice (v4): a silent voice bus keeps the chain below unchanged
+    ff("-f", "lavfi", "-i", f"anullsrc=r={SR}:cl=stereo", "-t", f"{DUR}", vo_bus)
+else:
+  ff(*vin, "-filter_complex", ";".join(vch) + ";" + "".join(f"[v{n}]" for n in range(len(lines)))
    + f"amix=inputs={len(lines)}:normalize=0:duration=longest,atrim=0:{DUR}[o]", "-map", "[o]", "-ar", str(SR), "-ac", "2", vo_bus)
 
 # 3. Duck the app under the voice, sum, normalise.
@@ -115,12 +120,12 @@ for _, at, _, d in lines:
 print("app ducked under the voice by: " + ", ".join(f"{r:.1f}" for r in red) + " dB")
 summed = os.path.join(work, "sum.wav")
 ff("-i", ducked, "-i", vo_bus, "-filter_complex", "[0:a][1:a]amix=inputs=2:normalize=0:duration=first,afade=t=out:st=" + f"{DUR - 1.2:.2f}:d=1.2[o]", "-map", "[o]", summed)
-err = subprocess.run(NICE + ["ffmpeg", "-nostdin", "-hide_banner", "-i", summed, "-af", "loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"],
+err = subprocess.run(NICE + ["ffmpeg", "-nostdin", "-hide_banner", "-i", summed, "-af", f"loudnorm=I={LUFS}:TP={TP}:LRA=11:print_format=json", "-f", "null", "-"],
                      capture_output=True, text=True).stderr
 m = json.loads(err[err.rfind("{"):err.rfind("}") + 1])
 final_audio = os.path.join(work, "final.wav")
 ff("-i", summed, "-af",
-   f"loudnorm=I=-16:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
+   f"loudnorm=I={LUFS}:TP={TP}:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
    f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true", "-ar", str(SR), final_audio)
 ff("-i", picture, "-i", final_audio, "-map", "0:v", "-map", "1:a", "-map_metadata", "-1", "-map_chapters", "-1", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
    "-shortest", "-movflags", "+faststart", out)

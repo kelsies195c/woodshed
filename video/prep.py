@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cuts each beat's clip out of the take masters for the Woodshed film (keeps render memory low).
 
-    python3 -I prep.py
+    python3 -I prep.py              # FILM_TL=<timeline json> CLIPS=<subdir> pick another film (render.sh sets them)
 
 For every beat in film/src/timeline.json: the segments [from, to, rate] of takes/<take>.mp4 (2 px per CSS px)
 (takes/<take>/master.mp4) are trimmed and joined, the beat's crop (CSS px) is cut and scaled to `px` pixels per CSS px, and written to
@@ -11,9 +11,9 @@ import os
 import subprocess
 
 here = os.path.dirname(os.path.abspath(__file__))
-TL = json.load(open(os.path.join(here, "film", "src", "timeline.json")))
+TL = json.load(open(os.path.join(here, os.environ.get("FILM_TL", "film/src/timeline.json"))))
 src_dir = os.path.join(here, "takes")
-out_dir = os.path.join(here, "film", "public", "clips")
+out_dir = os.path.join(here, "film", "public", "clips", os.environ.get("CLIPS", ""))
 os.makedirs(out_dir, exist_ok=True)
 LIMIT = ["systemd-run", "--user", "--scope", "-q", "-p", "CPUQuota=200%", "-p", "MemoryMax=3G", "nice", "-n", "19"]
 DPR = 2

@@ -17,4 +17,6 @@ video/vo/out/
 video/audio/
 *.log
 video/vo/*.wav
+video/vo/*/*.wav
 video/work/
+__pycache__/
