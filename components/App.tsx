@@ -10,11 +10,12 @@ import { library } from "@/lib/library";
 import { browserKV, listPins, memoryKV, logSession, practiceVersion, removePin, savePin, subscribePractice, summarize, touchPin, type Pin } from "@/lib/practice";
 import { REPLAYS, type Replay, type ReplayChunk } from "@/lib/replays";
 import { createTools } from "@/lib/tools";
+import { decodeShare, encodeShare, MAX_SHARE } from "@/lib/share";
 import { PracticeLogView } from "./parts/practice";
 import { PlayIcon, StopIcon } from "./parts/music";
 import { ProgramView } from "./ProgramView";
 
-type SourceKind = "none" | "live" | "replay" | "pin" | "fallback";
+type SourceKind = "none" | "live" | "replay" | "pin" | "fallback" | "shared";
 interface Source {
   kind: SourceKind;
   note: string;
@@ -344,6 +345,40 @@ export default function App() {
     setProgram(p.program);
   };
 
+  // ---------------------------------------------------------------- share links
+  const shareNow = async () => {
+    if (!program || streaming) return;
+    const code = await encodeShare({ title: title || question || "Practice", program, state: stateRef.current });
+    if (code.length > MAX_SHARE) return flash("This screen is too big for a link. Pin it instead.");
+    const url = `${location.origin}${location.pathname}#s=${code}`;
+    (window as any).__wsLastShare = url;
+    try {
+      await navigator.clipboard.writeText(url);
+      flash("Link copied. It opens this screen, with your tempo and pattern, without a model call.");
+    } catch {
+      history.replaceState(null, "", `#s=${code}`);
+      flash("Link is in the address bar. Copy it from there.");
+    }
+  };
+  useEffect(() => {
+    const m = /^#s=([A-Za-z0-9_-]+)$/.exec(location.hash);
+    if (!m) return;
+    (async () => {
+      const sh = await decodeShare(m[1]);
+      // a link is input from anyone: the program passes the same checks as a model answer, or it doesn't open
+      if (!sh || !guard(sh.program, schema as any).ok) return flash("That link doesn't hold a screen Woodshed can open.");
+      runRef.current++;
+      resetScreen({ kind: "shared", note: "Shared screen, opened without a model call" });
+      setQuestion(sh.title);
+      setFollowups([]);
+      setReplay(null);
+      setStreaming(false);
+      setInitialState(sh.state);
+      stateRef.current = sh.state;
+      setProgram(sh.program);
+    })();
+  }, []);
+
   // ---------------------------------------------------------------- keyboard
 
   const togglePlay = useCallback(async () => {
@@ -498,6 +533,9 @@ export default function App() {
                   <button className={`btn ${pinned ? "is-done" : ""}`} onClick={pinNow} disabled={streaming || !program} aria-label={pinned ? "Pinned to My practice" : "Pin to My practice"}>
                     <PinIcon /> {pinned ? "Pinned" : "Pin"}
                   </button>
+                  <button className="btn" onClick={shareNow} disabled={streaming || !program} aria-label="Copy a link to this screen">
+                    <ShareIcon /> Share
+                  </button>
                   <button className={`btn ${showProgram ? "on" : ""}`} onClick={() => setShowProgram((s) => !s)} aria-pressed={showProgram} aria-controls="program">
                     <CodeIcon /> Program
                   </button>
@@ -576,6 +614,14 @@ export default function App() {
         </div>
       )}
     </div>
+  );
+}
+
+function ShareIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>
+      <path d="M6.5 9.5l3-3M7 4.5l1.3-1.3a2.5 2.5 0 0 1 3.5 3.5L10.5 8M9 11.5l-1.3 1.3a2.5 2.5 0 0 1-3.5-3.5L5.5 8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
   );
 }
 
