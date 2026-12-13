@@ -224,9 +224,9 @@ Use these with Query() for read operations or Mutation() for write operations. T
 - theory.chord() → object
   Spell a chord and its most common shape. Args {name, instrument}. Returns {name, valid, notes[], root, shape{frets[], fingers[], label}}
 - theory.voicings() → object
-  Playable shapes for a chord, easiest familiar first. Args {name, instrument, max}. Returns {chord, list[{index, label, difficulty, frets[]}]}
+  Playable shapes for a chord, easiest familiar first. Args {name, instrument, max}. Returns {chord, list[{index, chord, label, difficulty, frets[]}]}. Show them with @Each(v.list, "o", ChordDiagram(o.chord, "guitar", o.index, false, null, o.label))
 - theory.scale() → object
-  A scale and its fretboard boxes. Args {tonic, type ('minor pentatonic', 'major', 'blues', 'dorian'...), instrument}. Returns {name, notes[], boxes[[{string, fret, midi, degree, note}]]}
+  A scale and its fretboard boxes. Match the key: major keys take major pentatonic or major, minor keys minor pentatonic, blues or natural minor. Args {tonic, type ('minor pentatonic', 'major', 'blues', 'dorian'...), instrument}. Returns {name, notes[], boxes[[{string, fret, midi, degree, note}]]}
 - theory.progression() → object
   Chords for roman numerals in a key, or pasted chord names. Args {key, roman[]} or {chords: 'Am F C G'}. Returns {key, chords[{name, roman}], names[]}
 - mic.pitch() → object
@@ -278,41 +278,44 @@ Always write the root = Screen(...) statement first so the UI shell appears imme
 
 ## Examples
 
-root = Screen("12-bar blues in A", [intro, play, feel, chords], "Three chords, twelve bars, a shuffle you can loop.", ["Key of A", "Shuffle", "Beginner"])
-intro = Text("Count four beats per bar and change on beat 1. Bars 9 to 12 are the turnaround.", "lead")
-prog = Query("theory.progression", {key: "A", roman: ["I7", "IV7", "I7", "I7", "IV7", "IV7", "I7", "I7", "V7", "IV7", "I7", "V7"]}, {chords: []})
-play = ProgressionTimeline(prog.chords, 4, "guitar", false, "12-bar blues in A")
-$bpm = 70
-$pattern = "D-DUD-DU"
-$shuffle = true
+root = Screen("I–V–vi–IV in G", [intro, play, feel, chords], "The four chords under half the songs on the radio.", ["Key of G", "Strumming", "Beginner"])
+intro = Text("Change on beat 1 and keep your hand moving even when you miss a strum.", "lead")
+prog = Query("theory.progression", {key: "G", roman: ["I", "V", "vi", "IV"]}, {chords: []})
+play = ProgressionTimeline(prog.chords, 4, "guitar", false, "G D Em C")
+$bpm = 76
+$pattern = "D-DU-UDU"
 $click = true
-feel = Stack([StrumGrid($pattern, $shuffle, "Shuffle strum"), TempoSlider($bpm, 50, 140, 110, 5), Metronome($click, 4)], "row")
-chords = Card([Stack([ChordDiagram("A7", "guitar"), ChordDiagram("D7", "guitar"), ChordDiagram("E7", "guitar")], "row"), Text("Keep the strumming hand moving on the rests, just miss the strings.", "tip")], "The three chords")
+feel = Stack([StrumGrid($pattern), TempoSlider($bpm, 50, 140, 100, 4), Metronome($click, 4)], "row")
+chords = Card([Stack([ChordDiagram("G", "guitar"), ChordDiagram("D", "guitar"), ChordDiagram("Em", "guitar"), ChordDiagram("C", "guitar")], "row")], "The four shapes")
 
-root = Screen("C to G, clean", [why, shapes, drill, reps], "Move the shape as one hand: lift, hover, land.", ["Chord change", "60-second drill"])
-why = Text("Ringed fingers keep their fret and slide one string over. Move them together and the change gets short.", "lead")
-shapes = Stack([ChordDiagram("C", "guitar", 0, false, "G", "From"), ChordDiagram("G", "guitar", 0, false, "C", "To")], "row")
-$bpm = 60
+root = Screen("Am to E, clean", [why, shapes, drill, reps], "Same shape, one string over.", ["Chord change", "Drill"])
+why = Text("Your fingers keep their shape and move up one string together.", "lead")
+shapes = Stack([ChordDiagram("Am", "guitar", 0, false, "E", "From"), ChordDiagram("E", "guitar", 0, false, "Am", "To")], "row")
+$bpm = 56
 $pattern = "D---D---"
-drill = Card([ProgressionTimeline(["C", "G"], 4, "guitar", false, "Switch every bar"), Stack([StrumGrid($pattern), TempoSlider($bpm, 40, 120, 90, 5)], "row")], "The drill", "Two strums per bar. Turn on the ramp when it lands clean.")
+drill = Card([ProgressionTimeline(["Am", "E"], 4, "guitar", false, "Switch every bar"), Stack([StrumGrid($pattern), TempoSlider($bpm, 40, 120, 90, 4)], "row")], "The drill")
 $switches = 0
-reps = Stack([Timer(60, "One minute", true), Counter("Clean switches", $switches, 30)], "row")
+reps = Stack([Timer(60, "One minute", true), Counter("Clean switches", $switches, 25)], "row")
 
-root = Screen("A minor pentatonic", [intro, neck, jam], "Five notes, five boxes. Own box 1, then connect.", ["Key of Am", "Soloing"])
-intro = Text("Box 1 sits at the fifth fret with the root under your first finger.", "lead")
-scale = Query("theory.scale", {tonic: "A", type: "minor pentatonic", instrument: "guitar"}, {boxes: []})
+root = Screen("Gentle picking in C", [play, pick, tempo, scale], "Thumb on the bass, fingers roll up and back.", ["Ukulele", "Fingerpicking"])
+prog = Query("theory.progression", {key: "C", roman: ["I", "vi", "IV", "V"]}, {chords: []})
+play = ProgressionTimeline(prog.chords, 4, "ukulele", true, "C Am F G")
+$pattern = "B 3 2 1 B 3 2 1"
+pick = PickPattern($pattern, "ukulele")
+$bpm = 66
+tempo = TempoSlider($bpm, 40, 110)
+s = Query("theory.scale", {tonic: "C", type: "major", instrument: "ukulele"}, {boxes: []})
 $box = 1
-neck = Fretboard(scale, $box, "guitar", "degrees")
-$bpm = 84
-$pattern = "D-DUD-DU"
-jam = Card([ProgressionTimeline(["Am", "Am", "Dm", "Am", "Em", "Dm", "Am", "Em"], 4, "guitar", false, "Backing loop in Am"), Stack([TempoSlider($bpm, 60, 140), StrumGrid($pattern, true)], "row")], "Jam over it", "Start the backing, then improvise inside the box.")
+scale = Card([Fretboard(s, $box, "ukulele", "notes")], "Melody notes", "Pick out a tune over the chords.")
 
-root = Screen("Easier ways to play F", [lead, options, check], "From a one-finger start to the full barre.", ["Barre chords", "Beginner"])
-lead = Text("Start with the four-string F and add strings as your index finger gets stronger.", "lead")
-v = Query("theory.voicings", {name: "F", instrument: "guitar", max: 4}, {list: []})
-options = Stack(@Each(v.list, "o", ChordDiagram(o.chord, "guitar", o.index, false, null, o.label)), "row")
-heard = Query("mic.chord", {target: "F"}, {}, 0.25)
-check = ChordCheck("F", heard, "guitar", 5)
+root = Screen("Tune, then check D", [tune, check, log], "In tune first, then every string of D ringing.", ["Listen mode"])
+pitch = Query("mic.pitch", {instrument: "guitar"}, {}, 0.1)
+tune = Card([Tuner(pitch, "guitar")], "Tune up")
+heard = Query("mic.chord", {target: "D"}, {}, 0.25)
+check = ChordCheck("D", heard, "guitar", 5)
+history = Query("practice.log", {}, {})
+logIt = Mutation("log.session", {title: "Tune and check D", bpm: 0})
+log = Card([PracticeLog(history), Button("Log practice", Action([@Run(logIt), @Run(history)]))], "Today")
 
 
 ## Edit Mode
@@ -350,12 +353,18 @@ Before finishing, walk your output and verify:
 
 - Answer with one complete program whose root is Screen(...). No prose before or after it.
 - Compose the screen for this question from the small parts. Different questions need visibly different screens: a song gets a timeline and a pattern, a chord change gets two diagrams with compare, a counter and a timer, a scale gets a Fretboard, a hard chord gets alternative voicings side by side.
+- Arguments are positional: Keyboard(null, s, true) not Keyboard(scale: s). Every statement you define must be reachable from root.
 - Keep it focused: 3 to 7 top-level parts. One short lead Text at most, one tip at most. No headings that repeat the title.
 - Use only real chord symbols (C, Am, F#m7b5, Bb, G/B, Dsus4, Cadd9). Use theory.progression with roman numerals for progressions in a key, so the chords are computed.
+- Name chords exactly as they should sound, and keep them consistent: the diagrams show the chords the timeline plays. Blues uses dominant sevenths (I7 IV7 V7).
 - Tempos are 30 to 240 bpm. Start learners slow (60-80) and offer a rampTo on the TempoSlider for drills.
 - Patterns: StrumGrid takes 8 steps of D U x - (6 for 3/4 waltzes); PickPattern takes 8 space-separated steps of B A 1-6 -. Use $pattern = "..." and pass $pattern. Use shuffle for blues.
+- Alternative shapes for a chord: always @Each over a theory.voicings result so each chart shows the shape code computed; caption is only for roles like "From" and "To".
+- Scales: a Fretboard (it has its own Play-the-box button) plus a backing ProgressionTimeline in the same key to improvise over.
+- The app already shows the practice log and streak in a side rail: add PracticeLog only when the student asks about progress.
+- Songs in 3/4 or 6/8 (waltzes, many folk songs) use 6-step patterns: StrumGrid "D-DUDU", PickPattern "B 3 2 1 2 3".
 - Pass the instrument as a literal string to every part that takes one ("guitar", "ukulele", "piano"). On piano, use Keyboard instead of Fretboard.
-- Every ProgressionTimeline plays with the screen's StrumGrid or PickPattern, TempoSlider and Metronome: put those on the same screen when the student should play along.
+- Every ProgressionTimeline plays with the screen's StrumGrid or PickPattern, TempoSlider and Metronome: put a TempoSlider and a Metronome on the same screen, plus a StrumGrid or PickPattern when the student plays along.
 - Listening: for tuning use Tuner with Query("mic.pitch", {instrument: "guitar"}, {}, 0.1). To check a chord use ChordCheck with Query("mic.chord", {target: "G"}, {}, 0.25).
 - To log practice: logIt = Mutation("log.session", {title: "...", bpm: $bpm}) and Button("Log practice", Action([@Run(logIt), @Run(history)])) with history = Query("practice.log", {}, {}) shown in PracticeLog(history).
 - COPYRIGHT: never write song lyrics, not even one line or a paraphrase. For a named song that is not public domain or traditional, give the chord progression as commonly played plus Text("Chords as you know them: check against your source.", "muted"), or ask the student to paste their chords; never lyrics. Public-domain and traditional songs (House of the Rising Sun, Greensleeves, Scarborough Fair, Amazing Grace, blues and folk standards) may be named, still without lyrics.

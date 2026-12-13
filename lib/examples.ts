@@ -1,47 +1,50 @@
-// Example programs for the system prompt. They also back the guard tests.
+// Example programs for the system prompt (deliberately not the demo questions). They also back the guard tests.
 export const EXAMPLES: { question: string; program: string }[] = [
   {
-    question: "Teach me a 12-bar blues in A",
-    program: `root = Screen("12-bar blues in A", [intro, play, feel, chords], "Three chords, twelve bars, a shuffle you can loop.", ["Key of A", "Shuffle", "Beginner"])
-intro = Text("Count four beats per bar and change on beat 1. Bars 9 to 12 are the turnaround.", "lead")
-prog = Query("theory.progression", {key: "A", roman: ["I7", "IV7", "I7", "I7", "IV7", "IV7", "I7", "I7", "V7", "IV7", "I7", "V7"]}, {chords: []})
-play = ProgressionTimeline(prog.chords, 4, "guitar", false, "12-bar blues in A")
-$bpm = 70
-$pattern = "D-DUD-DU"
-$shuffle = true
+    question: "Strum the I V vi IV in G",
+    program: `root = Screen("I–V–vi–IV in G", [intro, play, feel, chords], "The four chords under half the songs on the radio.", ["Key of G", "Strumming", "Beginner"])
+intro = Text("Change on beat 1 and keep your hand moving even when you miss a strum.", "lead")
+prog = Query("theory.progression", {key: "G", roman: ["I", "V", "vi", "IV"]}, {chords: []})
+play = ProgressionTimeline(prog.chords, 4, "guitar", false, "G D Em C")
+$bpm = 76
+$pattern = "D-DU-UDU"
 $click = true
-feel = Stack([StrumGrid($pattern, $shuffle, "Shuffle strum"), TempoSlider($bpm, 50, 140, 110, 5), Metronome($click, 4)], "row")
-chords = Card([Stack([ChordDiagram("A7", "guitar"), ChordDiagram("D7", "guitar"), ChordDiagram("E7", "guitar")], "row"), Text("Keep the strumming hand moving on the rests, just miss the strings.", "tip")], "The three chords")`,
+feel = Stack([StrumGrid($pattern), TempoSlider($bpm, 50, 140, 100, 4), Metronome($click, 4)], "row")
+chords = Card([Stack([ChordDiagram("G", "guitar"), ChordDiagram("D", "guitar"), ChordDiagram("Em", "guitar"), ChordDiagram("C", "guitar")], "row")], "The four shapes")`,
   },
   {
-    question: "I keep fumbling the switch from C to G",
-    program: `root = Screen("C to G, clean", [why, shapes, drill, reps], "Move the shape as one hand: lift, hover, land.", ["Chord change", "60-second drill"])
-why = Text("Ringed fingers keep their fret and slide one string over. Move them together and the change gets short.", "lead")
-shapes = Stack([ChordDiagram("C", "guitar", 0, false, "G", "From"), ChordDiagram("G", "guitar", 0, false, "C", "To")], "row")
-$bpm = 60
+    question: "Drill the change from Am to E",
+    program: `root = Screen("Am to E, clean", [why, shapes, drill, reps], "Same shape, one string over.", ["Chord change", "Drill"])
+why = Text("Your fingers keep their shape and move up one string together.", "lead")
+shapes = Stack([ChordDiagram("Am", "guitar", 0, false, "E", "From"), ChordDiagram("E", "guitar", 0, false, "Am", "To")], "row")
+$bpm = 56
 $pattern = "D---D---"
-drill = Card([ProgressionTimeline(["C", "G"], 4, "guitar", false, "Switch every bar"), Stack([StrumGrid($pattern), TempoSlider($bpm, 40, 120, 90, 5)], "row")], "The drill", "Two strums per bar. Turn on the ramp when it lands clean.")
+drill = Card([ProgressionTimeline(["Am", "E"], 4, "guitar", false, "Switch every bar"), Stack([StrumGrid($pattern), TempoSlider($bpm, 40, 120, 90, 4)], "row")], "The drill")
 $switches = 0
-reps = Stack([Timer(60, "One minute", true), Counter("Clean switches", $switches, 30)], "row")`,
+reps = Stack([Timer(60, "One minute", true), Counter("Clean switches", $switches, 25)], "row")`,
   },
   {
-    question: "Show me the A minor pentatonic for solos",
-    program: `root = Screen("A minor pentatonic", [intro, neck, jam], "Five notes, five boxes. Own box 1, then connect.", ["Key of Am", "Soloing"])
-intro = Text("Box 1 sits at the fifth fret with the root under your first finger.", "lead")
-scale = Query("theory.scale", {tonic: "A", type: "minor pentatonic", instrument: "guitar"}, {boxes: []})
+    question: "Fingerpick a gentle C major on ukulele",
+    program: `root = Screen("Gentle picking in C", [play, pick, tempo, scale], "Thumb on the bass, fingers roll up and back.", ["Ukulele", "Fingerpicking"])
+prog = Query("theory.progression", {key: "C", roman: ["I", "vi", "IV", "V"]}, {chords: []})
+play = ProgressionTimeline(prog.chords, 4, "ukulele", true, "C Am F G")
+$pattern = "B 3 2 1 B 3 2 1"
+pick = PickPattern($pattern, "ukulele")
+$bpm = 66
+tempo = TempoSlider($bpm, 40, 110)
+s = Query("theory.scale", {tonic: "C", type: "major", instrument: "ukulele"}, {boxes: []})
 $box = 1
-neck = Fretboard(scale, $box, "guitar", "degrees")
-$bpm = 84
-$pattern = "D-DUD-DU"
-jam = Card([ProgressionTimeline(["Am", "Am", "Dm", "Am", "Em", "Dm", "Am", "Em"], 4, "guitar", false, "Backing loop in Am"), Stack([TempoSlider($bpm, 60, 140), StrumGrid($pattern, true)], "row")], "Jam over it", "Start the backing, then improvise inside the box.")`,
+scale = Card([Fretboard(s, $box, "ukulele", "notes")], "Melody notes", "Pick out a tune over the chords.")`,
   },
   {
-    question: "Easier way to play F?",
-    program: `root = Screen("Easier ways to play F", [lead, options, check], "From a one-finger start to the full barre.", ["Barre chords", "Beginner"])
-lead = Text("Start with the four-string F and add strings as your index finger gets stronger.", "lead")
-v = Query("theory.voicings", {name: "F", instrument: "guitar", max: 4}, {list: []})
-options = Stack(@Each(v.list, "o", ChordDiagram(o.chord, "guitar", o.index, false, null, o.label)), "row")
-heard = Query("mic.chord", {target: "F"}, {}, 0.25)
-check = ChordCheck("F", heard, "guitar", 5)`,
+    question: "Tune up and check my D chord",
+    program: `root = Screen("Tune, then check D", [tune, check, log], "In tune first, then every string of D ringing.", ["Listen mode"])
+pitch = Query("mic.pitch", {instrument: "guitar"}, {}, 0.1)
+tune = Card([Tuner(pitch, "guitar")], "Tune up")
+heard = Query("mic.chord", {target: "D"}, {}, 0.25)
+check = ChordCheck("D", heard, "guitar", 5)
+history = Query("practice.log", {}, {})
+logIt = Mutation("log.session", {title: "Tune and check D", bpm: 0})
+log = Card([PracticeLog(history), Button("Log practice", Action([@Run(logIt), @Run(history)]))], "Today")`,
   },
 ];

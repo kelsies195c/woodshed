@@ -229,8 +229,11 @@ export class StepScheduler {
 
 const STRUM_RE = /^[DUdux\-]+$/;
 export function parseStrum(p: string): string[] | null {
-  const s = String(p ?? "").replace(/\s+/g, "");
-  if (!s || !STRUM_RE.test(s) || ![4, 6, 8, 12, 16].includes(s.length)) return null;
+  let s = String(p ?? "").replace(/\s+/g, "");
+  if (!s || !STRUM_RE.test(s)) return null;
+  // "D-D-D-D" (7) means "D-D-D-D-": one missing trailing rest is padded, nothing else is guessed.
+  if ([3, 5, 7, 11, 15].includes(s.length)) s += "-";
+  if (![4, 6, 8, 12, 16].includes(s.length)) return null;
   return s.split("");
 }
 

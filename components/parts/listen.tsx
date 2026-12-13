@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { startAudio } from "@/lib/audio/engine";
 import { useScreen } from "@/lib/client";
 import { micState, startMic, stopMic, subscribeMic, type ChordReading, type PitchReading } from "@/lib/listen";
-import { chordInfo, type Instrument, STRING_NAMES, TUNINGS } from "@/lib/theory";
+import { asInstrument, chordInfo, type Instrument, STRING_NAMES, TUNINGS } from "@/lib/theory";
 import { ChordDiagramView, spokenChord } from "./music";
 
 function useMic() {
@@ -40,7 +40,8 @@ function MicButton({ mic }: { mic: ReturnType<typeof useMic> }) {
   );
 }
 
-export function TunerView({ pitch, instrument = "guitar" }: { pitch: Partial<PitchReading> | null; instrument?: Instrument }) {
+export function TunerView({ pitch, instrument: rawInstrument }: { pitch: Partial<PitchReading> | null; instrument?: Instrument }) {
+  const instrument = asInstrument(rawInstrument);
   const mic = useMic();
   const inst = instrument === "piano" ? "guitar" : instrument;
   const p = mic.on ? pitch : null;
@@ -86,7 +87,8 @@ export function TunerView({ pitch, instrument = "guitar" }: { pitch: Partial<Pit
 
 const PCS = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
 
-export function ChordCheckView({ chord, check, instrument = "guitar", target = 0 }: { chord: string; check: Partial<ChordReading> | null; instrument?: Instrument; target?: number }) {
+export function ChordCheckView({ chord, check, instrument: rawInstrument, target = 0 }: { chord: string; check: Partial<ChordReading> | null; instrument?: Instrument; target?: number }) {
+  const instrument = asInstrument(rawInstrument);
   const mic = useMic();
   const info = chordInfo(chord);
   const { announce } = useScreen();

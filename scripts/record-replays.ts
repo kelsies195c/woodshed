@@ -1,0 +1,71 @@
+// Records real model answers with their token timing into replays/*.json.
+// Run with the model env set: ./local.sh npx tsx scripts/record-replays.ts [id...]
+import { writeFileSync } from "node:fs";
+import { applyEdit, guard } from "../lib/guard";
+import { generate, type Event } from "../lib/server/generate";
+import schema from "../prompt/schema.json";
+
+const SET: { id: string; chip: string; question: string; followups?: string[] }[] = [
+  { id: "blues", chip: "12-bar blues in A", question: "Teach me a 12-bar blues in A", followups: ["make it faster"] },
+  { id: "switch-c-g", chip: "Fumbling C to G", question: "I keep fumbling the switch from C to G", followups: ["switch to ukulele"] },
+  { id: "pentatonic", chip: "A minor pentatonic", question: "Show me the A minor pentatonic for solos" },
+  { id: "easier-f", chip: "Easier F", question: "Easier way to play F?" },
+  { id: "sad-d", chip: "Sad and pretty in D", question: "Something sad and pretty in D, fingerpicked" },
+  { id: "rising-sun", chip: "House of the Rising Sun", question: "House of the Rising Sun" },
+];
+
+async function capture(question: string, current?: string) {
+  let chunks: { t: number; d: string }[] = [];
+  let t0 = Date.now();
+  let end: Extract<Event, { t: "end" }> | null = null;
+  let replaced = "";
+  for await (const ev of generate({ question, current })) {
+    if (ev.t === "call") {
+      // Keep only the answer that passed: a repair round starts a fresh recording.
+      chunks = [];
+      t0 = Date.now();
+    } else if (ev.t === "d") chunks.push({ t: Date.now() - t0, d: ev.d });
+    else if (ev.t === "replace") replaced = ev.text;
+    else if (ev.t === "end") end = ev;
+    else if (ev.t === "reset") console.log("  repair:", ev.reason.slice(0, 200));
+  }
+  if (!end || end.fallback || replaced) throw new Error(`no valid answer for "${question}": ${JSON.stringify(end?.issues)}`);
+  return { chunks, repaired: end.repaired, ms: end.ms };
+}
+
+async function main() {
+const only = process.argv.slice(2);
+for (const r of SET) {
+  if (only.length && !only.includes(r.id)) continue;
+  console.log(r.id);
+  let main;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      main = await capture(r.question);
+      break;
+    } catch (e) {
+      console.log(`  attempt ${attempt} failed: ${(e as Error).message.slice(0, 160)}`);
+      if (attempt >= 3) throw e;
+    }
+  }
+  const text = main.chunks.map((c) => c.d).join("");
+  let program = text;
+  const followups = [];
+  for (const q of r.followups ?? []) {
+    const f = await capture(q, program);
+    const patch = f.chunks.map((c) => c.d).join("");
+    program = applyEdit(program, patch);
+    console.log("  followup", q, guard(program, schema).ok);
+    followups.push({ question: q, chunks: f.chunks, repaired: f.repaired });
+  }
+  writeFileSync(
+    `replays/${r.id}.json`,
+    JSON.stringify({ id: r.id, chip: r.chip, question: r.question, model: process.env.OPENUI_LLM_MODEL, recordedAt: new Date().toISOString().slice(0, 10), repaired: main.repaired, chunks: main.chunks, followups }, null, 1) + "\n",
+  );
+  console.log(`  ${main.chunks.length} chunks, ${main.ms} ms, ${text.length} chars${main.repaired ? " (repaired)" : ""}`);
+}
+}
+main().catch((e) => {
+  console.error(e.message);
+  process.exit(1);
+});

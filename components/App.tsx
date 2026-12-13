@@ -1,0 +1,719 @@
+"use client";
+import { Renderer } from "@openuidev/react-lang";
+import { createParser } from "@openuidev/lang-core";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import schema from "@/prompt/schema.json";
+import { getEngine, startAudio } from "@/lib/audio/engine";
+import { primaryPlayable, ScreenContext, setLive, stop, useEngineState, usePosition, usePrimaryPlayable } from "@/lib/client";
+import { applyEdit, changedStatements, guard } from "@/lib/guard";
+import { library } from "@/lib/library";
+import { browserKV, listPins, logSession, practiceVersion, removePin, savePin, subscribePractice, summarize, touchPin, type Pin } from "@/lib/practice";
+import { REPLAYS, type Replay, type ReplayChunk } from "@/lib/replays";
+import { createTools } from "@/lib/tools";
+import { PracticeLogView } from "./parts/practice";
+import { PlayIcon, StopIcon } from "./parts/music";
+import { ProgramView } from "./ProgramView";
+
+type SourceKind = "none" | "live" | "replay" | "pin" | "fallback";
+interface Source {
+  kind: SourceKind;
+  note: string;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Cut a streaming patch at its last complete top-level statement, without root. */
+function completePatch(patch: string): string {
+  const lines = patch.split("\n");
+  let depth = 0;
+  let q: string | null = null;
+  let lastSafe = 0;
+  let pos = 0;
+  for (let li = 0; li < lines.length - 1; li++) {
+    for (const ch of lines[li]) {
+      if (q) {
+        if (ch === q) q = null;
+      } else if (ch === '"' || ch === "'") q = ch;
+      else if ("([{".includes(ch)) depth++;
+      else if (")]}".includes(ch)) depth--;
+    }
+    pos += lines[li].length + 1;
+    if (depth === 0 && !q) lastSafe = pos;
+  }
+  return patch
+    .slice(0, lastSafe)
+    .split("\n")
+    .filter((l) => !/^\s*root\s*=/.test(l))
+    .join("\n");
+}
+
+const stateParser = createParser(schema as any, "Screen");
+function patchDefaults(patch: string): Record<string, unknown> {
+  try {
+    return stateParser.parse(patch).stateDeclarations ?? {};
+  } catch {
+    return {};
+  }
+}
+
+export default function App() {
+  const [program, setProgram] = useState("");
+  const [streaming, setStreaming] = useState(false);
+  const [screenKey, setScreenKey] = useState(0);
+  const [initialState, setInitialState] = useState<Record<string, unknown>>({});
+  const [question, setQuestion] = useState("");
+  const [followups, setFollowups] = useState<string[]>([]);
+  const [source, setSource] = useState<Source>({ kind: "none", note: "" });
+  const [calls, setCalls] = useState(0);
+  const [changed, setChanged] = useState<Set<string>>(new Set());
+  const [editId, setEditId] = useState(0);
+  const [notice, setNotice] = useState("");
+  const [showProgram, setShowProgram] = useState(false);
+  const [tab, setTab] = useState<"screen" | "practice">("screen");
+  const [input, setInput] = useState("");
+  const [replay, setReplay] = useState<Replay | null>(null);
+  const [toast, setToast] = useState("");
+  const [announce, setAnnounce] = useState("");
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [quiet, setQuiet] = useState(false); // suppress entrance motion on edit remounts
+  const stateRef = useRef<Record<string, unknown>>({});
+  const runRef = useRef(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const practicedMs = useRef(0);
+  const programRef = useRef("");
+  programRef.current = program;
+  const kv = useMemo(() => browserKV(), []);
+  const st = useEngineState();
+  const primary = usePrimaryPlayable();
+
+  useEffect(() => {
+    setTheme((document.documentElement.dataset.theme as "dark" | "light") || "dark");
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReducedMotion(mq.matches);
+    const f = () => setReducedMotion(mq.matches);
+    mq.addEventListener("change", f);
+    (window as any).__wsCalls = (window as any).__wsCalls ?? [];
+    return () => mq.removeEventListener("change", f);
+  }, []);
+
+  const title = useMemo(() => {
+    const m = /root\s*=\s*Screen\(\s*"([^"]*)"/.exec(program);
+    return m?.[1] ?? "";
+  }, [program]);
+
+  const flash = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast((t) => (t === msg ? "" : t)), 2600);
+  };
+
+  // Practice time: seconds the engine actually plays on this screen.
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (getEngine()?.state.playing) practicedMs.current += 1000;
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
+  const autoLog = useCallback(() => {
+    const min = practicedMs.current / 60000;
+    if (min >= 0.5 && programRef.current) logSession(kv, { title: titleRef.current || "Practice", bpm: getEngine()?.state.bpm ?? 0, minutes: min });
+    practicedMs.current = 0;
+  }, [kv]);
+  const titleRef = useRef("");
+  titleRef.current = title;
+  useEffect(() => {
+    const f = () => autoLog();
+    window.addEventListener("pagehide", f);
+    return () => window.removeEventListener("pagehide", f);
+  }, [autoLog]);
+
+  const tools = useMemo(
+    () =>
+      createTools({
+        kv,
+        snapshot: () => ({ program: programRef.current, state: stateRef.current, title: titleRef.current }),
+        practicedMinutes: () => {
+          const m = practicedMs.current / 60000;
+          practicedMs.current = 0;
+          return Math.round(m * 10) / 10;
+        },
+        onPinned: (t) => flash(`Pinned “${t}” to My practice`),
+        onLogged: () => flash("Logged to your practice"),
+      }),
+    [kv],
+  );
+
+  const resetScreen = (src: Source) => {
+    autoLog();
+    stop();
+    setLive((e) => e.setLoopRange(null), { loopRange: null });
+    setProgram("");
+    setChanged(new Set());
+    setInitialState({});
+    stateRef.current = {};
+    setScreenKey((k) => k + 1);
+    setSource(src);
+    setNotice("");
+    setQuiet(false);
+    setShowProgram(false);
+    setTab("screen");
+  };
+
+  /** Finish a follow-up: merge, spotlight the changed blocks, and apply new state defaults. */
+  const finishEdit = (base: string, patch: string) => {
+    const merged = applyEdit(base, patch);
+    const g = guard(merged, schema);
+    if (!g.ok) {
+      setProgram(base);
+      setNotice("That change didn't pass the checks, so the screen stays as it was.");
+      return;
+    }
+    const ch = new Set(changedStatements(base, merged));
+    const defaults = patchDefaults(patch);
+    setProgram(merged);
+    setChanged(ch);
+    setEditId((n) => n + 1);
+    if (Object.keys(defaults).length) {
+      // A follow-up like "make it faster" means: use the new value now.
+      setQuiet(true);
+      setInitialState({ ...stateRef.current, ...defaults });
+      setScreenKey((k) => k + 1);
+      for (const [k, v] of Object.entries(defaults)) if (/bpm|tempo/i.test(k) && typeof v === "number") getEngine()?.setBpm(v);
+    }
+    setAnnounce(`Updated ${ch.size} part${ch.size === 1 ? "" : "s"}.`);
+  };
+
+  // ---------------------------------------------------------------- live model
+
+  const ask = async (q: string, mode: "new" | "edit") => {
+    const text = q.trim();
+    if (!text || streaming) return;
+    const run = ++runRef.current;
+    const base = mode === "edit" ? programRef.current : "";
+    if (mode === "new") {
+      resetScreen({ kind: "live", note: "Live model, real speed" });
+      setQuestion(text);
+      setFollowups([]);
+      setReplay(null);
+    } else {
+      setFollowups((f) => [...f, text]);
+      setChanged(new Set());
+    }
+    setInput("");
+    setStreaming(true);
+    setNotice("");
+    let res: Response;
+    try {
+      res = await fetch("/api/generate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: text, current: base || undefined }) });
+    } catch {
+      setStreaming(false);
+      setNotice("Couldn't reach the server. The recorded screens below still play.");
+      return;
+    }
+    if (!res.ok || !res.body) {
+      const j = await res.json().catch(() => ({}));
+      setStreaming(false);
+      setNotice(j.message ?? "The model is unavailable. The recorded screens still play.");
+      if (mode === "new") setSource({ kind: "none", note: "" });
+      return;
+    }
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = "";
+    let patch = "";
+    let replaced: string | null = null;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done || run !== runRef.current) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i);
+        buf = buf.slice(i + 1);
+        if (!line.trim()) continue;
+        const ev = JSON.parse(line);
+        if (ev.t === "call") {
+          setCalls((c) => c + 1);
+          (window as any).__wsCalls.push({ at: performance.now(), purpose: ev.purpose });
+          if (ev.purpose === "repair") {
+            setNotice("Fixing a detail the checks caught…");
+            patch = "";
+          }
+        } else if (ev.t === "d") {
+          patch += ev.d;
+          setProgram(mode === "new" ? patch : applyEdit(base, completePatch(patch)));
+        } else if (ev.t === "replace") {
+          replaced = ev.text;
+          setProgram(ev.text);
+          if (ev.fallback) setNotice(mode === "edit" ? "That change didn't work out, so the screen stays as it was." : "This one didn't come out right, so here's a warm-up screen.");
+          if (mode === "new" && ev.fallback) setSource({ kind: "fallback", note: "Safe fallback screen" });
+        } else if (ev.t === "end") {
+          if (!ev.fallback) setNotice(ev.repaired ? "Fixed after one repair round." : "");
+        } else if (ev.t === "error") {
+          setNotice("The model stumbled. " + (mode === "edit" ? "The screen stays as it was." : "Here's a warm-up screen."));
+        }
+      }
+    }
+    if (run !== runRef.current) return;
+    if (mode === "edit" && replaced === null) finishEdit(base, patch);
+    if (mode === "edit" && replaced !== null) setProgram(base);
+    setStreaming(false);
+  };
+
+  // ---------------------------------------------------------------- replays
+
+  const streamChunks = async (chunks: ReplayChunk[], run: number, onText: (t: string) => void) => {
+    const t0 = performance.now();
+    let text = "";
+    for (const c of chunks) {
+      const wait = c.t - (performance.now() - t0);
+      if (wait > 4) await sleep(wait);
+      if (run !== runRef.current) return null;
+      text += c.d;
+      onText(text);
+    }
+    return text;
+  };
+
+  const playReplay = async (r: Replay) => {
+    if (streaming) return;
+    const run = ++runRef.current;
+    resetScreen({ kind: "replay", note: `Recorded answer from ${r.model}, real timing` });
+    setQuestion(r.question);
+    setFollowups([]);
+    setReplay(r);
+    setStreaming(true);
+    const text = await streamChunks(r.chunks, run, setProgram);
+    if (text === null) return;
+    setStreaming(false);
+  };
+
+  const playReplayFollowup = async (q: string) => {
+    const step = replay?.followups?.find((f) => f.question === q);
+    if (!step || streaming) return;
+    const run = ++runRef.current;
+    const base = programRef.current;
+    setFollowups((f) => [...f, q]);
+    setChanged(new Set());
+    setStreaming(true);
+    const patch = await streamChunks(step.chunks, run, (t) => setProgram(applyEdit(base, completePatch(t))));
+    if (patch === null) return;
+    finishEdit(base, patch);
+    setStreaming(false);
+  };
+
+  // ---------------------------------------------------------------- pins
+
+  const pins = useSyncExternalStore(subscribePractice, practiceVersion, () => 0);
+  const pinList = useMemo(() => listPins(kv), [pins, kv]);
+  const summary = useMemo(() => summarize(kv), [pins, kv]);
+  const pinned = pinList.find((p) => p.program === program);
+
+  const pinNow = () => {
+    if (!program || streaming) return;
+    savePin(kv, { title: title || question || "Practice", program, state: stateRef.current });
+    flash(`Pinned “${title || question}” to My practice`);
+  };
+  const openPin = (p: Pin) => {
+    runRef.current++;
+    resetScreen({ kind: "pin", note: "Pinned screen, opened without a model call" });
+    touchPin(kv, p.id);
+    setQuestion(p.title);
+    setFollowups([]);
+    setReplay(null);
+    setStreaming(false);
+    setInitialState(p.state ?? {});
+    stateRef.current = p.state ?? {};
+    setProgram(p.program);
+  };
+
+  // ---------------------------------------------------------------- keyboard
+
+  const togglePlay = useCallback(async () => {
+    const e = getEngine();
+    if (e?.state.playing) return stop();
+    const p = primaryPlayable();
+    if (!p) return;
+    const eng = await startAudio();
+    await eng.play(p.spec());
+  }, []);
+
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => {
+      const t = ev.target as HTMLElement;
+      const typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
+      if (ev.key === "/" && !typing) {
+        ev.preventDefault();
+        inputRef.current?.focus();
+        return;
+      }
+      if (typing || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      if (ev.key === " " && t.tagName !== "BUTTON" && t.getAttribute("role") !== "radio") {
+        ev.preventDefault();
+        togglePlay();
+      } else if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") {
+        if (t.tagName === "INPUT") return;
+        ev.preventDefault();
+        const d = ev.key === "ArrowLeft" ? -2 : 2;
+        const cur = getEngine()?.state.bpm ?? 80;
+        setLive((e) => e.setBpm(cur + d), { bpm: cur + d });
+      } else if (ev.key === "m" || ev.key === "M") {
+        const on = !(getEngine()?.state.metronome ?? true);
+        setLive((e) => e.setMetronome(on), { metronome: on });
+        setAnnounce(on ? "Metronome on" : "Metronome off");
+      } else if (ev.key === "l" || ev.key === "L") {
+        const e = getEngine();
+        if (!e) return;
+        if (e.state.loopRange) {
+          e.setLoopRange(null);
+          setAnnounce("Looping everything");
+        } else {
+          const p = e.position();
+          if (p && p.chordIdx >= 0) {
+            e.setLoopRange([p.chordIdx, p.chordIdx]);
+            setAnnounce(`Looping bar ${p.chordIdx + 1}`);
+          }
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [togglePlay]);
+
+  const toggleTheme = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem("woodshed.theme", next);
+    } catch {}
+  };
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!input.trim()) return;
+    const replayFollow = replay?.followups?.find((f) => f.question.toLowerCase() === input.trim().toLowerCase());
+    if (replayFollow) {
+      setInput("");
+      return playReplayFollowup(replayFollow.question);
+    }
+    ask(input, program ? "edit" : "new");
+  };
+
+  const screenCtx = useMemo(() => ({ changed, editId, reducedMotion, announce: setAnnounce }), [changed, editId, reducedMotion]);
+  const hasScreen = !!program;
+  const pendingReplayFollowups = (replay?.followups ?? []).filter((f) => !followups.includes(f.question));
+
+  return (
+    <div className={`app ${hasScreen ? "has-screen" : "is-empty"} ${quiet ? "quiet" : ""} tab-${tab}`}>
+      <header className="topbar">
+        <button className="brand" onClick={() => !streaming && (resetScreen({ kind: "none", note: "" }), setQuestion(""), setReplay(null))} aria-label="Woodshed, start over">
+          <Logo />
+          <span>Woodshed</span>
+        </button>
+        <form className="ask" onSubmit={submit} role="search">
+          <label htmlFor="ask" className="sr-only">
+            {hasScreen ? "Change this screen" : "Ask how to play something"}
+          </label>
+          <input
+            id="ask"
+            ref={inputRef}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder={hasScreen ? "Change it: make it faster, switch to ukulele…" : "Ask how to play it: “12-bar blues in A”"}
+            autoComplete="off"
+            aria-keyshortcuts="/"
+            disabled={streaming}
+          />
+          {hasScreen && (
+            <button type="button" className="ask-new" disabled={streaming || !input.trim()} onClick={() => ask(input, "new")} title="Ask as a new screen">
+              New screen
+            </button>
+          )}
+          <button type="submit" className="ask-go" disabled={streaming || !input.trim()} aria-label={hasScreen ? "Change this screen" : "Build the screen"}>
+            {streaming ? <span className="spinner" aria-hidden /> : <ArrowIcon />}
+          </button>
+        </form>
+        <div className="topbar-right">
+          <label className="vol" title="Master volume">
+            <VolIcon />
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.01}
+              value={st.volume}
+              onChange={(e) => setLive((x) => x.setVolume(Number(e.target.value)), { volume: Number(e.target.value) })}
+              aria-label="Master volume"
+            />
+          </label>
+          <button className="iconbtn theme" onClick={toggleTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}>
+            {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+          </button>
+        </div>
+      </header>
+
+      <nav className="tabs" aria-label="View">
+        <button className={tab === "screen" ? "on" : ""} onClick={() => setTab("screen")} aria-pressed={tab === "screen"}>
+          Screen
+        </button>
+        <button className={tab === "practice" ? "on" : ""} onClick={() => setTab("practice")} aria-pressed={tab === "practice"}>
+          My practice{pinList.length ? ` · ${pinList.length}` : ""}
+        </button>
+      </nav>
+
+      <main className="main">
+        <div className="stage" id="stage">
+          {!hasScreen && !streaming ? (
+            <Empty onReplay={playReplay} onAsk={(q) => ask(q, "new")} notice={notice} />
+          ) : (
+            <>
+              <div className="screenbar">
+                <div className="asked">
+                  <span className="asked-q">“{question}”</span>
+                  {followups.map((f, i) => (
+                    <span className="asked-f" key={i}>
+                      then “{f}”
+                    </span>
+                  ))}
+                </div>
+                <div className="screenbar-actions">
+                  <button className={`btn ${pinned ? "is-done" : ""}`} onClick={pinNow} disabled={streaming || !program} aria-label={pinned ? "Pinned to My practice" : "Pin to My practice"}>
+                    <PinIcon /> {pinned ? "Pinned" : "Pin"}
+                  </button>
+                  <button className={`btn ${showProgram ? "on" : ""}`} onClick={() => setShowProgram((s) => !s)} aria-pressed={showProgram} aria-controls="program">
+                    <CodeIcon /> Program
+                  </button>
+                </div>
+              </div>
+              {notice && (
+                <p className="notice" role="status">
+                  {notice}
+                </p>
+              )}
+              <ScreenContext.Provider value={screenCtx}>
+                <div className={`screen-wrap ${streaming ? "is-streaming" : ""}`}>
+                  <Renderer.Root
+                    key={screenKey}
+                    response={program}
+                    library={library}
+                    isStreaming={streaming}
+                    toolProvider={tools as any}
+                    initialState={initialState}
+                    onStateUpdate={(s: Record<string, unknown>) => {
+                      stateRef.current = s;
+                    }}
+                  >
+                    <Renderer.Content />
+                  </Renderer.Root>
+                </div>
+              </ScreenContext.Provider>
+              {!streaming && pendingReplayFollowups.length > 0 && (
+                <div className="followups">
+                  <span>Try a follow-up</span>
+                  {pendingReplayFollowups.map((f) => (
+                    <button key={f.question} className="chip" onClick={() => playReplayFollowup(f.question)}>
+                      {f.question}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+        <aside className="rail" aria-label="My practice">
+          <h2 className="rail-title">My practice</h2>
+          <PracticeLogView log={summary} />
+          <button className="btn rail-log" disabled={!hasScreen} onClick={() => tools["log.session"]({})}>
+            Log this session
+          </button>
+          <h3 className="rail-sub">Pinned screens</h3>
+          {pinList.length === 0 ? (
+            <p className="rail-empty">Pin a screen and it reopens here instantly, with your tempo and pattern.</p>
+          ) : (
+            <ul className="pins">
+              {pinList.map((p) => (
+                <li key={p.id} className={p.program === program ? "current" : ""}>
+                  <button className="pin-open" onClick={() => openPin(p)}>
+                    <span className="pin-title">{p.title}</span>
+                    <span className="pin-meta">{ago(p.openedAt)}</span>
+                  </button>
+                  <button className="pin-x" onClick={() => removePin(kv, p.id)} aria-label={`Remove ${p.title}`}>
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </aside>
+        {showProgram && hasScreen && <ProgramView id="program" program={program} changed={changed} onClose={() => setShowProgram(false)} streaming={streaming} />}
+      </main>
+
+      <Transport primaryLabel={primary?.label ?? ""} onToggle={togglePlay} calls={calls} source={source} />
+      <div className="sr-only" aria-live="polite">
+        {announce}
+      </div>
+      {toast && (
+        <div className="toast" role="status">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Transport({ primaryLabel, onToggle, calls, source }: { primaryLabel: string; onToggle: () => void; calls: number; source: Source }) {
+  const st = useEngineState();
+  const pos = usePosition(st.playing);
+  const beat = st.playing && pos ? pos.beat : -1;
+  return (
+    <footer className="transport" aria-label="Transport">
+      <button className={`tp-play ${st.playing ? "on" : ""}`} onClick={onToggle} disabled={!primaryLabel && !st.playing} aria-label={st.playing ? "Stop" : `Play ${primaryLabel}`} aria-keyshortcuts="Space">
+        {st.playing ? <StopIcon /> : <PlayIcon />}
+      </button>
+      <div className="tp-now">
+        <span className="tp-label">{st.playing ? (pos?.countIn ? "Count-in" : pos?.chordName || "Playing") : primaryLabel || "Nothing to play yet"}</span>
+        <span className="tp-beats" aria-hidden>
+          {[0, 1, 2, 3].map((b) => (
+            <i key={b} className={b === beat ? "on" : ""} />
+          ))}
+        </span>
+      </div>
+      <div className="tp-group">
+        <button className="iconbtn" onClick={() => setLive((e) => e.setBpm(st.bpm - 2), { bpm: st.bpm - 2 })} aria-label="Slower" aria-keyshortcuts="ArrowLeft">
+          −
+        </button>
+        <span className="tp-bpm">
+          <b>{st.bpm}</b> bpm
+        </span>
+        <button className="iconbtn" onClick={() => setLive((e) => e.setBpm(st.bpm + 2), { bpm: st.bpm + 2 })} aria-label="Faster" aria-keyshortcuts="ArrowRight">
+          +
+        </button>
+      </div>
+      <button className={`chip ${st.metronome ? "on" : ""}`} aria-pressed={st.metronome} onClick={() => setLive((e) => e.setMetronome(!st.metronome), { metronome: !st.metronome })} aria-keyshortcuts="M">
+        Click
+      </button>
+      <button
+        className={`chip ${st.loopRange ? "on" : ""}`}
+        aria-pressed={!!st.loopRange}
+        aria-keyshortcuts="L"
+        onClick={() => {
+          const e = getEngine();
+          if (!e) return;
+          if (e.state.loopRange) e.setLoopRange(null);
+          else {
+            const p = e.position();
+            if (p && p.chordIdx >= 0) e.setLoopRange([p.chordIdx, p.chordIdx]);
+          }
+        }}
+      >
+        {st.loopRange ? `Loop bar ${st.loopRange[0] + 1}${st.loopRange[1] !== st.loopRange[0] ? `–${st.loopRange[1] + 1}` : ""}` : "Loop bar"}
+      </button>
+      <div className="tp-keys" aria-hidden>
+        <kbd>Space</kbd> play <kbd>←</kbd>
+        <kbd>→</kbd> tempo <kbd>L</kbd> loop <kbd>M</kbd> click <kbd>/</kbd> ask
+      </div>
+      <div className="tp-meta">
+        {source.note && <span className="tp-source">{source.note}</span>}
+        <span className="tp-calls" title="Requests sent to the model in this session" data-calls={calls}>
+          Model calls <b>{calls}</b>
+        </span>
+      </div>
+    </footer>
+  );
+}
+
+function Empty({ onReplay, onAsk, notice }: { onReplay: (r: Replay) => void; onAsk: (q: string) => void; notice: string }) {
+  const [paste, setPaste] = useState("");
+  return (
+    <section className="empty">
+      <h1 className="empty-title">What are you working on?</h1>
+      <p className="empty-sub">Ask how to play it in plain words. Woodshed builds the practice screen, and it plays: loop it, slow it down, check your chords with the mic.</p>
+      {notice && (
+        <p className="notice" role="status">
+          {notice}
+        </p>
+      )}
+      <ul className="presets" aria-label="Recorded screens">
+        {REPLAYS.map((r) => (
+          <li key={r.id}>
+            <button className="preset" onClick={() => onReplay(r)}>
+              <span className="preset-q">{r.question}</span>
+              <span className="preset-meta">Recorded answer · plays instantly</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <form
+        className="paste"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (paste.trim()) onAsk(`Practice screen for these chords: ${paste.trim()}`);
+        }}
+      >
+        <label htmlFor="paste">Have a song? Paste its chords, never the lyrics.</label>
+        <div className="paste-row">
+          <input id="paste" value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="Am F C G" autoComplete="off" />
+          <button className="btn btn-primary" disabled={!paste.trim()}>
+            Build it
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+function ago(t: number) {
+  const s = (Date.now() - t) / 1000;
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  return `${Math.floor(s / 86400)} d ago`;
+}
+
+function Logo() {
+  return (
+    <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden className="logo">
+      <rect x="3" y="5" width="26" height="22" rx="4" className="logo-board" />
+      {[9, 15, 21].map((x) => (
+        <line key={x} x1={x} y1="5" x2={x} y2="27" className="logo-fret" />
+      ))}
+      {[11, 16, 21].map((y) => (
+        <line key={y} x1="3" y1={y} x2="29" y2={y} className="logo-string" />
+      ))}
+      <circle cx="18" cy="16" r="3.2" className="logo-dot" />
+    </svg>
+  );
+}
+const ArrowIcon = () => (
+  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden>
+    <path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+const PinIcon = () => (
+  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>
+    <path d="M6 2h4l-.5 4 2.5 2.5H4L6.5 6zM8 8.5V14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+  </svg>
+);
+const CodeIcon = () => (
+  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>
+    <path d="M5.5 4 2 8l3.5 4M10.5 4 14 8l-3.5 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+const VolIcon = () => (
+  <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden>
+    <path d="M2.5 6h2.5L8.5 3v10L5 10H2.5z" fill="currentColor" />
+    <path d="M11 5.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+  </svg>
+);
+const SunIcon = () => (
+  <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden>
+    <circle cx="8" cy="8" r="3" fill="currentColor" />
+    <path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6 13 13M3 13l1.4-1.4M11.6 4.4 13 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+  </svg>
+);
+const MoonIcon = () => (
+  <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden>
+    <path d="M12.5 10.5A5.5 5.5 0 0 1 5.5 3.5a5.5 5.5 0 1 0 7 7z" fill="currentColor" />
+  </svg>
+);

@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getEngine, startAudio } from "@/lib/audio/engine";
+import { engineState, getEngine, startAudio } from "@/lib/audio/engine";
 import { parsePick, parseStrum } from "@/lib/audio/scheduler";
 import { play, primaryPlayable, registerPlayable, setLive, stop, useAudioFrame, useEngineState, usePosition, useScreen, useUid } from "@/lib/client";
 import type { LogSummary } from "@/lib/practice";
-import { chordInfo, STRING_NAMES, type Instrument } from "@/lib/theory";
+import { asInstrument, chordInfo, STRING_NAMES, type Instrument } from "@/lib/theory";
 import { ChordDiagramView, ChordName, PlayIcon, spokenChord, StopIcon } from "./music";
 
 export type ChordInput = string | { name?: string; roman?: string; beats?: number };
@@ -19,7 +19,8 @@ export function normChords(chords: unknown, beats = 4): { name: string; roman: s
 // ---------------------------------------------------------------------------
 // Progression timeline
 
-export function ProgressionTimelineView({ chords, beats = 4, instrument = "guitar", diagrams = false, title }: { chords: unknown; beats?: number; instrument?: Instrument; diagrams?: boolean; title?: string }) {
+export function ProgressionTimelineView({ chords, beats = 4, instrument: rawInstrument, diagrams = false, title }: { chords: unknown; beats?: number; instrument?: Instrument; diagrams?: boolean; title?: string }) {
+  const instrument = asInstrument(rawInstrument);
   const id = useUid("prog");
   const list = useMemo(() => normChords(chords, beats), [JSON.stringify(chords), beats]);
   const st = useEngineState();
@@ -201,7 +202,8 @@ function Arrow({ down }: { down?: boolean }) {
 // ---------------------------------------------------------------------------
 // Pick pattern
 
-export function PickPatternView({ pattern, setPattern, instrument = "guitar" }: { pattern: string; setPattern: (p: string) => void; instrument?: Instrument }) {
+export function PickPatternView({ pattern, setPattern, instrument: rawInstrument }: { pattern: string; setPattern: (p: string) => void; instrument?: Instrument }) {
+  const instrument = asInstrument(rawInstrument);
   const tokens = parsePick(pattern) ?? "B 3 2 1 2 3 A 3".split(" ");
   const st = useEngineState();
   const active = st.playing && st.mode === "pick";
@@ -262,14 +264,20 @@ export function PickPatternView({ pattern, setPattern, instrument = "guitar" }: 
 export function MetronomeView({ on, setOn, beats = 4 }: { on: boolean; setOn: (b: boolean) => void; beats?: number }) {
   const st = useEngineState();
   const pos = usePosition(st.playing);
-  const synced = useRef(false);
+  const pushed = useRef<boolean | null>(null);
   useEffect(() => {
-    setLive((e) => e.setMetronome(on), { metronome: on });
-    synced.current = true;
-  }, [on]);
-  useEffect(() => {
-    if (synced.current && st.metronome !== on) setOn(st.metronome); // the M key flips it on the engine
+    // Only follow changes made elsewhere (the M key), never echo our own push.
+    const cur = engineState().metronome; // the live value, not this render's snapshot
+    if (pushed.current !== null && cur !== pushed.current) {
+      pushed.current = cur;
+      setOn(cur);
+    }
   }, [st.metronome]);
+
+  useEffect(() => {
+    pushed.current = on;
+    setLive((e) => e.setMetronome(on), { metronome: on });
+  }, [on]);
   const beat = st.playing && pos ? pos.beat : -1;
   const solo = st.playing && st.mode === "metronome";
   const n = Math.max(2, Math.min(7, beats));
@@ -307,21 +315,27 @@ const MARKINGS: [number, string][] = [
 ];
 const marking = (b: number) => [...MARKINGS].reverse().find(([m]) => b >= m)?.[1] ?? "Grave";
 
-export function TempoSliderView({ bpm, setBpm, min = 40, max = 200, rampTo, rampStep = 5 }: { bpm: number; setBpm: (b: number) => void; min?: number; max?: number; rampTo?: number; rampStep?: number }) {
+export function TempoSliderView({ bpm, setBpm, min, max, rampTo, rampStep: rawStep }: { bpm: number; setBpm: (b: number) => void; min?: number | null; max?: number | null; rampTo?: number | null; rampStep?: number | null }) {
   const st = useEngineState();
-  const lo = Math.max(30, Math.min(min, 230));
-  const hi = Math.min(240, Math.max(max, lo + 10));
+  const rampStep = rawStep ?? 5;
+  const lo = Math.max(30, Math.min(min ?? 40, 230));
+  const hi = Math.min(240, Math.max(max ?? 200, lo + 10));
   const value = Math.max(lo, Math.min(hi, Math.round(Number(bpm) || 80)));
   const [ramp, setRamp] = useState(false);
-  const mounted = useRef(false);
+  const pushed = useRef<number | null>(null);
   useEffect(() => {
-    setLive((e) => e.setBpm(value), { bpm: value });
-    mounted.current = true;
-  }, [value]);
-  useEffect(() => {
-    // Ramps and the arrow keys change the engine tempo: follow it.
-    if (mounted.current && st.bpm !== value && st.bpm >= lo && st.bpm <= hi) setBpm(st.bpm);
+    // Ramps and the arrow keys change the engine tempo: follow them, never echo our own push.
+    const cur = engineState().bpm; // the live value, not this render's snapshot
+    if (pushed.current !== null && cur !== pushed.current) {
+      pushed.current = cur;
+      if (cur >= lo && cur <= hi) setBpm(cur);
+    }
   }, [st.bpm]);
+
+  useEffect(() => {
+    pushed.current = value;
+    setLive((e) => e.setBpm(value), { bpm: value });
+  }, [value]);
   useEffect(() => {
     const r = ramp && rampTo ? { step: Math.max(1, rampStep), max: Math.min(240, rampTo), every: 1 } : null;
     setLive((e) => e.setRamp(r), { ramp: r });
@@ -414,7 +428,8 @@ export function LoopRangeView({ range, setRange, chords }: { range: number[] | n
 // ---------------------------------------------------------------------------
 // Counter and timer
 
-export function CounterView({ label, count, setCount, target, step = 1 }: { label: string; count: number; setCount: (n: number) => void; target?: number; step?: number }) {
+export function CounterView({ label, count, setCount, target, step: rawStep }: { label: string; count: number; setCount: (n: number) => void; target?: number; step?: number }) {
+  const step = rawStep ?? 1;
   const n = Math.max(0, Number(count) || 0);
   const [bump, setBump] = useState(0);
   const inc = () => {
@@ -446,8 +461,8 @@ export function CounterView({ label, count, setCount, target, step = 1 }: { labe
   );
 }
 
-export function TimerView({ seconds = 60, label, withPlayback = false }: { seconds?: number; label?: string; withPlayback?: boolean }) {
-  const total = Math.max(5, Math.min(3600, Math.round(seconds)));
+export function TimerView({ seconds, label, withPlayback }: { seconds?: number; label?: string; withPlayback?: boolean }) {
+  const total = Math.max(5, Math.min(3600, Math.round(seconds ?? 60)));
   const [left, setLeft] = useState(total);
   const [running, setRunning] = useState(false);
   const endAt = useRef(0);

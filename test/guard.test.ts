@@ -9,7 +9,7 @@ describe("guard", () => {
   it("passes every prompt example and the fallback", () => {
     for (const e of EXAMPLES) expect(guard(e.program, schema).issues, e.question).toEqual([]);
     expect(guard(fallbackProgram("xyz"), schema).ok).toBe(true);
-    expect(guard(EXAMPLES[0].program, schema).title).toBe("12-bar blues in A");
+    expect(guard(EXAMPLES[0].program, schema).title).toBe("I–V–vi–IV in G");
   });
 
   it("rejects unknown parts", () => {
@@ -45,7 +45,14 @@ describe("guard", () => {
 });
 
 describe("follow-up edits", () => {
-  const base = EXAMPLES[1].program; // C to G drill
+  const base = `root = Screen("C to G, clean", [why, shapes, drill, reps], "Move the shape as one hand: lift, hover, land.", ["Chord change", "60-second drill"])
+why = Text("Ringed fingers keep their fret and slide one string over.", "lead")
+shapes = Stack([ChordDiagram("C", "guitar", 0, false, "G", "From"), ChordDiagram("G", "guitar", 0, false, "C", "To")], "row")
+$bpm = 60
+$pattern = "D---D---"
+drill = Card([ProgressionTimeline(["C", "G"], 4, "guitar", false, "Switch every bar"), Stack([StrumGrid($pattern), TempoSlider($bpm, 40, 120, 90, 5)], "row")], "The drill", "Two strums per bar. Turn on the ramp when it lands clean.")
+$switches = 0
+reps = Stack([Timer(60, "One minute", true), Counter("Clean switches", $switches, 30)], "row")`;
 
   it("a tempo edit replaces only the changed statements", () => {
     const patch = `$bpm = 80\ndrill = Card([ProgressionTimeline(["C", "G"], 4, "guitar", false, "Switch every bar"), Stack([StrumGrid($pattern), TempoSlider($bpm, 60, 140, 110, 5)], "row")], "The drill", "Faster now.")`;
@@ -69,5 +76,29 @@ describe("follow-up edits", () => {
     const merged = applyEdit(base, patch);
     expect(changedStatements(base, merged).sort()).toEqual(["bridge", "root"]);
     expect(guard(merged, schema).ok).toBe(true);
+  });
+});
+
+describe("guard pattern bindings", () => {
+  it("rejects StrumGrid and PickPattern sharing one variable", () => {
+    const t = `root = Screen("x", [a, b])\n$pattern = "D-DU-UDU"\na = StrumGrid($pattern)\nb = PickPattern($pattern)`;
+    expect(guard(t, schema).issues.map((i) => i.code)).toContain("shared-pattern");
+  });
+});
+
+describe("guard structure", () => {
+  it("rejects parts stored in $variables and duplicate names", () => {
+    const codes2 = (t: string) => guard(t, schema).issues.map((i) => i.code);
+    expect(codes2(`root = Screen("x", [$t])\n$t = TempoSlider(80)`)).toContain("state-component");
+    expect(codes2(`root = Screen("x", [a])\na = Text("one")\na = Text("two")`)).toContain("duplicate");
+  });
+});
+
+describe("guard musical coherence", () => {
+  const codes3 = (t: string) => guard(t, schema).issues.map((i) => i.code);
+  it("rejects stray lines and meter mismatches", () => {
+    expect(codes3(`root = Screen("x", [a])\na = Text("hi")\nTempoSlider($bpm, 50, 90)`)).toContain("stray-line");
+    expect(codes3(`root = Screen("x", [a, b])\n$pattern = "D-DUDU"\na = StrumGrid($pattern)\nb = ProgressionTimeline(["C", "G"], 4)`)).toContain("meter");
+    expect(codes3(`root = Screen("x", [a, b])\n$pattern = "D-DUDU"\na = StrumGrid($pattern)\nb = ProgressionTimeline(["C", "G"], 3)`)).toEqual([]);
   });
 });

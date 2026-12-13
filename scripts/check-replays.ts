@@ -1,0 +1,2 @@
+import schema from "../prompt/schema.json"; import { guard, applyEdit } from "../lib/guard"; import fs from "node:fs";
+for (const f of fs.readdirSync("replays")) { const j = JSON.parse(fs.readFileSync("replays/"+f,"utf8")); let t = j.chunks.map((c:any)=>c.d).join(""); console.log(f, JSON.stringify(guard(t, schema).issues.map(i=>i.code+":"+i.message.slice(0,80)))); for (const fu of j.followups ?? []) { t = applyEdit(t, fu.chunks.map((c:any)=>c.d).join("")); console.log("  +", fu.question, guard(t, schema).ok); } }

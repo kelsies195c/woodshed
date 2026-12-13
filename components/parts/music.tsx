@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState } from "react";
 import { startAudio } from "@/lib/audio/engine";
 import { useAudioFrame, useEngineState, usePosition, useScreen } from "@/lib/client";
-import { chordInfo, midiToPc, sharedFingers, STRING_NAMES, TUNINGS, voicings, type Instrument, type ScaleNote, type Voicing } from "@/lib/theory";
+import { asInstrument, chordInfo, midiToPc, sharedFingers, STRING_NAMES, TUNINGS, voicings, type Instrument, type ScaleNote, type Voicing } from "@/lib/theory";
 
 const QUALITY: Record<string, string> = {
   major: "major", minor: "minor", "dominant seventh": "seven", "minor seventh": "minor seven", "major seventh": "major seven",
@@ -53,10 +53,11 @@ export interface DiagramProps {
   size?: "sm" | "md" | "lg";
 }
 
-export function ChordDiagramView({ chord, instrument = "guitar", voicing = 0, lit, compare, caption, size = "md" }: DiagramProps) {
+export function ChordDiagramView({ chord, instrument: rawInst, voicing = 0, lit, compare, caption, size }: DiagramProps) {
+  const instrument = asInstrument(rawInst);
   const info = chordInfo(chord);
   const all = useMemo(() => (info ? voicings(info.name, instrument, 6) : []), [info?.name, instrument]);
-  const v = all[Math.max(0, Math.min(all.length - 1, voicing | 0))];
+  const v = all[Math.max(0, Math.min(all.length - 1, (voicing ?? 0) | 0))];
   const other = useMemo(() => (compare && instrument !== "piano" ? voicings(compare, instrument, 1)[0] : undefined), [compare, instrument]);
   const st = useEngineState();
   const pos = usePosition(st.playing);
@@ -72,7 +73,7 @@ export function ChordDiagramView({ chord, instrument = "guitar", voicing = 0, li
   const desc = `${spokenChord(info.name)}, ${v.label.toLowerCase()}${instrument !== "piano" ? `, frets ${v.frets.map((f) => (f < 0 ? "x" : f)).join(" ")}` : ""}`;
   return (
     <figure
-      className={`diagram size-${size} ${lit ? "is-lit" : ""} ${playingNow ? "is-playing" : ""}`}
+      className={`diagram size-${size ?? "md"} ${lit ? "is-lit" : ""} ${playingNow ? "is-playing" : ""}`}
       data-chord={info.name}
     >
       <button className="diagram-hit" onClick={onTap} aria-label={`${desc}. Play`}>
@@ -85,7 +86,8 @@ export function ChordDiagramView({ chord, instrument = "guitar", voicing = 0, li
         ) : (
           <ChordSvg v={v} instrument={instrument} rootPc={info.chroma[0]} shared={shared} key={tap} />
         )}
-        <span className="diagram-caption">{caption || v.label}</span>
+        {caption && <span className="diagram-role">{caption}</span>}
+        <span className="diagram-caption">{v.label}</span>
       </button>
       {lit && <span className="lit-ring" aria-hidden />}
     </figure>
@@ -274,8 +276,8 @@ export function FretboardView({
   scale,
   box,
   setBox,
-  instrument = "guitar",
-  labels = "degrees",
+  instrument: rawInst,
+  labels: rawLabels,
   chord,
 }: {
   scale?: ScaleData | null;
@@ -285,6 +287,8 @@ export function FretboardView({
   labels?: "degrees" | "notes" | "none";
   chord?: string;
 }) {
+  const instrument = rawInst === "ukulele" ? "ukulele" : "guitar";
+  const labels = rawLabels ?? "degrees";
   const tuning = TUNINGS[instrument];
   const names = STRING_NAMES[instrument];
   const n = tuning.length;

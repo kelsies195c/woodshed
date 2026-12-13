@@ -180,10 +180,10 @@ const Fretboard = defineComponent({
     chord: z.string().optional(),
   }),
   component: ({ props, statementId }) => {
-    const f = useStateField("box", props.box ?? 1);
+    const f = useStateField("box", props.box ?? 0);
     return (
       <Part id={statementId} kind="fretboard" wide>
-        <FretboardView scale={props.scale as any} box={Number(f.value ?? 1)} setBox={(n) => f.setValue(n as any)} instrument={props.instrument} labels={props.labels} chord={props.chord} />
+        <FretboardView scale={props.scale as any} box={Number(f.value ?? 0)} setBox={(n) => f.setValue(n as any)} instrument={props.instrument} labels={props.labels} chord={props.chord} />
       </Part>
     );
   },

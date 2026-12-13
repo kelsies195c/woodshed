@@ -147,7 +147,10 @@ const FINGER_OVERRIDE: Record<string, number[]> = {
 
 const voicingCache = new Map<string, Voicing[]>();
 
-export function voicings(rawName: string, instrument: Instrument = "guitar", max = 6): Voicing[] {
+export const asInstrument = (v: unknown): Instrument => (v === "ukulele" || v === "piano" ? v : "guitar");
+
+export function voicings(rawName: string, inst: Instrument | null = "guitar", max = 6): Voicing[] {
+  const instrument = asInstrument(inst);
   const info = chordInfo(rawName);
   if (!info) return [];
   const key = `${info.name}|${instrument}`;

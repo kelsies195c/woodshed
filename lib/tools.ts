@@ -6,8 +6,8 @@ import { chordInfo, parseChordList, progression, scaleBoxes, scaleInfo, voicings
 
 export const TOOL_SPECS = [
   { name: "theory.chord", description: "Spell a chord and its most common shape. Args {name, instrument}. Returns {name, valid, notes[], root, shape{frets[], fingers[], label}}" },
-  { name: "theory.voicings", description: "Playable shapes for a chord, easiest familiar first. Args {name, instrument, max}. Returns {chord, list[{index, label, difficulty, frets[]}]}" },
-  { name: "theory.scale", description: "A scale and its fretboard boxes. Args {tonic, type ('minor pentatonic', 'major', 'blues', 'dorian'...), instrument}. Returns {name, notes[], boxes[[{string, fret, midi, degree, note}]]}" },
+  { name: "theory.voicings", description: "Playable shapes for a chord, easiest familiar first. Args {name, instrument, max}. Returns {chord, list[{index, chord, label, difficulty, frets[]}]}. Show them with @Each(v.list, \"o\", ChordDiagram(o.chord, \"guitar\", o.index, false, null, o.label))" },
+  { name: "theory.scale", description: "A scale and its fretboard boxes. Match the key: major keys take major pentatonic or major, minor keys minor pentatonic, blues or natural minor. Args {tonic, type ('minor pentatonic', 'major', 'blues', 'dorian'...), instrument}. Returns {name, notes[], boxes[[{string, fret, midi, degree, note}]]}" },
   { name: "theory.progression", description: "Chords for roman numerals in a key, or pasted chord names. Args {key, roman[]} or {chords: 'Am F C G'}. Returns {key, chords[{name, roman}], names[]}" },
   { name: "mic.pitch", description: "Live microphone pitch for a tuner. Args {instrument}. Use a refresh of 0.1. Returns {listening, hz, note, octave, cents, string, stringCents}" },
   { name: "mic.chord", description: "Does the microphone hear the target chord? Args {target}. Use a refresh of 0.25. Returns {listening, target, match, score, heard, chroma[12]}" },
@@ -50,7 +50,7 @@ export function createTools(host: ToolHost) {
     "theory.voicings": async (a: any) => {
       const info = chordInfo(a?.name);
       const list = info ? voicings(info.name, inst(a?.instrument), Math.min(6, Number(a?.max) || 4)) : [];
-      return { chord: info?.name ?? "", list: list.map((v, index) => ({ index, chord: info!.name, label: v.label, difficulty: v.difficulty, frets: v.frets })) };
+      return { chord: info?.name ?? "", list: list.map((v, index) => ({ index, chord: info!.name, name: info!.name, label: v.label, difficulty: v.difficulty, frets: v.frets })) };
     },
     "theory.scale": async (a: any) => {
       const s = scaleInfo(String(a?.tonic ?? "A"), String(a?.type ?? "minor pentatonic"));

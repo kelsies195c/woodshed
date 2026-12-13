@@ -64,10 +64,16 @@ export function guard(text: string, schema: unknown): GuardResult {
   if (!r.root || r.root.typeName !== "Screen") issues.push({ code: "no-root", message: "The program needs root = Screen(title, [parts])." });
   for (const e of r.meta.errors) {
     if ((e as any).severity === "warning") continue;
-    issues.push({ code: e.code, message: (e as any).message ?? e.code, statementId: (e as any).statementId });
+    const hint = (e as any).hint ? ` ${(e as any).hint}.` : "";
+    const named = (e.code as string) === "excess-args" ? " Arguments are positional: write Part(a, b, null, d), never name: value." : "";
+    issues.push({ code: e.code, message: `${(e as any).message ?? e.code}.${hint}${named}`, statementId: (e as any).statementId });
   }
-  for (const u of r.meta.unresolved) issues.push({ code: "unresolved", message: `"${u}" is referenced but never defined.`, statementId: u });
+  for (const o of r.meta.orphaned) issues.push({ code: "orphan", message: `"${o}" is defined but never used: put it in a parent's children or remove it.`, statementId: o });
+  for (const u of r.meta.unresolved)
+    issues.push({ code: "unresolved", message: `"${u}" is referenced but never defined. If you wrote ${u}: value inside a call, arguments are positional instead.`, statementId: u });
 
+  const bindings = new Map<string, Set<string>>(); // $var -> pattern parts bound to it
+  const timelineBeats: number[] = [];
   const walk = (node: any, stmt?: string) => {
     if (!node || typeof node !== "object") return;
     if (Array.isArray(node)) return node.forEach((n) => walk(n, stmt));
@@ -87,13 +93,53 @@ export function guard(text: string, schema: unknown): GuardResult {
       for (const k of ["min", "max", "rampTo"]) if (typeof p[k] === "number" && (p[k] < 30 || p[k] > 240)) issues.push({ code: "bad-tempo", message: `TempoSlider ${k} ${p[k]} is outside 30-240.`, statementId: id });
     if (node.typeName === "StrumGrid" && typeof p.pattern === "string" && !parseStrum(p.pattern)) issues.push({ code: "bad-pattern", message: `Strum pattern "${p.pattern}" must be 4/6/8/12/16 steps of D U x -.`, statementId: id });
     if (node.typeName === "PickPattern" && typeof p.pattern === "string" && !parsePick(p.pattern)) issues.push({ code: "bad-pattern", message: `Pick pattern "${p.pattern}" must be 4-16 steps of B A 1-6 -.`, statementId: id });
+    if (Array.isArray(p.children))
+      for (const c of p.children)
+        if (c && c.k === "RuntimeRef")
+          issues.push({ code: "query-in-layout", message: `"${c.n}" is a Query or Mutation result, not a part. Pass it to a part (ProgressionTimeline(${c.n}.chords)) instead of listing it in children.`, statementId: id });
+    if (node.typeName === "ProgressionTimeline") timelineBeats.push(typeof p.beats === "number" ? p.beats : 4);
+    if ((node.typeName === "StrumGrid" || node.typeName === "PickPattern") && p.pattern?.k === "StateRef") {
+      const set = bindings.get(p.pattern.n) ?? new Set();
+      set.add(node.typeName);
+      bindings.set(p.pattern.n, set);
+    }
     if (node.typeName === "Text" && typeof p.text === "string" && looksLikeLyrics(p.text)) issues.push({ code: "lyrics", message: "Text looks like song lyrics. Never write lyrics.", statementId: id });
     for (const v of Object.values(p)) if (v && typeof v === "object") walk(v, id);
   };
   walk(r.root);
+  for (const [v, parts] of bindings)
+    if (parts.size > 1) issues.push({ code: "shared-pattern", message: `StrumGrid and PickPattern both bind ${v}. Give each its own variable ($strum = "D-DU-UDU", $pick = "B 3 2 1 A 3 2 1") or use only one.`, statementId: v });
+
+  // Lines that are not statements are silently skipped by the parser: the part never renders.
+  {
+    let buf = "";
+    for (const line of text.replace(/```\w*/g, "").split("\n")) {
+      const trimmed = line.trim();
+      if (depth(buf) === 0 && trimmed && !trimmed.startsWith("//") && !trimmed.startsWith("#") && !/^\$?[A-Za-z_]\w*\s*=/.test(trimmed) && !/^[?:]/.test(trimmed))
+        issues.push({ code: "stray-line", message: `"${trimmed.slice(0, 50)}" is not a statement, so it is dropped. Write name = Part(...) and reference it from root.` });
+      buf = depth(buf) === 0 ? line : buf + "\n" + line;
+    }
+  }
+
+  // Meter: a 6-step pattern is 3 beats per bar, an 8-step one 4.
+  {
+    const lens = Object.entries(r.stateDeclarations)
+      .filter(([k, v]) => /pattern|strum|pick/i.test(k) && typeof v === "string")
+      .map(([, v]) => (parseStrum(v as string) ?? parsePick(v as string))?.length ?? 0);
+    const beats = timelineBeats;
+    for (const L of lens)
+      for (const b of beats)
+        if ((L === 6 && b % 3 !== 0) || ((L === 8 || L === 16) && b % 2 !== 0 && b !== 1))
+          issues.push({ code: "meter", message: `A ${L}-step pattern is ${L === 6 ? 3 : 4} beats per bar but the timeline gives each chord ${b} beats. Use ${L === 6 ? "beats 3 or 6, or an 8-step pattern" : "4 beats, or a 6-step pattern for 3/4"}.` });
+  }
+
+  // Names defined twice make the screen jump at the end of the stream.
+  const heads = statementHeads(text);
+  for (const [name, n] of heads) if (n > 1) issues.push({ code: "duplicate", message: `"${name}" is defined ${n} times. Define each name once.`, statementId: name });
 
   // State defaults: tempos and patterns.
   for (const [k, v] of Object.entries(r.stateDeclarations)) {
+    if (v && typeof v === "object" && (v as any).type === "element") issues.push({ code: "state-component", message: `${k} holds a part. $variables hold values; define parts as plain statements (name = Part(...)).`, statementId: k });
     if (/bpm|tempo/i.test(k) && typeof v === "number" && (v < 30 || v > 240)) issues.push({ code: "bad-tempo", message: `${k} = ${v} is outside 30-240 bpm.`, statementId: k });
     if (/pattern|strum|pick/i.test(k) && typeof v === "string" && !parseStrum(v) && !parsePick(v)) issues.push({ code: "bad-pattern", message: `${k} = "${v}" is not a strum (D U x -) or pick (B A 1-6 -) pattern.`, statementId: k });
     if (typeof v === "string" && looksLikeLyrics(v)) issues.push({ code: "lyrics", message: "A string looks like song lyrics. Never write lyrics.", statementId: k });
@@ -133,6 +179,19 @@ export function guard(text: string, schema: unknown): GuardResult {
 /** Merge a follow-up patch into the current program (spec section 7). */
 export function applyEdit(current: string, patch: string): string {
   return mergeStatements(current, patch, "root");
+}
+
+function statementHeads(t: string): Map<string, number> {
+  const out = new Map<string, number>();
+  let buf = "";
+  for (const line of t.split("\n")) {
+    const head = /^\s*(\$?[A-Za-z_][\w]*)\s*=(?!=)/.exec(line);
+    if (head && depth(buf) === 0) {
+      out.set(head[1], (out.get(head[1]) ?? 0) + 1);
+      buf = line;
+    } else buf += "\n" + line;
+  }
+  return out;
 }
 
 /** Statement names whose text differs between two programs (for the "Changed" spotlight). */

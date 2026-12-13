@@ -142,6 +142,9 @@ describe("pattern parsing", () => {
   it("accepts strum and pick patterns, rejects junk", () => {
     expect(parseStrum("D-DU -UDU")).toHaveLength(8);
     expect(parseStrum("DUDUX")).toBeNull();
+    expect(parseStrum("D-D-D-D")!.join("")).toBe("D-D-D-D-");
+    expect(parseStrum("D-DU")!.join("")).toBe("D-DU");
+    expect(parseStrum("DDDDDDDDDD")).toBeNull();
     expect(parseStrum("")).toBeNull();
     expect(parsePick("B 3 2 1 2 3 A 3")).toHaveLength(8);
     expect(parsePick("B+1 - 2 3")).toHaveLength(4);
