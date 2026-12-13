@@ -1,10 +1,10 @@
 {
-  "ranAt": "2026-12-13T01:41:24.608Z",
+  "ranAt": "2026-12-13T02:53:36.851Z",
   "results": [
     {
       "id": "live-waltz",
       "question": "A slow waltz in G I can strum along to",
-      "seconds": 2.9,
+      "seconds": 2.8,
       "title": "Slow Waltz in G",
       "parts": [
         "part-text",
@@ -35,21 +35,21 @@
     {
       "id": "live-d7",
       "question": "How do I play a D7, and where does it go?",
-      "seconds": 5.3,
-      "title": "Practice room",
+      "seconds": 4.1,
+      "title": "D7 Chord & Common Uses",
       "parts": [
         "part-text",
+        "part-card",
+        "part-diagram",
         "part-timeline",
         "part-stack",
         "part-strum",
         "part-tempo",
-        "part-metronome",
-        "part-card",
-        "part-tuner"
+        "part-metronome"
       ],
       "changed": [],
-      "notice": "This one didn't come out right, so here's a warm-up screen.",
-      "source": "Safe fallback screen",
+      "notice": "Fixed after one repair round.",
+      "source": "Live model, real speed",
       "tempo": "72",
       "modelCalls": 3,
       "play": {
@@ -64,7 +64,7 @@
     {
       "id": "live-uke-tune",
       "question": "Tune my ukulele, then check a C chord",
-      "seconds": 2.2,
+      "seconds": 2.1,
       "title": "Tune, then check C",
       "parts": [
         "part-card",
@@ -86,16 +86,13 @@
     {
       "id": "live-picking",
       "question": "Teach me travis picking on C and G",
-      "seconds": 3,
+      "seconds": 2.4,
       "title": "Travis Picking in C and G",
       "parts": [
         "part-text",
-        "part-stack",
-        "part-timeline",
         "part-timeline",
         "part-pick",
-        "part-stack",
-        "part-fretboard",
+        "part-card",
         "part-fretboard",
         "part-tempo"
       ],
@@ -118,12 +115,9 @@
       "title": "Travis Picking in C and G",
       "parts": [
         "part-text",
-        "part-stack",
-        "part-timeline",
         "part-timeline",
         "part-pick",
-        "part-stack",
-        "part-fretboard",
+        "part-card",
         "part-fretboard",
         "part-tempo"
       ],
@@ -132,7 +126,7 @@
       ],
       "notice": "",
       "source": "Live model, real speed",
-      "tempo": "56",
+      "tempo": "60",
       "callsForEdit": 1
     }
   ],

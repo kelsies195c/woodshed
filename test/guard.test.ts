@@ -121,4 +121,14 @@ describe("code-side repair", () => {
     expect(guard(fixed, schema as any).ok).toBe(true);
     expect(adoptOrphans(`root = Screen("T", [a])\na = Fzz()`, guard(`root = Screen("T", [a])\na = Fzz()`, schema as any).issues)).toBeNull();
   });
+
+  it("swaps a renamed root child for the block that was never placed", () => {
+    const text = `root = Screen("T", [a, progression, b])\na = Text("x")\nb = Text("y")\nfeel = Text("z")`;
+    const fixed = adoptOrphans(text, guard(text, schema as any).issues)!;
+    expect(fixed.split("\n")[0]).toBe(`root = Screen("T", [a, b, feel])`);
+    expect(guard(fixed, schema as any).ok).toBe(true);
+    // an undefined name used inside another block is a real error, not a rename
+    const bad = `root = Screen("T", [a])\na = Card([Text("x"), missing])\nfeel = Text("z")`;
+    expect(adoptOrphans(bad, guard(bad, schema as any).issues)).toBeNull();
+  });
 });

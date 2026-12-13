@@ -255,7 +255,10 @@ tune = Card([Tuner(pitch, "guitar")], "Tune up")`;
  * place (orphans) are appended to the root's children. Returns null when it can't help.
  */
 export function adoptOrphans(text: string, issues: GuardIssue[]): string | null {
-  if (!issues.length || issues.some((i) => i.code !== "orphan" || !i.statementId)) return null;
+  // Also takes names the root lists but never defines (the model renamed a block): they are dropped from the root.
+  if (!issues.some((i) => i.code === "orphan") || issues.some((i) => (i.code !== "orphan" && i.code !== "unresolved") || !i.statementId)) return null;
+  const missing = issues.filter((i) => i.code === "unresolved").map((i) => i.statementId!);
+  const orphans = issues.filter((i) => i.code === "orphan");
   const lines = text.split("\n");
   const at = lines.findIndex((l) => /^\s*root\s*=\s*Screen\(/.test(l));
   if (at < 0) return null;
@@ -276,9 +279,11 @@ export function adoptOrphans(text: string, issues: GuardIssue[]): string | null 
     else if (c === "]" || c === ")" || c === "}") {
       d--;
       if (d === 0) {
-        const names = issues.map((i) => i.statementId!).join(", ");
-        const inner = line.slice(open + 1, i).trim();
-        lines[at] = line.slice(0, i) + (inner ? ", " : "") + names + line.slice(i);
+        const kept = line.slice(open + 1, i).split(",").map((x) => x.trim()).filter((x) => x && !missing.includes(x));
+        // an undefined name used anywhere but the root's children list can't be fixed by dropping it
+        if (missing.length && line.slice(open + 1, i).split(",").map((x) => x.trim()).filter((x) => missing.includes(x)).length !== missing.length) return null;
+        if (missing.some((m) => lines.some((l, k) => k !== at && new RegExp(`\\b${m}\\b`).test(l)))) return null;
+        lines[at] = line.slice(0, open + 1) + [...kept, ...orphans.map((o) => o.statementId!)].join(", ") + line.slice(i);
         return lines.join("\n");
       }
     }
