@@ -4636,3 +4636,74 @@ kbd {
     transition: none;
   }
 }
+
+/* next steps: tap instead of type */
+.nextsteps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.nextsteps-label {
+  font-family: "Young Serif", serif;
+  font-size: 17px;
+  margin-right: 4px;
+}
+.nextstep {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid color-mix(in srgb, var(--brass) 55%, transparent);
+  background: color-mix(in srgb, var(--brass) 10%, transparent);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 14.5px;
+  font-weight: 600;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+.nextstep svg {
+  color: var(--brass);
+  transition: transform 0.15s;
+}
+.nextstep:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--brass) 22%, transparent);
+}
+.nextstep:hover:not(:disabled) svg {
+  transform: translateX(3px);
+}
+.nextstep:disabled {
+  opacity: 0.5;
+}
+.screen-body > .part-next {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 4px 0 0 !important;
+}
+
+/* hierarchy: wide parts (the thing you play) span the screen; small controls next to each other share a row */
+@media (min-width: 900px) {
+  .screen-body {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: stretch;
+  }
+  .screen-body > .part {
+    flex: 1 1 340px;
+    min-width: 0;
+  }
+  .screen-body > .part.wide,
+  .screen-body > .part-text,
+  .screen-body > .part-card,
+  .screen-body > .part-stack,
+  .screen-body > .part-fretboard,
+  .screen-body > .part-keyboard {
+    flex-basis: 100%;
+  }
+  .screen-body > .part-diagram {
+    flex: 0 0 auto;
+  }
+}

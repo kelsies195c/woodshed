@@ -20,6 +20,9 @@
   "Button": {
    "$ref": "#/$defs/Button"
   },
+  "NextSteps": {
+   "$ref": "#/$defs/NextSteps"
+  },
   "ChordDiagram": {
    "$ref": "#/$defs/ChordDiagram"
   },
@@ -88,6 +91,7 @@
   "Text",
   "Tag",
   "Button",
+  "NextSteps",
   "ChordDiagram",
   "Fretboard",
   "Keyboard",
@@ -310,6 +314,22 @@
      "additionalProperties": false
     }
    ]
+  },
+  "NextSteps": {
+   "type": "object",
+   "properties": {
+    "steps": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "steps"
+   ],
+   "additionalProperties": false,
+   "description": "End every screen with this: 2-4 short next steps the player can tap instead of typing. Each one is sent back to you as a follow-up and changes this screen, e.g. [\"10 bpm slower\", \"Add the bridge\", \"Same on ukulele\"]. Make them specific to this screen: tempo, harder or easier, another key or instrument, the next drill."
   },
   "ChordDiagram": {
    "type": "object",

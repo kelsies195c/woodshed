@@ -151,6 +151,35 @@ const Button = defineComponent({
   },
 });
 
+const NextSteps = defineComponent({
+  name: "NextSteps",
+  description:
+    'End every screen with this: 2-4 short next steps the player can tap instead of typing. Each one is sent back to you as a follow-up and changes this screen, e.g. ["10 bpm slower", "Add the bridge", "Same on ukulele"]. Make them specific to this screen: tempo, harder or easier, another key or instrument, the next drill.',
+  props: z.object({ steps: z.array(z.string()) }),
+  component: ({ props, statementId }) => {
+    const trigger = useTriggerAction();
+    const streaming = useIsStreaming();
+    const steps = (Array.isArray(props.steps) ? props.steps : []).filter((x) => typeof x === "string" && x.trim()).slice(0, 4);
+    if (!steps.length) return null;
+    return (
+      <Part id={statementId} kind="next" wide>
+        <nav className="nextsteps" aria-label="Next steps">
+          <span className="nextsteps-label">Next</span>
+          {steps.map((step) => (
+            // no action: OpenUI sends the label to the assistant as a follow-up (continue_conversation)
+            <button key={step} className="nextstep" disabled={streaming} onClick={() => trigger(step)}>
+              {step}
+              <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden>
+                <path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" stroke="currentColor" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          ))}
+        </nav>
+      </Part>
+    );
+  },
+});
+
 // ---------------------------------------------------------------------------
 // Music parts
 
@@ -460,11 +489,11 @@ const PracticeLog = defineComponent({
 export const library = createLibrary({
   root: "Screen",
   components: [
-    Screen, Stack, Card, Text, Tag, Button, ChordDiagram, Fretboard, Keyboard, ProgressionTimeline, Tab, StrumGrid, PickPattern,
+    Screen, Stack, Card, Text, Tag, Button, NextSteps, ChordDiagram, Fretboard, Keyboard, ProgressionTimeline, Tab, StrumGrid, PickPattern,
     Metronome, TempoSlider, LoopRange, Band, Tuner, ChordCheck, ChangeChallenge, SpeedTrainer, FretQuiz, TimingMeter, Counter, Timer, PracticeLog,
   ],
   componentGroups: [
-    { name: "Layout", components: ["Screen", "Stack", "Card", "Text", "Tag", "Button"] },
+    { name: "Layout", components: ["Screen", "Stack", "Card", "Text", "Tag", "Button", "NextSteps"] },
     { name: "Charts and instruments", components: ["ChordDiagram", "Fretboard", "Keyboard"] },
     { name: "Playing", components: ["ProgressionTimeline", "Tab", "StrumGrid", "PickPattern", "Metronome", "TempoSlider", "LoopRange", "Band"] },
     { name: "Listening and practice", components: ["Tuner", "ChordCheck", "ChangeChallenge", "SpeedTrainer", "FretQuiz", "TimingMeter", "Counter", "Timer", "PracticeLog"] },

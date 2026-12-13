@@ -398,6 +398,7 @@ export default function App() {
     setStreaming(true);
     const text = await streamChunks(r.chunks, run, setProgram);
     if (text === null) return;
+    if (r.final) setProgram(r.final);
     setStreaming(false);
   };
 
@@ -582,17 +583,21 @@ export default function App() {
     } catch {}
   };
 
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!input.trim()) return;
+  /** A follow-up, typed or tapped: a recorded one replays, anything else goes to the model. */
+  const followUp = (q: string) => {
     const replayFollow = replay?.followups?.find(
-      (f) => f.question.toLowerCase() === input.trim().toLowerCase(),
+      (f) => f.question.toLowerCase() === q.trim().toLowerCase(),
     );
     if (replayFollow) {
       setInput("");
       return playReplayFollowup(replayFollow.question);
     }
-    ask(input, program ? "edit" : "new");
+    ask(q, program ? "edit" : "new");
+  };
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!input.trim()) return;
+    followUp(input);
   };
 
   const screenCtx = useMemo(
@@ -794,12 +799,16 @@ export default function App() {
                     onStateUpdate={(s: Record<string, unknown>) => {
                       stateRef.current = s;
                     }}
+                    onAction={(ev: { type?: string; humanFriendlyMessage?: string }) => {
+                      // NextSteps (and any Button without an action) send a follow-up: tap, don't type
+                      if (ev.type === "continue_conversation" && ev.humanFriendlyMessage) followUp(ev.humanFriendlyMessage);
+                    }}
                   >
                     <Renderer.Content />
                   </Renderer.Root>
                 </div>
               </ScreenContext.Provider>
-              {!streaming && pendingReplayFollowups.length > 0 && (
+              {!streaming && pendingReplayFollowups.length > 0 && !/\bNextSteps\(/.test(program) && (
                 <div className="followups">
                   <span>Try a follow-up</span>
                   {pendingReplayFollowups.map((f) => (
