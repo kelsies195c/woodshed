@@ -1,0 +1,140 @@
+{
+  "ranAt": "2026-12-13T01:41:24.608Z",
+  "results": [
+    {
+      "id": "live-waltz",
+      "question": "A slow waltz in G I can strum along to",
+      "seconds": 2.9,
+      "title": "Slow Waltz in G",
+      "parts": [
+        "part-text",
+        "part-timeline",
+        "part-strum",
+        "part-tempo",
+        "part-metronome",
+        "part-card",
+        "part-stack",
+        "part-diagram",
+        "part-diagram",
+        "part-diagram"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Live model, real speed",
+      "tempo": "66",
+      "modelCalls": 1,
+      "play": {
+        "playing": true,
+        "chord": "G",
+        "countIn": false,
+        "bpm": 66,
+        "lit": true,
+        "stoppedByKey": true
+      }
+    },
+    {
+      "id": "live-d7",
+      "question": "How do I play a D7, and where does it go?",
+      "seconds": 5.3,
+      "title": "Practice room",
+      "parts": [
+        "part-text",
+        "part-timeline",
+        "part-stack",
+        "part-strum",
+        "part-tempo",
+        "part-metronome",
+        "part-card",
+        "part-tuner"
+      ],
+      "changed": [],
+      "notice": "This one didn't come out right, so here's a warm-up screen.",
+      "source": "Safe fallback screen",
+      "tempo": "72",
+      "modelCalls": 3,
+      "play": {
+        "playing": true,
+        "chord": "G",
+        "countIn": false,
+        "bpm": 72,
+        "lit": true,
+        "stoppedByKey": true
+      }
+    },
+    {
+      "id": "live-uke-tune",
+      "question": "Tune my ukulele, then check a C chord",
+      "seconds": 2.2,
+      "title": "Tune, then check C",
+      "parts": [
+        "part-card",
+        "part-tuner",
+        "part-chordcheck",
+        "part-card",
+        "part-log"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Live model, real speed",
+      "tempo": "",
+      "modelCalls": 4,
+      "play": {
+        "played": false,
+        "reason": "no timeline"
+      }
+    },
+    {
+      "id": "live-picking",
+      "question": "Teach me travis picking on C and G",
+      "seconds": 3,
+      "title": "Travis Picking in C and G",
+      "parts": [
+        "part-text",
+        "part-stack",
+        "part-timeline",
+        "part-timeline",
+        "part-pick",
+        "part-stack",
+        "part-fretboard",
+        "part-fretboard",
+        "part-tempo"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Live model, real speed",
+      "tempo": "68",
+      "modelCalls": 5,
+      "play": {
+        "playing": true,
+        "chord": "C",
+        "countIn": false,
+        "bpm": 68,
+        "lit": true,
+        "stoppedByKey": true
+      }
+    },
+    {
+      "id": "live-followup",
+      "title": "Travis Picking in C and G",
+      "parts": [
+        "part-text",
+        "part-stack",
+        "part-timeline",
+        "part-timeline",
+        "part-pick",
+        "part-stack",
+        "part-fretboard",
+        "part-fretboard",
+        "part-tempo"
+      ],
+      "changed": [
+        "tempo"
+      ],
+      "notice": "",
+      "source": "Live model, real speed",
+      "tempo": "56",
+      "callsForEdit": 1
+    }
+  ],
+  "errors": []
+}

@@ -249,3 +249,39 @@ feel = Stack([StrumGrid($pattern), TempoSlider($bpm, 50, 140), Metronome(true, 4
 pitch = Query("mic.pitch", {instrument: "guitar"}, {}, 0.1)
 tune = Card([Tuner(pitch, "guitar")], "Tune up")`;
 }
+
+/**
+ * Code-side repair before spending a model call: statements the model defined but forgot to
+ * place (orphans) are appended to the root's children. Returns null when it can't help.
+ */
+export function adoptOrphans(text: string, issues: GuardIssue[]): string | null {
+  if (!issues.length || issues.some((i) => i.code !== "orphan" || !i.statementId)) return null;
+  const lines = text.split("\n");
+  const at = lines.findIndex((l) => /^\s*root\s*=\s*Screen\(/.test(l));
+  if (at < 0) return null;
+  const line = lines[at];
+  const open = line.indexOf("[");
+  if (open < 0) return null;
+  let d = 0;
+  let q: string | null = null;
+  for (let i = open; i < line.length; i++) {
+    const c = line[i];
+    if (q) {
+      if (c === "\\") i++;
+      else if (c === q) q = null;
+      continue;
+    }
+    if (c === '"' || c === "'") q = c;
+    else if (c === "[" || c === "(" || c === "{") d++;
+    else if (c === "]" || c === ")" || c === "}") {
+      d--;
+      if (d === 0) {
+        const names = issues.map((i) => i.statementId!).join(", ");
+        const inner = line.slice(open + 1, i).trim();
+        lines[at] = line.slice(0, i) + (inner ? ", " : "") + names + line.slice(i);
+        return lines.join("\n");
+      }
+    }
+  }
+  return null;
+}

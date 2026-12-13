@@ -2,7 +2,7 @@
 // safe fallback. Emits NDJSON events so the client can render while tokens arrive.
 import prompt from "@/prompt/system-prompt.json";
 import schema from "@/prompt/schema.json";
-import { applyEdit, fallbackProgram, guard, type GuardIssue } from "../guard";
+import { adoptOrphans, applyEdit, fallbackProgram, guard, type GuardIssue } from "../guard";
 
 export type Event =
   | { t: "call"; n: number; purpose: "answer" | "repair" }
@@ -103,6 +103,13 @@ export async function* generate(req: GenRequest, chat: (m: Msg[]) => AsyncGenera
     yield { t: "end", calls, ms: Date.now() - t0, issues: [], repaired: false, fallback: false };
     return;
   }
+  // Orphans only: fix in code, no second model call.
+  const adopted = req.current ? null : adoptOrphans(text, result.issues);
+  if (adopted && check(adopted).ok) {
+    yield { t: "replace", text: adopted, fallback: false };
+    yield { t: "end", calls, ms: Date.now() - t0, issues: [], repaired: true, fallback: false };
+    return;
+  }
 
   // One repair round with the guard's findings.
   yield { t: "reset", reason: result.issues.map((i) => i.message).join(" ") };
@@ -127,6 +134,13 @@ export async function* generate(req: GenRequest, chat: (m: Msg[]) => AsyncGenera
     yield { t: "error", message: (e as Error).message };
   }
   result = fixed ? check(fixed) : result;
+  if (fixed && !result.ok && !req.current) {
+    const a = adoptOrphans(fixed, result.issues);
+    if (a && check(a).ok) {
+      yield { t: "replace", text: a, fallback: false };
+      result = check(a);
+    }
+  }
   if (fixed && result.ok) {
     yield { t: "end", calls, ms: Date.now() - t0, issues: [], repaired: true, fallback: false };
     return;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import schema from "@/prompt/schema.json";
 import { EXAMPLES } from "@/lib/examples";
-import { applyEdit, changedStatements, fallbackProgram, guard, looksLikeLyrics } from "@/lib/guard";
+import { adoptOrphans, applyEdit, changedStatements, fallbackProgram, guard, looksLikeLyrics } from "@/lib/guard";
 
 const codes = (t: string) => guard(t, schema).issues.map((i) => i.code);
 
@@ -108,5 +108,17 @@ describe("state-only edits", () => {
     const before = `root = Screen("T", [feel, other])\nfeel = Stack([TempoSlider($bpm), Metronome($click)], "row")\nother = Text("hi")\n$bpm = 72\n$click = true`;
     const after = before.replace("$bpm = 72", "$bpm = 90");
     expect(changedStatements(before, after).sort()).toEqual(["$bpm", "feel"]);
+  });
+});
+
+describe("code-side repair", () => {
+  it("adopts orphan parts into the root instead of spending a model call", () => {
+    const text = `root = Screen("T", [a], "sub")\na = Text("hi")\nb = Tag("x")\nc = Text("there")`;
+    const g = guard(text, schema as any);
+    expect(g.ok).toBe(false);
+    const fixed = adoptOrphans(text, g.issues)!;
+    expect(fixed.split("\n")[0]).toBe(`root = Screen("T", [a, b, c], "sub")`);
+    expect(guard(fixed, schema as any).ok).toBe(true);
+    expect(adoptOrphans(`root = Screen("T", [a])\na = Fzz()`, guard(`root = Screen("T", [a])\na = Fzz()`, schema as any).issues)).toBeNull();
   });
 });

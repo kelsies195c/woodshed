@@ -24,7 +24,7 @@ describe("pins", () => {
     expect(pin.state).toEqual({ $bpm: 96, $pattern: "D-DUDUDU" });
     expect(guard(pin.program, schema as any).ok).toBe(true);
 
-    const tools = createTools({ kv, snapshot: () => ({}), practicedMinutes: () => 0, onPinned: () => {}, onLogged: () => {} });
+    const tools = createTools({ kv, snapshot: () => ({ program: "", state: {}, title: "" }), practicedMinutes: () => 0, onPinned: () => {}, onLogged: () => {} });
     const html = renderToString(
       createElement(Renderer as any, { response: pin.program, library, toolProvider: tools, initialState: pin.state, isStreaming: false }),
     );
