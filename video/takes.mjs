@@ -48,8 +48,8 @@ if (take === "blues") {
   await start();
   await pause(600);
   await ask("Teach me a 12-bar blues in A");
-  const ok = await page.evaluate(() => !!document.querySelector(".playbig") && !!document.querySelector(".part-tempo input[type=range]") && !document.querySelector(".notice"));
-  if (!ok) throw new Error("live answer has no timeline/tempo or fell back: run the take again");
+  const got = await page.evaluate(() => ({ play: !!document.querySelector(".playbig"), tempo: !!document.querySelector(".part-tempo input[type=range]"), notice: document.querySelector(".notice")?.textContent ?? "", title: document.querySelector(".screen-title")?.textContent }));
+  if (!got.play || !got.tempo || got.notice) throw new Error("live answer not usable, run the take again: " + JSON.stringify(got));
   await rects("timeline", ".part-timeline");
   await pause(900);
   await cur.click(page.locator(".playbig").first(), "play");

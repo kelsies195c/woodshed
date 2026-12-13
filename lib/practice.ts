@@ -122,9 +122,10 @@ export function summarize(kv: KV, now = Date.now()): LogSummary {
   const DAY = 86400000;
   // Streak: consecutive days with practice, ending today (or yesterday, if today is still open).
   let streak = 0;
-  let start = byDay.get(dayKey(now)) ? 0 : 1;
+  // A logged session counts for its day, however short.
+  let start = byDay.has(dayKey(now)) ? 0 : 1;
   for (let i = start; ; i++) {
-    if (byDay.get(dayKey(now - i * DAY))) streak++;
+    if (byDay.has(dayKey(now - i * DAY))) streak++;
     else break;
   }
   const week = Array.from({ length: 7 }, (_, i) => {

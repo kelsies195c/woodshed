@@ -44,7 +44,10 @@ for (const name of process.argv.slice(2)) {
     continue;
   }
   const first = a.log[0];
-  const seconds = a.log[a.log.length - 1].t - first.t + 6;
+  // Render to the end of the take (the app may still be playing when the recording stops).
+  const stopEpoch = fs.readFileSync(path.join(dir, "events.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l)).find((e) => e.type === "stop")?.t ?? 0;
+  const untilStop = stopEpoch - (a.timeOrigin + first.wall) / 1000;
+  const seconds = Math.max(a.log[a.log.length - 1].t - first.t + 4, untilStop + 1);
   fs.writeFileSync(path.join(dir, "app.wav"), await render(a.log, seconds, 48000, 2));
   // The engine's sample at audio time T is heard (and drawn, the UI subtracts the output latency) at
   // wall time wall0 + (T - t0) + outputLatency.

@@ -15,3 +15,4 @@ video/out/*.wav
 video/vo/out/
 video/audio/
 *.log
+video/vo/*.wav

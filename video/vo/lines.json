@@ -1,13 +1,11 @@
 {
- "l1": "Goals land on an open screen, by themselves. Zero model calls.",
- "l2": "Ask about football. Get a screen, not a paragraph.",
- "l3": "A model writes the screen in Open U I Lang. Live queries fill in every number.",
- "l4": "This is the program it wrote. The data never passes through the model.",
- "l5": "Change it in plain words. Only the new block is written. The rest stays.",
- "l6": "A different question gets a different screen, built from the same parts. The interface fits the question.",
- "l7": "Switch the league, and the query runs again. Zero model calls.",
- "l8": "Pin it to My Matchday.",
- "l9": "Phone-sized, and dark, when you want it.",
- "l10": "Matchday. Built with Open U I.",
- "l8b": "Reload, and it's back at once. Still live."
+ "l1": "Ask how to play it. Get a practice screen you can play.",
+ "l2": "Drag the tempo. It speeds up on the next beat. No model call.",
+ "l3": "The model wrote this, in Open U I Lang. Code works out every chord shape.",
+ "l4": "A different question gets a different screen. Shared fingers, a drill, a counter.",
+ "l5": "Play the chord. The mic hears a clean G.",
+ "l6": "Switch to ukulele. Only the changed blocks are rewritten.",
+ "l7": "Pin it. It comes back instantly, and your practice is logged.",
+ "l8": "On a phone, the scale box plays note by note.",
+ "l9": "Woodshed. Built with Open U I."
 }

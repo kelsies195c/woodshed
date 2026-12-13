@@ -189,7 +189,9 @@ export default function App() {
     if (Object.keys(defaults).length) {
       // A follow-up like "make it faster" means: use the new value now.
       setQuiet(true);
-      setInitialState({ ...stateRef.current, ...defaults });
+      // Keep the state ref in step too: pins taken right after the edit must carry the new values.
+      stateRef.current = { ...stateRef.current, ...defaults };
+      setInitialState(stateRef.current);
       setScreenKey((k) => k + 1);
       for (const [k, v] of Object.entries(defaults)) if (/bpm|tempo/i.test(k) && typeof v === "number") getEngine()?.setBpm(v);
     }

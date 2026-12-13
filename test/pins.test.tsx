@@ -61,3 +61,12 @@ describe("practice log", () => {
     expect(s.week.reduce((a, d) => a + d.minutes, 0)).toBe(27);
   });
 });
+
+describe("streak", () => {
+  it("counts a day with a short logged session", () => {
+    const kv = memoryKV();
+    const now = new Date(2026, 11, 13, 18).getTime();
+    logSession(kv, { minutes: 0, bpm: 60, title: "Drill" }, now);
+    expect(summarize(kv, now).streakDays).toBe(1);
+  });
+});
