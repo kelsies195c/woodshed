@@ -45,7 +45,7 @@ reopen) and the live runs in `docs/e2e-live.json`. Harsh on purpose.
 
 ## Polish passes
 
-1. First look at all six replays at 1440: sync loop, null instrument, captions, fretboard labels.
+1. First look at all six replays (eight since the tab and play-along answers were added) at 1440: sync loop, null instrument, captions, fretboard labels.
 2. Light mode, phone and the ukulele follow-up: mobile overflow, ukulele fingering, Stack spotlight.
 3. Full e2e run with mid-stream and live shots: transport row, hydration, state-only edits, orphans, chroma wheel, phone
    selector.

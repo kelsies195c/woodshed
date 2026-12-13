@@ -392,11 +392,6 @@ const PracticeLog = defineComponent({
   ),
 });
 
-export const PART_NAMES = [
-  "Screen", "Stack", "Card", "Text", "Tag", "Button", "ChordDiagram", "Fretboard", "Keyboard", "ProgressionTimeline", "StrumGrid",
-  "PickPattern", "Metronome", "TempoSlider", "LoopRange", "Tuner", "ChordCheck", "Counter", "Timer", "PracticeLog",
-] as const;
-
 export const library = createLibrary({
   root: "Screen",
   components: [

@@ -9,6 +9,7 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#1c1411" };
 
+// The flag tells @openuidev/react-lang its dev-only devtools overlay is already mounted, so it stays off the screen.
 const themeScript = `globalThis[Symbol.for("openui.devtools.autoMount")]=true;try{var t=localStorage.getItem("woodshed.theme");document.documentElement.dataset.theme=t||"dark"}catch(e){document.documentElement.dataset.theme="dark"}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

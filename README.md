@@ -13,7 +13,7 @@ note by note with a trail, and piano chords fall onto their keys. **Play along**
 click, and listens: every chord that passes the line is graded clean or missed, and the best loop goes into your
 practice log. **Share** puts the screen and its tempo into a link that reopens it anywhere. Ask for a riff or a melody and you get
 **playable tablature**: a cursor rides the notes, palm mutes and let-ring are heard, speed drops to 75 or 50%, and
-shift-clicking two bars loops them. Riffs are original or public domain; copyrighted songs get a riff in the same style.
+shift-clicking two bars loops them. The prompt tells the model to write original or public-domain riffs only, and to answer a copyrighted song with a riff in the same style.
 
 Everything after the answer runs in the browser with no model call: playing, looping, tempo, editing the pattern,
 listening, playing along, pinning, sharing and reopening a screen. The footer counts every request to the model.
@@ -29,7 +29,8 @@ Built for the Burn The Chat buildathon (OpenUI), Application track.
   cp .env.example .env.local      # fill in an OpenAI-compatible endpoint, key and model
   npm run dev                     # http://localhost:3277
   ```
-  Without model settings the six recorded screens on the start page still work: they replay real answers at their
+  Needs Node 20.9 or newer. Any OpenAI-compatible chat endpoint works; the replays were recorded with
+  qwen3-next-80b-instruct. Without model settings the eight recorded screens on the start page still work: they replay real answers at their
   recorded token timing, with no network.
 
 Keys: **Space** play or stop, **← →** tempo, **L** loop the current bar, **M** metronome, **/** ask.
@@ -64,8 +65,8 @@ reps = Stack([Timer(60, "One minute", true), Counter("Clean switches", $switches
 - A follow-up ("switch to ukulele", "make it faster", "add a bridge") is answered with only the changed statements,
   merged into the program. The changed blocks get a "Changed" spotlight; the rest stays put.
 
-20 parts in four groups: layout (Screen, Stack, Card, Text, Tag, Button), charts (ChordDiagram, Fretboard, Keyboard),
-playing (ProgressionTimeline, StrumGrid, PickPattern, Metronome, TempoSlider, LoopRange), listening and practice
+21 parts in four groups: layout (Screen, Stack, Card, Text, Tag, Button), charts (ChordDiagram, Fretboard, Keyboard),
+playing (ProgressionTimeline, StrumGrid, PickPattern, Tab, Metronome, TempoSlider, LoopRange), listening and practice
 (Tuner, ChordCheck, Counter, Timer, PracticeLog). The system prompt is generated from this library
 (`npm run prompt` → `prompt/system-prompt.txt`).
 
@@ -90,22 +91,24 @@ OpenUI Renderer (react-lang)                                guard: parse, parts,
 - **Timing:** a "two clocks" lookahead scheduler puts every note on the audio clock. Tested with a simulated clock to
   be sample-exact at 240 bpm despite timer jitter; tempo changes land on the next step, loops have no gap.
 - **Guard:** every answer is parsed and checked before it is accepted. Unknown chords, impossible voicings, tempos
-  outside 30–240, unplayable patterns, a strum pattern that doesn't fit the meter, unknown tools and anything that
+  outside 30–240, unplayable patterns, a strum pattern that doesn't fit the meter, a pick pattern bound to strum state, tabs that
+  don't parse, unknown tools and anything that
   looks like lyrics are rejected. Then one repair round with the findings, then a warm-up screen.
-- **Replays:** six real answers recorded with their token timing (`replays/`), shown as preset chips.
+- **Replays:** eight real answers recorded with their token timing (`replays/`), shown as preset chips.
 - **My practice:** pins keep the program and its state (tempo, pattern) and reopen with zero model calls; sessions
   feed a streak, minutes and a 7-day view. All in local storage.
 
 ## Copyright
 
-No lyrics anywhere: the prompt forbids them and the guard rejects text that looks like a verse. Only public-domain
+No lyrics anywhere: the prompt forbids them and the guard rejects text that looks like a verse. Tabs follow the same
+rule: the prompt asks for original or public-domain riffs; the guard checks that a tab is playable, not where it came from. Only public-domain
 songs are named in the demos ("House of the Rising Sun"). For any other song Woodshed shows "Chords as you know them:
-check against your source", and you can paste the chords yourself on the start page.
+check against your source", and you can paste the chords yourself on the start page (this one needs a model key).
 
 ## Tests
 
 ```bash
-npm run typecheck && npm test                 # 71 vitest tests
+npm run typecheck && npm test                 # 72 vitest tests
 ./local.sh node e2e/run.cjs replays           # all replays + follow-ups + pin round trip, 1440 and 390 px
 ./local.sh node e2e/run.cjs live              # four live questions and a live follow-up (needs the model env)
 ./local.sh node e2e/listen.cjs                # Chromium fake mic plays a G chord, the chord check lights
