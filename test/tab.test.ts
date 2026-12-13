@@ -15,6 +15,10 @@ describe("tab", () => {
 
   it("pads a short bar with a rest and rejects what can't be played", () => {
     expect(parseTab("6:0/4 6:0/4 6:0/4").padded).toEqual([0]);
+    // a figure that divides the bar repeats instead: one gallop beat fills a 4/4 bar
+    const g = parseTab("6:0pm/8 6:0pm/16 6:0pm/16");
+    expect(g.padded).toEqual([]);
+    expect(g.bars[0].events.map((e) => e.at)).toEqual([0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15]);
     expect(parseTab("6:0/2 6:0/2 6:0/4").errors[0]).toMatch(/5 beats/);
     expect(parseTab("7:0/4").errors[0]).toMatch(/string 7/);
     expect(parseTab("5:0/4", "ukulele").errors[0]).toMatch(/string 5/);

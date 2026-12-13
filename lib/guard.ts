@@ -117,8 +117,15 @@ export function guard(text: string, schema: unknown): GuardResult {
     for (const v of Object.values(p)) if (v && typeof v === "object") walk(v, id);
   };
   walk(r.root);
-  for (const [v, parts] of bindings)
+  for (const [v, parts] of bindings) {
     if (parts.size > 1) issues.push({ code: "shared-pattern", message: `StrumGrid and PickPattern both bind ${v}. Give each its own variable ($strum = "D-DU-UDU", $pick = "B 3 2 1 A 3 2 1") or use only one.`, statementId: v });
+    // a strum string in a PickPattern (or the reverse) passes the state check but plays nonsense
+    const val = r.stateDeclarations[v];
+    if (parts.size === 1 && typeof val === "string") {
+      if (parts.has("PickPattern") && !parsePick(val)) issues.push({ code: "bad-pattern", message: `PickPattern binds ${v} = "${val}", which is not a pick pattern (B A 1-6 -, e.g. "B 3 2 1 A 3 2 1"). For down/up strums use StrumGrid.`, statementId: v });
+      if (parts.has("StrumGrid") && !parseStrum(val)) issues.push({ code: "bad-pattern", message: `StrumGrid binds ${v} = "${val}", which is not a strum pattern (D U x -, e.g. "D-DU-UDU"). For picking use PickPattern.`, statementId: v });
+    }
+  }
 
   // Lines that are not statements are silently skipped by the parser: the part never renders.
   {

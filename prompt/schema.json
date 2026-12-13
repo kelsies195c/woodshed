@@ -461,7 +461,7 @@
     "tab"
    ],
    "additionalProperties": false,
-   "description": "Tablature that plays, with a cursor, speed 50/75/100% and bar looping. tab: bars split by \"|\", events by spaces. Event = notes \"/\" duration: \"6:0/8\" is string 6 (lowest) open for an eighth; \"6:0+5:2+4:2/4\" a chord for a quarter; \"-/8\" a rest; durations 1 2 4 8 16, \".\" dots (\"4.\"); string 1 is the highest; fret 0-24 or x (dead note); add pm for palm mute (\"6:0pm/16\") and ~ to let ring (\"2:5~/2\"). Every bar must add up to the meter. Only public-domain melodies or your own original riffs and exercises; for a copyrighted song write an original riff in a similar style and say so in a Text."
+   "description": "Tablature that plays, with a cursor, speed 50/75/100% and bar looping. tab: bars split by \"|\", events by spaces. Event = notes \"/\" duration: \"6:0/8\" is string 6 (lowest) open for an eighth; \"6:0+5:2+4:2/4\" a chord for a quarter; \"-/8\" a rest; durations 1 2 4 8 16, \".\" dots (\"4.\"); string 1 is the highest; fret 0-24 or x (dead note); add pm for palm mute (\"6:0pm/16\") and ~ to let ring (\"2:5~/2\"). Count bars in sixteenths: /1=16 /2=8 /4=4 /8=2 /16=1, a 4/4 bar is 16. A shorter bar that divides 16 repeats to fill it, so one gallop beat \"6:0pm/8 6:0pm/16 6:0pm/16\" makes a whole gallop bar. Power chord: \"6:0+5:2/8\". Only public-domain melodies or your own original riffs and exercises; for a copyrighted song write an original riff in a similar style and say so in a Text."
   },
   "StrumGrid": {
    "type": "object",

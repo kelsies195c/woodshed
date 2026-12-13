@@ -26,7 +26,7 @@ export interface TabBar {
 export interface ParsedTab {
   bars: TabBar[];
   errors: string[];
-  /** Bars that were short and got a rest at the end (accepted, like a 7-step strum). */
+  /** Bars that were short, didn't divide the bar, and got a rest at the end (accepted). */
   padded: number[];
 }
 
@@ -78,7 +78,11 @@ export function parseTab(text: string, instrument: TabInstrument = "guitar", bea
       at += len;
     }
     if (at > barLen) errors.push(`Bar ${bi + 1} holds ${at / 4} beats; a bar has ${beatsPerBar}.`);
-    else if (at < barLen) {
+    else if (at > 0 && at < barLen && barLen % at === 0) {
+      // a short figure that fits evenly repeats to fill the bar, like a repeat sign: one gallop beat → four
+      const figure = events.slice();
+      for (let off = at; off < barLen; off += at) for (const e of figure) events.push({ ...e, at: e.at + off });
+    } else if (at < barLen) {
       events.push({ at, len: barLen - at, notes: [] });
       padded.push(bi);
     }

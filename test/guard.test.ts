@@ -141,3 +141,10 @@ describe("guard: tabs", () => {
     expect(codes(`root = Screen("x", [t])\nt = Tab("Riff", "6:0/1", 400)`)).toContain("bad-tempo");
   });
 });
+
+describe("guard: pattern kinds", () => {
+  it("rejects a strum string bound to a PickPattern", () => {
+    expect(codes(`root = Screen("x", [p])\n$pattern = "D D D D D D D D"\np = PickPattern($pattern, "guitar")`)).toContain("bad-pattern");
+    expect(codes(`root = Screen("x", [p])\n$pick = "B 3 2 1 A 3 2 1"\np = PickPattern($pick, "guitar")`)).not.toContain("bad-pattern");
+  });
+});
