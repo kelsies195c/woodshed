@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+.env*
+!.env.example
+local.sh
+test-results/
+video/takes/
+video/film/node_modules
+video/film/public/clips/
+video/out/*.mp4
+video/out/*.wav
+video/vo/out/
+video/audio/
+*.log
