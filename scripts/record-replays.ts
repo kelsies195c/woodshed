@@ -12,6 +12,8 @@ const SET: { id: string; chip: string; question: string; followups?: string[] }[
   { id: "easier-f", chip: "Easier F", question: "Easier way to play F?" },
   { id: "sad-d", chip: "Sad and pretty in D", question: "Something sad and pretty in D, fingerpicked" },
   { id: "rising-sun", chip: "House of the Rising Sun", question: "House of the Rising Sun" },
+  { id: "riff", chip: "Gallop riff", question: "Write me an original 4-bar palm-muted gallop riff on the low E string for downpicking practice" },
+  { id: "play-along", chip: "Grade my changes", question: "Grade me while I play G, C and D, one bar each" },
 ];
 
 async function capture(question: string, current?: string) {
