@@ -1,59 +1,97 @@
 # Woodshed demo film
 
-`video/out/woodshed-demo.mp4`: 63.4 s, 1920×1080, 30 fps, H.264 + AAC 192k, 20.8 MB.
-Loudness −16.1 LUFS integrated, true peak −1.0 dBFS (ebur128). Stills: `video/out/stills/`.
+**v2 (current):** `video/out/woodshed-demo-v2.mp4`: 64.6 s, 1920×1080, 30 fps, H.264 (crf 17, yuv420p) + AAC 48 kHz
+stereo, 26.9 MB, metadata stripped. Loudness −16.0 LUFS integrated, true peak −1.4 dBFS (ebur128). It is over
+25 MB, so it is not tracked (`.gitignore`); the stills are in `video/out/stills-v2/`.
+
+**v1:** `video/out/woodshed-demo.mp4` (63.4 s), kept as it was. It shows the earlier page layout (tempo slider, follow-up
+chips, fake-mic chord check); its takes no longer run against the current app.
 
 ## Sound
 
 The soundtrack is Woodshed's own audio engine. Every take logs the commands it sent to the engine (play, stop, tempo,
-pattern, metronome, with the audio-clock and wall-clock time of each). `audio.mjs` replays that log in the app's own
-`renderOffline` (an OfflineAudioContext with the same samples and synth) and writes `takes/<take>/app.wav`. `mix.py`
-cuts the same segments the picture uses and lays them at the same film time. No music bed. Nothing was played aloud
-or captured from a loopback.
+pattern, band, backing, demo player, with the audio-clock and wall-clock time of each). `audio.mjs` replays that log in
+the app's own `renderOffline` (an OfflineAudioContext with the same samples and synth) and writes
+`takes/<take>/app.wav`. `mix.py` cuts the same segments the picture uses and lays them at the same film time. No music
+bed. Nothing was played aloud or captured from a loopback.
 
-- **Sync check** (`sync.py`, take `sync`): visual downbeats (the transport's first beat pip) against metronome accent
-  onsets in the rendered WAV. 3 downbeats, worst offset **20.5 ms**, under one frame (33.3 ms). PASS.
-- **Mic beat:** the chord-check take ran with Chromium's fake mic fed `audio/mic-G.wav` (a G chord strummed with the
-  app's own guitar samples). The film mixes that WAV in from the moment the mic opened, so the chord you hear is the
-  chord the check heard.
-- **Voice:** Kokoro-82M, voice af_heart, levelled to −20 LUFS. The app bus sits at −21 LUFS and ducks about 8–11 dB
-  under the voice.
+- **Demo player:** the drills in the rush and C-to-G beats are graded from the demo player, which strums Woodshed's own
+  guitar samples into the listener. Until this film the demo player did not write to the engine log, so an offline
+  render would have been silent there. `lib/audio/engine.ts` now records each `demoPlay` (chord or note, instrument,
+  and its scheduled offset, including the timing meter's small human jitter) and `renderOffline` replays it on the same
+  demo bus. What you hear in those beats is what the listener heard: 9 muted strums in the rush take, 11 C and G strums
+  in the C-to-G take (the drill counted 10 changes).
+- **Sync check** (`sync.py`, take `sync`): the timing drill with Chromium's default fake mic, so the guitar goes quiet
+  and only the click plays. Visual downbeats (the transport's first beat pip, rAF) against click onsets in the rendered
+  WAV. 5 downbeats, worst offset **28.4 ms** (3.4, 28.4, 5.3, 7.8, 11.1 ms), under one frame (33.3 ms). PASS. A first
+  run of the same take had one downbeat at 66 ms (the other four under 23 ms); the re-run passed.
+- **Voice:** Kokoro-82M, voice af_heart (local), levelled to −20 LUFS. The app bus sits at −21 LUFS and ducks about
+  8–12 dB under the voice where the app is playing.
 
 ## Beats
 
-| Film time | Beat | Source | Model calls |
+| Film time | On screen | Voice | Model calls |
 |---|---|---|---|
-| 0.0–7.8 | "Teach me a 12-bar blues in A" streams in, counts in and plays | live model, real speed | 1 |
-| 7.8–10.2 | Card: "Ask how to play it. Get a screen you can play." (the blues keeps playing) | | |
-| 10.2–18.5 | Tempo slider dragged 72 → 89 while it plays; the groove speeds up on the next beat | same take | still 1 |
-| 18.5–22.6 | Program panel: the OpenUI Lang the model wrote | same take | still 1 |
-| 22.6–29.7 | "I keep fumbling the switch from C to G": shared fingers, the drill plays | recorded answer, real timing | 0 |
-| 29.7–35.6 | Chord check: the fake mic plays G, the diagram and wheel turn green, success chime | live model | 1 |
-| 35.6–42.2 | Follow-up "switch to ukulele": only the two changed blocks are rewritten and marked | recorded follow-up | 0 |
-| 42.2–50.7 | Pin → start page → reopen from My practice at 80 bpm → log: streak 1, best 80 | same | 0 |
-| 50.7–58.6 | 390 px phone: A minor pentatonic box plays note by note | recorded answer | 0 |
-| 58.6–63.4 | End card: Woodshed, tagline, Built with OpenUI, demo link placeholder, github.com/kelsies195c/woodshed | | |
+| 0.0–8.6 | "Teach me a 12-bar blues in A" is typed, the screen streams in (wait cut), play: the count-in and the chord lane start | "Type what you want to play, in plain words." / "It writes a practice screen, and the screen plays." | 0 → 1 → 2 (live answer + the app's repair round) |
+| 8.6–11.2 | Card: "Ask how to play it. Get a screen you can play." (the blues keeps playing under it) | "Ask how to play it. Get a screen you can play." | |
+| 11.2–15.2 | Band pill: the drums and bass panel opens beside the flowing lane | "A band joins in. Drums and bass follow the chords." | still 2 |
+| 15.2–19.5 | Program: the OpenUI Lang the model wrote (`Query("theory.progression", …)`, `Band(…)`, `NextSteps(…)`) | "The model wrote this, in Open U I Lang." | still 2 |
+| 19.5–28.7 | Stop, tap the next step "Same on ukulele": only the timeline part (and the next steps) come back, spotlighted "Changed", ukulele chord charts; play again, the ukulele lane counts in and flows | "Tap a next step. Only the changed part is rewritten, and now it plays on ukulele." | 2 → 3 (live follow-up) |
+| 28.7–36.4 | "My strumming keeps rushing" (recorded): No guitar? Demo, Check my timing; the demo player's muted strums land on the meter, streak climbs | "No guitar? The demo player strums, and the meter times every hit." | 0 |
+| 36.4–42.7 | "I keep fumbling the switch from C to G" (recorded): demo player on, one-minute changes, the ring counts clean changes | "C to G. It counts every clean change for a minute." | 0 |
+| 42.7–47.8 | Gallop riff (recorded): the flowing tab plays past the playhead | "Ask for a riff, and the tab flows past the playhead." | 0 |
+| 47.8–53.6 | Pin, start page with "Pick up where you left off", tap it: the riff screen is back at once | "Pin it. The start page picks up where you left off." | 0 |
+| 53.6–60.0 | 390 px phone in a bezel: the A minor pentatonic box plays note by note | "On a phone, the scale box plays note by note." | 0 |
+| 60.0–64.6 | End card: Woodshed, tagline, Built with OpenUI, demo link placeholder, github.com/kelsies195c/woodshed | "Woodshed. Built with Open U I." | |
 
-Model waits are jump-cut; nothing is sped up. The counter in the corner of each beat is the app's own footer counter,
-checked against a ledger of `/api/generate` requests recorded with every take.
+Model waits are jump-cut; nothing is sped up. The counter in the corner is the app's own footer counter (it counts
+every model call), logged by `rec.mjs` at every change and checked against the ledger of `/api/generate` requests
+(`make_timeline.py` asserts the counter never misses a request).
+
+**The repair round.** All 6 live runs of "Teach me a 12-bar blues in A" for this film came back "Fixed after one
+repair round": the first answer failed one of the app's own checks and the server fixed it (in the used take with a
+second model call inside the same request, the footer counter shows it). The film keeps
+that: the counter goes 1 → 2 while the screen streams in, the app shows "Fixed after one repair round" under the
+question, and the source note says call 2 is the repair round. The live "Same on ukulele" follow-up needed no repair.
+
+**Stopped before the follow-up.** The take stops the groove before tapping "Same on ukulele" and presses play again
+after the edit. In a dry run, tapping it while playing left the old guitar groove running while the stage showed the
+new ukulele screen at rest (the stage no longer recognised the running groove as its own). Not fixed in the app.
+
+**"Changed" spotlight.** The brass ring and the "Changed" label in the edit beat are drawn by the film around the
+real rect of the part the app marked as changed (`.part.changed`). The app's own small "Changed" flag on that part sits
+at its top edge and is partly clipped by the stage box, so the film's label is placed over it.
 
 ## Review passes
 
-1. **Pass 1** (full contact sheet, every 2 s): the opening held on an empty screen while the model answered, the
-   chord-check beat did the same, the program line's voice ran into the next beat's line, the pin beat cut before the
-   streak updated. Fixed by retiming the segments and the voice cue.
-2. **Pass 2:** every beat reads; counters match the ledger; streak and best bpm visible; voice lines no longer overlap;
-   identity strings absent from the file (`strings | grep` empty).
+1. **Pass 1** (frames every 2 s + close-ups of the counter, the program, the Changed ring, the pin and the end card):
+   the push onto the stage cut the top of the band beat and let the card touch the source note; the edit beat ended
+   still in the count-in, before the ukulele groove; the rush and C-to-G wide shots showed half of the top bar; the
+   rush beat ended with one dot on the meter; the C-to-G voice line came before the drill started; the program card
+   ran under the source note. Fixed by re-framing the stage push (below the head), lengthening the edit and rush
+   segments, trimming the C-to-G, hook and phone segments, re-cueing the C-to-G line to the drill start, and a shorter
+   program crop.
+2. **Pass 2:** every beat reads; the stage push sits under the head; the edit beat ends with the ukulele groove
+   playing; the meter shows four strums, the ring counts to 6; each voice line lands on what it describes (C to G
+   line at the drill start, pin line over the pin and the start page); the counter matches the app's footer
+   (0, 1, 2 during the hook, 3 after the follow-up, 0 for every recorded beat). The opening 4 s were silent (typing
+   makes no sound), so a voice line over the typing was added (audio only, re-mixed). Final checks: −16.0 LUFS
+   integrated, true peak −1.4 dBFS, 1920×1080 30 fps H.264 High yuv420p, AAC 48 kHz stereo, no metadata beyond the
+   container defaults; a `strings` scan of the file for personal names, home paths and email addresses finds none.
 
 ## Rebuild
 
 ```bash
 npm run dev                                                   # the app on :3277 (model env from an untracked start script)
 cd video
-for t in blues switch check phone sync; do ../local.sh node takes.mjs $t; done   # local.sh (untracked) exports PLAYWRIGHT_MODULE
-../local.sh node audio.mjs mic                                # make the fake-mic G before the check take
-../local.sh node audio.mjs blues switch check phone sync
+for t in blues rush switch gallop phone sync; do ../local.sh node takes.mjs $t; python3 -I encode.py takes/$t; done
+                                                              # local.sh (untracked) exports PLAYWRIGHT_MODULE; blues = 2 requests
+../local.sh node audio.mjs blues rush switch gallop phone sync
 python3 -I sync.py takes/sync
 python3 -I make_timeline.py
-flock <video-kit>/render.lock ./render.sh                     # prep -> Remotion (chunked) -> mix -> review frames
+/tmp/cutroom-story/venv/bin/python vo/make_vo.py <kokoro model dir> af_heart   # only for missing vo/*.wav
+RENDER_MEM=4G CHUNK=200 flock <video-kit>/render.lock ./render.sh  # prep -> Remotion (chunked) -> mix -> review frames
 ```
+
+The blues take checks the live answer (a play button, a chord lane, a Band panel, next steps, no error notice) and the
+live edit (a part marked changed, no notice) and throws if either is unusable; run it again in that case.
