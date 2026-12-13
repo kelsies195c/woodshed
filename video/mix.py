@@ -24,6 +24,7 @@ os.makedirs(work, exist_ok=True)
 DUR = TL["duration"]
 LUFS = TL.get("lufs", -16)
 TP = TL.get("tp", -1.5)  # the AAC encode adds a few tenths over the limiter
+LRA = TL.get("lra", 11)  # loudnorm stays linear only when the input range fits under it
 SR = 48000
 NICE = ["systemd-run", "--user", "--scope", "-q", "-p", "CPUQuota=200%", "-p", "MemoryMax=3G", "nice", "-n", "19"]
 
@@ -51,6 +52,8 @@ def take_t0(take):
 # 1. App bus.
 pieces = []
 for name, b in TL["beats"].items():
+    if b.get("silent"):  # nothing plays in this beat (v4 share: after the stop), and the take has no engine log
+        continue
     take = b["take"]
     app = json.load(open(os.path.join(here, "takes", take, "app.json")))
     off = app["startEpoch"] - take_t0(take)  # app.wav second 0 on the take clock
@@ -120,13 +123,35 @@ for _, at, _, d in lines:
 print("app ducked under the voice by: " + ", ".join(f"{r:.1f}" for r in red) + " dB")
 summed = os.path.join(work, "sum.wav")
 ff("-i", ducked, "-i", vo_bus, "-filter_complex", "[0:a][1:a]amix=inputs=2:normalize=0:duration=first,afade=t=out:st=" + f"{DUR - 1.2:.2f}:d=1.2[o]", "-map", "[o]", summed)
-err = subprocess.run(NICE + ["ffmpeg", "-nostdin", "-hide_banner", "-i", summed, "-af", f"loudnorm=I={LUFS}:TP={TP}:LRA=11:print_format=json", "-f", "null", "-"],
-                     capture_output=True, text=True).stderr
-m = json.loads(err[err.rfind("{"):err.rfind("}") + 1])
+bed = TL.get("bed")
+if bed:  # v4: a quiet CC0 bed that only fills the gaps; the app bus pushes it far down whenever the app plays
+    bed0, bed1 = os.path.join(work, "bed0.wav"), os.path.join(work, "bed.wav")
+    ff("-i", os.path.join(here, bed["src"]), "-t", f"{DUR}", "-ar", str(SR), "-ac", "2", bed0)
+    bi, _ = lufs(bed0)
+    ff("-i", bed0, "-i", app_bus, "-filter_complex",
+       f"[0:a]volume={bed['lufs'] - bi:.2f}dB,afade=t=in:d=0.8,afade=t=out:st={DUR - 2.0:.2f}:d=2.0[b];"
+       "[1:a]asplit=1[sc];[b][sc]sidechaincompress=threshold=0.004:ratio=20:attack=20:release=700:knee=2[o]", "-map", "[o]", bed1)
+    with_bed = os.path.join(work, "sum-bed.wav")
+    ff("-i", summed, "-i", bed1, "-filter_complex", "[0:a][1:a]amix=inputs=2:normalize=0:duration=first[o]", "-map", "[o]", with_bed)
+    summed = with_bed
 final_audio = os.path.join(work, "final.wav")
-ff("-i", summed, "-af",
-   f"loudnorm=I={LUFS}:TP={TP}:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
-   f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true", "-ar", str(SR), final_audio)
+if TL.get("limit"):
+    # a wide-range mix (strums, then quiet gaps) keeps loudnorm out of linear mode; instead: gain to the target and a
+    # brick-wall limiter under the true-peak cap, repeated so the gain makes up what the limiter took
+    si, _ = lufs(summed)
+    gain = LUFS - si
+    for _ in range(4):
+        ff("-i", summed, "-af", f"volume={gain:.2f}dB,alimiter=limit={10 ** ((TP - 0.8) / 20):.4f}:attack=1:release=80:level=disabled", "-ar", str(SR), final_audio)
+        fi, _ = lufs(final_audio)
+        print(f"limit pass: gain {gain:+.2f} dB -> {fi:.2f} LUFS")
+        gain += LUFS - fi
+else:
+    err = subprocess.run(NICE + ["ffmpeg", "-nostdin", "-hide_banner", "-i", summed, "-af", f"loudnorm=I={LUFS}:TP={TP}:LRA={LRA}:print_format=json", "-f", "null", "-"],
+                         capture_output=True, text=True).stderr
+    m = json.loads(err[err.rfind("{"):err.rfind("}") + 1])
+    ff("-i", summed, "-af",
+       f"loudnorm=I={LUFS}:TP={TP}:LRA={LRA}:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
+       f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true", "-ar", str(SR), final_audio)
 ff("-i", picture, "-i", final_audio, "-map", "0:v", "-map", "1:a", "-map_metadata", "-1", "-map_chapters", "-1", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
    "-shortest", "-movflags", "+faststart", out)
 i, peak = lufs(out)
