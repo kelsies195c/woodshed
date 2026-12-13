@@ -330,6 +330,18 @@ export function FretboardView({
   const chordV = chord ? voicings(chord, instrument, 1)[0] : null;
   const chordRoot = chord ? chordInfo(chord)?.chroma[0] : undefined;
   // Visible window: around the selected box, or the first 15 frets.
+  // on a narrow screen the neck scrolls sideways: bring the chosen box into the middle
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || el.scrollWidth <= el.clientWidth + 4) return;
+    const r = el.getBoundingClientRect();
+    const xs = [...el.querySelectorAll(".ndot.sel")].map((d) => {
+      const b = d.getBoundingClientRect();
+      return b.left + b.width / 2 - r.left + el.scrollLeft;
+    });
+    if (xs.length) el.scrollTo({ left: (Math.min(...xs) + Math.max(...xs)) / 2 - el.clientWidth / 2 });
+  }, [box, scale?.name]);
   const span = sel ? sel.map((x) => x.fret) : chordV ? chordV.frets.filter((f) => f >= 0) : [0, 12];
   const first = sel || chordV ? Math.max(0, Math.min(...span) - 1) : 0;
   const last = sel || chordV ? Math.max(first + 6, Math.max(...span) + 1) : 15;
@@ -446,7 +458,7 @@ export function FretboardView({
           </button>
         )}
       </div>
-      <div className="fretboard-scroll">
+      <div className="fretboard-scroll" ref={scroller}>
         <svg ref={svg} data-level className={`neck ${playing ? "is-playing" : ""}`} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${scale?.name ?? chord ?? "Fretboard"}${sel ? `, box ${box}, frets ${Math.min(...span)} to ${Math.max(...span)}` : ""}`}>
           <defs>
             <linearGradient id="rosewood" x1="0" y1="0" x2="0" y2="1">

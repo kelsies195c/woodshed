@@ -130,6 +130,10 @@ export function TabView({
     });
   }, [id, label, bars.length, sel]);
 
+  // while nothing plays, the transport shows this tab's tempo (not the last screen's)
+  useEffect(() => {
+    if (!getEngine()?.state.playing) setLive((e) => e.setBpm(Math.round(tempo * speed)), { bpm: Math.round(tempo * speed) });
+  }, [tempo]);
   const go = (r: [number, number]) => {
     setRun(r);
     setStartBar(r[0]);

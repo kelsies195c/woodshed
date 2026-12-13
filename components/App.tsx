@@ -802,8 +802,9 @@ export default function App() {
             className="btn rail-log"
             disabled={!hasScreen}
             onClick={() => tools["log.session"]({})}
+            title={hasScreen ? "Adds this screen's time and tempo to your week" : "Open a practice screen first"}
           >
-            Log this session
+            {hasScreen ? "Log this session" : "Open a screen to log practice"}
           </button>
           <h3 className="rail-sub">Pinned screens</h3>
           {pinList.length === 0 ? (
@@ -1075,7 +1076,7 @@ function Empty({
                     {look.stones.map((c, i) => (
                       <b
                         key={i}
-                        style={{ ["--c" as string]: STONE[i % STONE.length] }}
+                        style={{ ["--c" as string]: look.color ?? STONE[i % STONE.length] }}
                       >
                         {c}
                       </b>
@@ -1126,7 +1127,9 @@ const STONE = [
   "#4cc0b0",
   "#5fa8f0",
 ];
-const PRESET_LOOK: Record<string, { stones: string[]; kind: string }> = {
+const PRESET_LOOK: Record<string, { stones: string[]; kind: string; color?: string }> = {
+  "play-along": { stones: ["G", "C", "D"], kind: "Play along, graded from the mic" },
+  riff: { stones: ["0", "0", "0", "0"], kind: "Playable tab, palm-muted gallop", color: STONE[5] },
   blues: { stones: ["A7", "D7", "E7"], kind: "Shuffle strum, 12 bars" },
   "switch-c-g": { stones: ["C", "G"], kind: "Chord change drill" },
   pentatonic: {
@@ -1134,7 +1137,7 @@ const PRESET_LOOK: Record<string, { stones: string[]; kind: string }> = {
     kind: "Scale boxes on the neck",
   },
   "easier-f": { stones: ["F", "C", "G", "Am"], kind: "Easier chord shapes" },
-  "sad-d": { stones: ["D"], kind: "Fingerpicking pattern" },
+  "sad-d": { stones: ["D", "Bm", "G", "A"], kind: "Fingerpicking pattern" },
   "rising-sun": {
     stones: ["Am", "C", "D", "F", "E7"],
     kind: "Picked progression",

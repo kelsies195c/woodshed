@@ -198,6 +198,16 @@ export function ProgressionTimelineView({ chords, beats = 4, instrument: rawInst
           {alongErr}
         </p>
       )}
+      {mine && !reducedMotion && list.length > 4 && (
+        // the whole form at a glance while the lane shows only what's near: where am I in the song
+        <div className="form-map" aria-hidden>
+          {list.map((c, i) => (
+            <span key={i} className={`${i === cur ? "now" : cur > i ? "past" : ""} ${range && (i < range[0] || i > range[1]) ? "out" : ""}`}>
+              <ChordName name={c.name} />
+            </span>
+          ))}
+        </div>
+      )}
       {mine && !reducedMotion && (
         <ChordLane list={list} instrument={instrument} pos={pos} range={range} minHeight={gridH.current} along={along ? { grades: grader.current.grades, heard } : null} />
       )}
