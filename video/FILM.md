@@ -1,11 +1,62 @@
 # Woodshed demo film
 
-**v2 (current):** `video/out/woodshed-demo-v2.mp4`: 64.6 s, 1920×1080, 30 fps, H.264 (crf 17, yuv420p) + AAC 48 kHz
+**v3 (current, voiced):** `video/out/woodshed-demo-v3.mp4`: 65.9 s, 1920×1080, 30 fps, H.264 (crf 17, yuv420p) + AAC
+48 kHz stereo, 26.7 MB (not tracked), metadata stripped. Loudness −16.0 LUFS integrated, true peak −2.0 dBFS. Stills:
+`video/out/stills-v3/`. It shows the model writing: the app opens the program pane beside the screen while an answer
+streams, so the hook keeps the whole live stream (real speed, nothing cut) with the OpenUI Lang writing line by line
+on the right while the parts land on the left, the repair round included (the pane starts over; counter 1 → 2). The
+separate Program beat is gone. The ukulele follow-up streams with the pane open again: the rewritten lines are lit
+(`.pline.changed`) and only that part of the screen changes.
+
+| beat | time (s) | take | what |
+|---|---|---|---|
+| hook | 0–13.0 | write (live) | typed, the pane writes beside the screen (real speed), a push-in on the finished code, it folds, count-in, the lane |
+| card | 13.0–15.5 | write | "Ask how to play it. Get a screen you can play." over the groove |
+| band | 15.5–19.7 | write | the Band panel, drums and bass |
+| edit | 19.7–30.4 | write (live) | "Same on ukulele": the pane writes again, rewritten lines lit, the changed part ringed, then the ukulele lane |
+| rush | 30.4–37.7 | rush | demo player, timing meter |
+| switch | 37.7–44.0 | switch | C to G, one-minute changes |
+| gallop | 44.0–49.1 | gallop | the riff tab flows |
+| pin | 49.1–54.9 | gallop | Pin, the start page, pick up where you left off |
+| phone | 54.9–61.3 | phone | 390 px, the scale box plays |
+| end | 61.3–65.9 | — | end card |
+
+Voice: Kokoro af_heart, `vo/lines-v3.json` (wavs in `vo/v3/`, untracked). Rebuild: `python3 -I make_timeline_v3.py`,
+then `FILM=v3 RENDER_MEM=4G CHUNK=200 flock <heavy.lock> ./render.sh`. The live take `write` made 2 requests
+(the screen, with the app's own repair round, and the follow-up); 4 requests were spent getting it (one take had a
+stop-button misclick in the script, one live answer fell back to the warm-up screen and was rejected by the take's
+check).
+
+**v2:** `video/out/woodshed-demo-v2.mp4`: 64.6 s, 1920×1080, 30 fps, H.264 (crf 17, yuv420p) + AAC 48 kHz
 stereo, 26.9 MB, metadata stripped. Loudness −16.0 LUFS integrated, true peak −1.4 dBFS (ebur128). It is over
 25 MB, so it is not tracked (`.gitignore`); the stills are in `video/out/stills-v2/`.
 
 **v1:** `video/out/woodshed-demo.mp4` (63.4 s), kept as it was. It shows the earlier page layout (tempo slider, follow-up
 chips, fake-mic chord check); its takes no longer run against the current app.
+
+## v4 beat sheet (story style: problems first, one evening, no voice)
+
+Planned before the cut. Each beat: a real problem in a learner's words, then the app handles it on real footage. Two-line
+headlines (line 1 white, line 2 accent), darkened full-bleed footage with slow push-ins and a light band on the detail
+that matters, a small clock for the evening. No voice-over: the soundtrack is the app's own engine audio, in sync, at
+−14 LUFS. The clock is a story device (one evening of practice); the takes were not shot at those times.
+
+| # | clock | problem, in the user's words | headline (line 1 / line 2) | footage |
+|---|---|---|---|---|
+| 1 | 6:42 PM | "My strumming keeps rushing." | My strumming keeps rushing. / It times every hit. | rush take: the demo player strums, the meter marks each hit |
+| 2 | 7:05 PM | "I keep fumbling C to G." | I keep fumbling C to G. / Every clean change counts. | switch take: the 60-second drill counts changes |
+| 3 | 7:30 PM | "I want the blues. Where do I start?" | I want to learn the blues. / So I just ask. | write take: the question is typed |
+| 4 | 7:30 PM | (the build) | It writes the lesson. / Line by line, part by part. | write take: the OpenUI Lang pane writes while the screen assembles beside it, real speed; model-call counter (call 2 is the app's repair round) |
+| 5 | 7:41 PM | "I can't keep time alone." | Playing alone drags. / A band follows the chords. | write take: play, the Band panel, drums and bass |
+| 6 | 8:15 PM | "I only own a ukulele." | I only own a ukulele. / One tap. Only that changes. | write take: live follow-up, the pane opens with the rewritten lines lit, the changed part, then it plays on ukulele; counter 2 → 3 |
+| 7 | 9:02 PM | "Tabs lose me mid-riff." | Tabs lose me mid-riff. / Here the tab moves. | gallop take: the tab flows past the playhead |
+| 8 | 10:20 PM | "Tomorrow I'll forget this." | I'll forget this by tomorrow. / Pin it. It waits. | gallop take: Pin, the start page, pick up where you left off |
+| 9 | 10:48 PM | "I'm away from the desk." | Away from the desk? / The scales fit your phone. | phone take: the scale box plays note by note |
+| 10 | 11:30 PM | "Did tonight count?" | Keep the evening. / Or send the screen. | share take: Share copies a link, the link opens the screen without a model call, the start page shows the streak, minutes and best tempo, the theme flips dark to light |
+| 11 | — | — | end card (light): Woodshed / Ask how to play it. Get a screen you can play. | name, tagline, URL |
+
+Proof layer, kept small: the model-call counter only in beats 4 and 6; one bottom line where a source matters (live
+model in 4 and 6, demo player in 1–2, recorded answers in 7–10).
 
 ## Sound
 
