@@ -38,6 +38,7 @@ export interface EngineState {
   mode: PatternMode;
   tokens: string[];
   lastSuccess: number;
+  ramp: { step: number; max: number; every: number } | null;
 }
 
 export interface LogEntry {
@@ -89,6 +90,7 @@ export class AudioEngine {
     mode: "strum",
     tokens: "D-DU-UDU".split(""),
     lastSuccess: 0,
+    ramp: null,
   };
   /** Clock override for offline rendering. */
   clock: (() => number) | null = null;
@@ -365,7 +367,7 @@ export class AudioEngine {
       loop: spec.loop ?? true,
       countInBars: spec.countIn ?? 1,
       loopRange: loopRange && chords.length ? loopRange : undefined,
-      ramp: spec.ramp ?? undefined,
+      ramp: (spec.ramp === undefined ? this.state.ramp : spec.ramp) ?? undefined,
     };
     const sch = new StepScheduler(tspec);
     sch.onSlot = (s) => this.onSlot(s, inst, metronome);
@@ -456,6 +458,11 @@ export class AudioEngine {
     if (this.scheduler) this.scheduler.spec.loopRange = r ?? undefined;
     this.set({ loopRange: r });
   }
+  setRamp(r: { step: number; max: number; every: number } | null) {
+    this.record("ramp", [r]);
+    if (this.scheduler) this.scheduler.spec.ramp = r ?? undefined;
+    this.set({ ramp: r });
+  }
   setVolume(v: number) {
     const vol = Math.max(0, Math.min(1, v));
     this.record("volume", [vol]);
@@ -507,6 +514,7 @@ export async function startAudio(): Promise<AudioEngine> {
     liveCtx = new AudioContext({ latencyHint: "interactive" });
     live = new AudioEngine(liveCtx);
     if (shadowState) live.state = { ...live.state, ...shadowState, ready: true, playing: false };
+    live.master.gain.value = live.state.volume;
     pending.forEach((f) => live!.subscribe(f));
     (globalThis as any).__wsEngine = live;
   }
@@ -540,6 +548,7 @@ const DEFAULT_STATE: EngineState = {
   mode: "strum",
   tokens: "D-DU-UDU".split(""),
   lastSuccess: 0,
+  ramp: null,
 };
 export function engineState(): EngineState {
   return live?.state ?? shadowState ?? DEFAULT_STATE;
@@ -586,6 +595,7 @@ export async function renderOffline(log: LogEntry[], seconds: number, sampleRate
         case "notesNow": await eng.notesNow(a[0], a[1], a[2]); break;
         case "success": eng.success(); break;
         case "volume": eng.setVolume(a[0]); break;
+        case "ramp": eng.setRamp(a[0]); break;
       }
     }
     eng.scheduler?.tick(vt);

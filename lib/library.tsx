@@ -1,0 +1,385 @@
+"use client";
+// The Woodshed part library: small generic music parts the model composes into screens.
+import { createLibrary, defineComponent, reactive, useIsStreaming, useStateField, useTriggerAction, action } from "@openuidev/react-lang";
+import { createContext, useContext, type ReactNode } from "react";
+import { z } from "zod/v4";
+import { ChordCheckView, TunerView } from "@/components/parts/listen";
+import { ChordDiagramView, FretboardView, KeyboardView } from "@/components/parts/music";
+import {
+  CounterView,
+  LoopRangeView,
+  MetronomeView,
+  PickPatternView,
+  PracticeLogView,
+  ProgressionTimelineView,
+  StrumGridView,
+  TempoSliderView,
+  TimerView,
+} from "@/components/parts/practice";
+import { useScreen } from "./client";
+
+const instrument = z.enum(["guitar", "ukulele", "piano"]).optional().describe('"guitar" (default), "ukulele" or "piano"');
+const chordList = z
+  .array(z.union([z.string(), z.object({ name: z.string(), roman: z.string().optional(), beats: z.number().optional() })]))
+  .describe('chord names like ["Am","F","C","G"], or a theory.progression result\'s .chords');
+
+// A part wrapper: entrance motion while streaming, and a spotlight when a follow-up edit changed it.
+const ChangedCtx = createContext(false);
+function Part({ id, kind, children, wide }: { id?: string; kind: string; children: ReactNode; wide?: boolean }) {
+  const { changed, editId } = useScreen();
+  const inherited = useContext(ChangedCtx);
+  const isChanged = !!id && changed.has(id);
+  return (
+    <ChangedCtx.Provider value={inherited || isChanged}>
+      <div className={`part part-${kind} ${wide ? "wide" : ""} ${isChanged && !inherited ? "changed" : ""}`} data-statement={id} key={isChanged ? `c${editId}` : undefined}>
+        {isChanged && !inherited && (
+          <span className="changed-flag" aria-hidden>
+            Changed
+          </span>
+        )}
+        {children}
+      </div>
+    </ChangedCtx.Provider>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Layout
+
+const Screen = defineComponent({
+  name: "Screen",
+  description: "The whole practice screen (root). A short title, the parts, an optional one-line subtitle and a few tags (key, tempo, level).",
+  props: z.object({
+    title: z.string(),
+    children: z.array(z.any()),
+    subtitle: z.string().optional(),
+    tags: z.array(z.string()).optional(),
+  }),
+  component: ({ props, renderNode }) => (
+    <section className="screen" aria-label={props.title}>
+      <header className="screen-head">
+        <h2 className="screen-title">{props.title}</h2>
+        {props.subtitle && <p className="screen-sub">{props.subtitle}</p>}
+        {!!props.tags?.length && (
+          <ul className="tags" aria-label="Tags">
+            {props.tags.slice(0, 5).map((t, i) => (
+              <li key={i} className="tag">
+                {t}
+              </li>
+            ))}
+          </ul>
+        )}
+      </header>
+      <div className="screen-body">{renderNode(props.children)}</div>
+    </section>
+  ),
+});
+
+const Stack = defineComponent({
+  name: "Stack",
+  description: 'Lays parts out. "row" puts them side by side (wraps on phones), "column" stacks them. "grid" makes even columns.',
+  props: z.object({
+    children: z.array(z.any()),
+    direction: z.enum(["row", "column", "grid"]).optional(),
+    gap: z.enum(["tight", "normal", "loose"]).optional(),
+  }),
+  component: ({ props, renderNode }) => <div className={`stack stack-${props.direction ?? "column"} gap-${props.gap ?? "normal"}`}>{renderNode(props.children)}</div>,
+});
+
+const Card = defineComponent({
+  name: "Card",
+  description: "A titled group of parts. Keep titles short (2-4 words). note = one short line under the title.",
+  props: z.object({
+    children: z.array(z.any()),
+    title: z.string().optional(),
+    note: z.string().optional(),
+  }),
+  component: ({ props, renderNode, statementId }) => (
+    <Part id={statementId} kind="card">
+      <div className="card">
+        {(props.title || props.note) && (
+          <div className="card-head">
+            {props.title && <h3 className="card-title">{props.title}</h3>}
+            {props.note && <p className="card-note">{props.note}</p>}
+          </div>
+        )}
+        <div className="card-body">{renderNode(props.children)}</div>
+      </div>
+    </Part>
+  ),
+});
+
+const Text = defineComponent({
+  name: "Text",
+  description: 'Short text. "lead" = one intro sentence, "tip" = a practice tip, "muted" = small print. Never song lyrics.',
+  props: z.object({
+    text: z.string(),
+    variant: z.enum(["body", "lead", "tip", "muted"]).optional(),
+  }),
+  component: ({ props, statementId }) => (
+    <Part id={statementId} kind="text">
+      <p className={`text text-${props.variant ?? "body"}`}>{String(props.text ?? "").slice(0, 400)}</p>
+    </Part>
+  ),
+});
+
+const Tag = defineComponent({
+  name: "Tag",
+  description: "A small label chip.",
+  props: z.object({ label: z.string(), tone: z.enum(["neutral", "key", "tempo", "level"]).optional() }),
+  component: ({ props }) => <span className={`tag tag-${props.tone ?? "neutral"}`}>{props.label}</span>,
+});
+
+const Button = defineComponent({
+  name: "Button",
+  description: "A button that runs an action, e.g. @Run(playDrill) or Action([@Run(logIt), @Run(history)]).",
+  props: z.object({ label: z.string(), action: action().optional(), variant: z.enum(["primary", "ghost"]).optional() }),
+  component: ({ props }) => {
+    const trigger = useTriggerAction();
+    const streaming = useIsStreaming();
+    return (
+      <button className={`btn ${props.variant === "ghost" ? "" : "btn-primary"}`} disabled={streaming} onClick={() => trigger(props.label, undefined, props.action as any)}>
+        {props.label}
+      </button>
+    );
+  },
+});
+
+// ---------------------------------------------------------------------------
+// Music parts
+
+const ChordDiagram = defineComponent({
+  name: "ChordDiagram",
+  description:
+    "A chord chart drawn from code (fingers, barre, root). voicing: 0 = the familiar shape, 1+ = alternatives from theory.voicings. lit: true lights it green (bind to a mic.chord result's .match). compare: another chord; fingers that stay put are ringed. Tap plays it. It glows while the music is on this chord.",
+  props: z.object({
+    chord: z.string(),
+    instrument,
+    voicing: z.number().optional(),
+    lit: z.boolean().optional(),
+    compare: z.string().optional(),
+    caption: z.string().optional(),
+    size: z.enum(["sm", "md", "lg"]).optional(),
+  }),
+  component: ({ props, statementId }) => (
+    <Part id={statementId} kind="diagram">
+      <ChordDiagramView {...(props as any)} />
+    </Part>
+  ),
+});
+
+const Fretboard = defineComponent({
+  name: "Fretboard",
+  description:
+    'A guitar or ukulele neck. scale = a theory.scale result: shows its boxes, the chosen $box (1-5, 0 = all) and a "Play the box" button with a moving playhead. Or chord = a chord name to show its shape on the neck. labels: "degrees" (R, ♭3, 5…) or "notes".',
+  props: z.object({
+    scale: z.any().optional(),
+    box: reactive(z.number().optional()),
+    instrument: z.enum(["guitar", "ukulele"]).optional(),
+    labels: z.enum(["degrees", "notes", "none"]).optional(),
+    chord: z.string().optional(),
+  }),
+  component: ({ props, statementId }) => {
+    const f = useStateField("box", props.box ?? 1);
+    return (
+      <Part id={statementId} kind="fretboard" wide>
+        <FretboardView scale={props.scale as any} box={Number(f.value ?? 1)} setBox={(n) => f.setValue(n as any)} instrument={props.instrument} labels={props.labels} chord={props.chord} />
+      </Part>
+    );
+  },
+});
+
+const Keyboard = defineComponent({
+  name: "Keyboard",
+  description: "A piano keyboard. chord = a chord name to light, or scale = a theory.scale result. follow: true lights whatever chord is playing. Keys play when pressed.",
+  props: z.object({
+    chord: z.string().optional(),
+    scale: z.any().optional(),
+    follow: z.boolean().optional(),
+    octaves: z.number().optional(),
+  }),
+  component: ({ props, statementId }) => (
+    <Part id={statementId} kind="keyboard" wide>
+      <KeyboardView chord={props.chord} scale={props.scale as any} follow={props.follow ?? true} octaves={props.octaves ?? 2} />
+    </Part>
+  ),
+});
+
+const ProgressionTimeline = defineComponent({
+  name: "ProgressionTimeline",
+  description:
+    "The main playable: bars of chords with a big play button, one-bar count-in, a playhead and the current chord glowing in time. It plays with the screen's StrumGrid or PickPattern, TempoSlider and Metronome. beats = beats per chord (4 = one bar). diagrams: true adds a chart for each chord.",
+  props: z.object({
+    chords: chordList,
+    beats: z.number().optional(),
+    instrument,
+    diagrams: z.boolean().optional(),
+    title: z.string().optional(),
+  }),
+  component: ({ props, statementId }) => (
+    <Part id={statementId} kind="timeline" wide>
+      <ProgressionTimelineView chords={props.chords} beats={props.beats ?? 4} instrument={props.instrument} diagrams={props.diagrams} title={props.title} />
+    </Part>
+  ),
+});
+
+const StrumGrid = defineComponent({
+  name: "StrumGrid",
+  description:
+    'An editable strum pattern for one bar. pattern: 8 steps of D (down), U (up), x (muted chuck), - (rest), e.g. "D-DU-UDU"; 6 steps for 3/4, 16 for sixteenths. shuffle: true for a swung/shuffle feel (blues).',
+  props: z.object({
+    pattern: reactive(z.string()),
+    shuffle: reactive(z.boolean().optional()),
+    label: z.string().optional(),
+  }),
+  component: ({ props, statementId }) => {
+    const p = useStateField("pattern", props.pattern);
+    const s = useStateField("shuffle", props.shuffle ?? false);
+    return (
+      <Part id={statementId} kind="strum">
+        <StrumGridView pattern={String(p.value ?? "")} setPattern={(v) => p.setValue(v as any)} shuffle={!!s.value} setShuffle={(v) => s.setValue(v as any)} label={props.label} />
+      </Part>
+    );
+  },
+});
+
+const PickPattern = defineComponent({
+  name: "PickPattern",
+  description:
+    'An editable fingerpicking pattern for one bar: space-separated steps, B = bass string of the chord, A = alternate bass, 1-6 = strings counted from the highest (1 = high e), - = rest, "+" pinches two (B+1). 8 steps, e.g. "B 3 2 1 A 3 2 1". Setting it makes the timeline play picked.',
+  props: z.object({ pattern: reactive(z.string()), instrument }),
+  component: ({ props, statementId }) => {
+    const p = useStateField("pattern", props.pattern);
+    return (
+      <Part id={statementId} kind="pick" wide>
+        <PickPatternView pattern={String(p.value ?? "")} setPattern={(v) => p.setValue(v as any)} instrument={props.instrument} />
+      </Part>
+    );
+  },
+});
+
+const Metronome = defineComponent({
+  name: "Metronome",
+  description: "Beat lights with an accented 1, and an on/off click that follows the tempo. on: bind a $boolean. beats: beats per bar.",
+  props: z.object({ on: reactive(z.boolean().optional()), beats: z.number().optional() }),
+  component: ({ props, statementId }) => {
+    const f = useStateField("metronome", props.on ?? true);
+    return (
+      <Part id={statementId} kind="metronome">
+        <MetronomeView on={f.value !== false} setOn={(v) => f.setValue(v as any)} beats={props.beats ?? 4} />
+      </Part>
+    );
+  },
+});
+
+const TempoSlider = defineComponent({
+  name: "TempoSlider",
+  description: "Tempo in bpm (30-240), changes the music live. Start slow for learners. rampTo + rampStep add a tempo ramp toggle that speeds up each loop.",
+  props: z.object({
+    bpm: reactive(z.number()),
+    min: z.number().optional(),
+    max: z.number().optional(),
+    rampTo: z.number().optional(),
+    rampStep: z.number().optional(),
+  }),
+  component: ({ props, statementId }) => {
+    const f = useStateField("bpm", props.bpm);
+    return (
+      <Part id={statementId} kind="tempo">
+        <TempoSliderView bpm={Number(f.value ?? 80)} setBpm={(v) => f.setValue(v as any)} min={props.min} max={props.max} rampTo={props.rampTo} rampStep={props.rampStep} />
+      </Part>
+    );
+  },
+});
+
+const LoopRange = defineComponent({
+  name: "LoopRange",
+  description: "Pick a few bars of the progression to loop. range: bind a $variable (null = loop everything). chords: same chords as the timeline.",
+  props: z.object({ range: reactive(z.array(z.number()).nullable().optional()), chords: chordList }),
+  component: ({ props, statementId }) => {
+    const f = useStateField("range", props.range ?? null);
+    return (
+      <Part id={statementId} kind="loop" wide>
+        <LoopRangeView range={(f.value as number[]) ?? null} setRange={(v) => f.setValue(v as any)} chords={props.chords} />
+      </Part>
+    );
+  },
+});
+
+const Tuner = defineComponent({
+  name: "Tuner",
+  description: 'A microphone tuner. pitch = Query("mic.pitch", {instrument}, {}, 0.1). Has its own start-listening button.',
+  props: z.object({ pitch: z.any().optional(), instrument }),
+  component: ({ props, statementId }) => (
+    <Part id={statementId} kind="tuner">
+      <TunerView pitch={props.pitch as any} instrument={props.instrument} />
+    </Part>
+  ),
+});
+
+const ChordCheck = defineComponent({
+  name: "ChordCheck",
+  description:
+    'Play the chord into the mic: its chart lights green with a chime when every note rings. check = Query("mic.chord", {target: "G"}, {}, 0.25) with the same chord. target = clean-hit goal.',
+  props: z.object({ chord: z.string(), check: z.any().optional(), instrument, target: z.number().optional() }),
+  component: ({ props, statementId }) => (
+    <Part id={statementId} kind="chordcheck" wide>
+      <ChordCheckView chord={props.chord} check={props.check as any} instrument={props.instrument} target={props.target} />
+    </Part>
+  ),
+});
+
+const Counter = defineComponent({
+  name: "Counter",
+  description: "A tap counter (chord switches, clean reps). count: bind a $number. target: optional goal.",
+  props: z.object({ label: z.string(), count: reactive(z.number()), target: z.number().optional(), step: z.number().optional() }),
+  component: ({ props, statementId }) => {
+    const f = useStateField("count", props.count);
+    return (
+      <Part id={statementId} kind="counter">
+        <CounterView label={props.label} count={Number(f.value ?? 0)} setCount={(v) => f.setValue(v as any)} target={props.target} step={props.step} />
+      </Part>
+    );
+  },
+});
+
+const Timer = defineComponent({
+  name: "Timer",
+  description: "A countdown (e.g. a 60-second drill) that chimes at zero. withPlayback: true starts and stops the screen's music with it.",
+  props: z.object({ seconds: z.number(), label: z.string().optional(), withPlayback: z.boolean().optional() }),
+  component: ({ props, statementId }) => (
+    <Part id={statementId} kind="timer">
+      <TimerView seconds={props.seconds} label={props.label} withPlayback={props.withPlayback} />
+    </Part>
+  ),
+});
+
+const PracticeLog = defineComponent({
+  name: "PracticeLog",
+  description: 'Streak, minutes and a 7-day chart. log = Query("practice.log", {}, {}).',
+  props: z.object({ log: z.any().optional() }),
+  component: ({ props, statementId }) => (
+    <Part id={statementId} kind="log">
+      <PracticeLogView log={props.log as any} />
+    </Part>
+  ),
+});
+
+export const PART_NAMES = [
+  "Screen", "Stack", "Card", "Text", "Tag", "Button", "ChordDiagram", "Fretboard", "Keyboard", "ProgressionTimeline", "StrumGrid",
+  "PickPattern", "Metronome", "TempoSlider", "LoopRange", "Tuner", "ChordCheck", "Counter", "Timer", "PracticeLog",
+] as const;
+
+export const library = createLibrary({
+  root: "Screen",
+  components: [
+    Screen, Stack, Card, Text, Tag, Button, ChordDiagram, Fretboard, Keyboard, ProgressionTimeline, StrumGrid, PickPattern,
+    Metronome, TempoSlider, LoopRange, Tuner, ChordCheck, Counter, Timer, PracticeLog,
+  ],
+  componentGroups: [
+    { name: "Layout", components: ["Screen", "Stack", "Card", "Text", "Tag", "Button"] },
+    { name: "Charts and instruments", components: ["ChordDiagram", "Fretboard", "Keyboard"] },
+    { name: "Playing", components: ["ProgressionTimeline", "StrumGrid", "PickPattern", "Metronome", "TempoSlider", "LoopRange"] },
+    { name: "Listening and practice", components: ["Tuner", "ChordCheck", "Counter", "Timer", "PracticeLog"] },
+  ],
+});

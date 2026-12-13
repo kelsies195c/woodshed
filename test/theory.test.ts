@@ -89,6 +89,11 @@ describe("voicings", () => {
     const am = voicings("Am")[0];
     // C x32010 and Am x02210 share the index on the B string and the middle on the D string.
     expect(sharedFingers(c, am)).toEqual([2, 4]);
+    // C to G: ring and middle keep their frets and slide up one string.
+    const g = voicings("G")[0];
+    expect(g.fingers).toEqual([3, 2, 0, 0, 0, 4]);
+    expect(sharedFingers(c, g)).toEqual([1, 2]);
+    expect(sharedFingers(g, c)).toEqual([0, 1]);
   });
 });
 

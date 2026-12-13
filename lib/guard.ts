@@ -1,0 +1,186 @@
+// The guard: a program must use known parts, real chords, tempos 30-240, valid patterns,
+// known tools, and must not carry song lyrics. Runs on the server after each answer and
+// on the client before a pin or replay is shown.
+import { createParser, mergeStatements } from "@openuidev/lang-core";
+import { parsePick, parseStrum } from "./audio/scheduler";
+import { isValidChord, progression, scaleInfo } from "./theory";
+
+export interface GuardIssue {
+  code: string;
+  message: string;
+  statementId?: string;
+}
+export interface GuardResult {
+  ok: boolean;
+  issues: GuardIssue[];
+  title: string;
+}
+
+const TOOLS = new Set(["theory.chord", "theory.voicings", "theory.scale", "theory.progression", "mic.pitch", "mic.chord", "practice.log", "audio.play", "audio.stop", "log.session", "pin.save"]);
+const CHORD_PROPS: Record<string, string[]> = { ChordDiagram: ["chord", "compare"], ChordCheck: ["chord"], Keyboard: ["chord"], Fretboard: ["chord"] };
+const LIST_PROPS: Record<string, string[]> = { ProgressionTimeline: ["chords"], LoopRange: ["chords"] };
+
+type AST = { k: string; v?: unknown; els?: AST[]; entries?: [string, AST][] };
+function lit(a: AST | null | undefined): unknown {
+  if (!a) return undefined;
+  switch (a.k) {
+    case "Str":
+    case "Num":
+    case "Bool":
+      return a.v;
+    case "Null":
+      return null;
+    case "Arr":
+      return (a.els ?? []).map(lit);
+    case "Obj":
+      return Object.fromEntries((a.entries ?? []).map(([k, v]) => [k, lit(v)]));
+    default:
+      return undefined; // runtime value, not checkable statically
+  }
+}
+
+/** Looks like lyrics: several short prose lines, or a long block of words. */
+export function looksLikeLyrics(s: string): boolean {
+  const lines = s.split(/\n|\s\/\s/).map((l) => l.trim()).filter(Boolean);
+  const wordy = lines.filter((l) => /[a-z]{2,}\s+[a-z]{2,}\s+[a-z]{2,}/i.test(l) && !/^[A-G][#b]?(m|maj|dim|sus|add|\d|\s|\/|[A-G#b])*$/.test(l));
+  return wordy.length >= 3 || s.length > 420;
+}
+
+let parserCache: { schema: unknown; parser: ReturnType<typeof createParser> } | null = null;
+function parserFor(schema: unknown) {
+  if (!parserCache || parserCache.schema !== schema) parserCache = { schema, parser: createParser(schema as any, "Screen") };
+  return parserCache.parser;
+}
+
+export function guard(text: string, schema: unknown): GuardResult {
+  const issues: GuardIssue[] = [];
+  let title = "";
+  let r;
+  try {
+    r = parserFor(schema).parse(text);
+  } catch (e) {
+    return { ok: false, issues: [{ code: "parse-exception", message: String(e) }], title };
+  }
+  if (!r.root || r.root.typeName !== "Screen") issues.push({ code: "no-root", message: "The program needs root = Screen(title, [parts])." });
+  for (const e of r.meta.errors) {
+    if ((e as any).severity === "warning") continue;
+    issues.push({ code: e.code, message: (e as any).message ?? e.code, statementId: (e as any).statementId });
+  }
+  for (const u of r.meta.unresolved) issues.push({ code: "unresolved", message: `"${u}" is referenced but never defined.`, statementId: u });
+
+  const walk = (node: any, stmt?: string) => {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) return node.forEach((n) => walk(n, stmt));
+    if (node.type !== "element") return;
+    const id = node.statementId ?? stmt;
+    const p = node.props ?? {};
+    if (node.typeName === "Screen" && typeof p.title === "string") title = p.title;
+    for (const k of CHORD_PROPS[node.typeName] ?? [])
+      if (typeof p[k] === "string" && p[k] && !isValidChord(p[k])) issues.push({ code: "bad-chord", message: `"${p[k]}" is not a chord symbol.`, statementId: id });
+    for (const k of LIST_PROPS[node.typeName] ?? [])
+      if (Array.isArray(p[k]))
+        for (const c of p[k]) {
+          const name = typeof c === "string" ? c : c?.name;
+          if (typeof name === "string" && !isValidChord(name)) issues.push({ code: "bad-chord", message: `"${name}" is not a chord symbol.`, statementId: id });
+        }
+    if (node.typeName === "TempoSlider")
+      for (const k of ["min", "max", "rampTo"]) if (typeof p[k] === "number" && (p[k] < 30 || p[k] > 240)) issues.push({ code: "bad-tempo", message: `TempoSlider ${k} ${p[k]} is outside 30-240.`, statementId: id });
+    if (node.typeName === "StrumGrid" && typeof p.pattern === "string" && !parseStrum(p.pattern)) issues.push({ code: "bad-pattern", message: `Strum pattern "${p.pattern}" must be 4/6/8/12/16 steps of D U x -.`, statementId: id });
+    if (node.typeName === "PickPattern" && typeof p.pattern === "string" && !parsePick(p.pattern)) issues.push({ code: "bad-pattern", message: `Pick pattern "${p.pattern}" must be 4-16 steps of B A 1-6 -.`, statementId: id });
+    if (node.typeName === "Text" && typeof p.text === "string" && looksLikeLyrics(p.text)) issues.push({ code: "lyrics", message: "Text looks like song lyrics. Never write lyrics.", statementId: id });
+    for (const v of Object.values(p)) if (v && typeof v === "object") walk(v, id);
+  };
+  walk(r.root);
+
+  // State defaults: tempos and patterns.
+  for (const [k, v] of Object.entries(r.stateDeclarations)) {
+    if (/bpm|tempo/i.test(k) && typeof v === "number" && (v < 30 || v > 240)) issues.push({ code: "bad-tempo", message: `${k} = ${v} is outside 30-240 bpm.`, statementId: k });
+    if (/pattern|strum|pick/i.test(k) && typeof v === "string" && !parseStrum(v) && !parsePick(v)) issues.push({ code: "bad-pattern", message: `${k} = "${v}" is not a strum (D U x -) or pick (B A 1-6 -) pattern.`, statementId: k });
+    if (typeof v === "string" && looksLikeLyrics(v)) issues.push({ code: "lyrics", message: "A string looks like song lyrics. Never write lyrics.", statementId: k });
+  }
+
+  // Tools and their literal arguments.
+  for (const q of [...r.queryStatements, ...r.mutationStatements]) {
+    const tool = lit(q.toolAST as AST);
+    if (typeof tool !== "string" || !TOOLS.has(tool)) {
+      issues.push({ code: "unknown-tool", message: `Unknown tool ${JSON.stringify(tool)}. Tools: ${[...TOOLS].join(", ")}.`, statementId: q.statementId });
+      continue;
+    }
+    const args = (lit(q.argsAST as AST) ?? {}) as Record<string, unknown>;
+    if (tool === "theory.progression" && Array.isArray(args.roman)) {
+      const key = String(args.key ?? "C");
+      if (!isValidChord(key.replace(/m$/, "")) && !isValidChord(key)) issues.push({ code: "bad-key", message: `Key "${key}" is not a key.`, statementId: q.statementId });
+      progression(key, args.roman as string[]).forEach((c, i) => {
+        if (!c.name) issues.push({ code: "bad-roman", message: `Roman numeral "${(args.roman as string[])[i]}" does not give a chord.`, statementId: q.statementId });
+      });
+    }
+    if ((tool === "theory.chord" || tool === "theory.voicings") && typeof args.name === "string" && !isValidChord(args.name)) issues.push({ code: "bad-chord", message: `"${args.name}" is not a chord symbol.`, statementId: q.statementId });
+    if (tool === "mic.chord" && typeof args.target === "string" && !isValidChord(args.target)) issues.push({ code: "bad-chord", message: `"${args.target}" is not a chord symbol.`, statementId: q.statementId });
+    if (tool === "theory.scale" && typeof args.tonic === "string" && !scaleInfo(args.tonic, String(args.type ?? "major"))) issues.push({ code: "bad-scale", message: `Unknown scale "${args.tonic} ${args.type}".`, statementId: q.statementId });
+    if (tool === "audio.play" && typeof args.bpm === "number" && (args.bpm < 30 || args.bpm > 240)) issues.push({ code: "bad-tempo", message: `audio.play bpm ${args.bpm} is outside 30-240.`, statementId: q.statementId });
+  }
+  // De-duplicate.
+  const seen = new Set<string>();
+  const unique = issues.filter((i) => {
+    const k = `${i.code}|${i.statementId}|${i.message}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  return { ok: unique.length === 0, issues: unique, title };
+}
+
+/** Merge a follow-up patch into the current program (spec section 7). */
+export function applyEdit(current: string, patch: string): string {
+  return mergeStatements(current, patch, "root");
+}
+
+/** Statement names whose text differs between two programs (for the "Changed" spotlight). */
+export function changedStatements(before: string, after: string): string[] {
+  const map = (t: string) => {
+    const m = new Map<string, string>();
+    let cur = "";
+    let buf: string[] = [];
+    const flush = () => cur && m.set(cur, buf.join("\n").trim());
+    for (const line of t.split("\n")) {
+      const head = /^\s*(\$?[A-Za-z_][\w]*)\s*=/.exec(line);
+      if (head && depth(buf.join("\n")) === 0) {
+        flush();
+        cur = head[1];
+        buf = [line];
+      } else buf.push(line);
+    }
+    flush();
+    return m;
+  };
+  const a = map(before);
+  const b = map(after);
+  return [...b.keys()].filter((k) => a.get(k) !== b.get(k));
+}
+function depth(s: string) {
+  let d = 0;
+  let q: string | null = null;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) {
+      if (c === "\\") i++;
+      else if (c === q) q = null;
+    } else if (c === '"' || c === "'") q = c;
+    else if ("([{".includes(c)) d++;
+    else if (")]}".includes(c)) d--;
+  }
+  return d;
+}
+
+/** The safe screen shown when generation and repair both fail. */
+export function fallbackProgram(question: string): string {
+  const q = question.replace(/["\\\n]/g, " ").slice(0, 60);
+  return `root = Screen("Practice room", [note, play, feel, tune], "Couldn't build a screen for “${q}”. Here is a warm-up while you rephrase.", ["Warm-up"])
+note = Text("Try naming chords, a key or a song, like “Am F C G in 3/4” or “12-bar blues in E”.", "muted")
+play = ProgressionTimeline(["G", "Em", "C", "D"], 4, "guitar", true, "G Em C D warm-up")
+$bpm = 72
+$pattern = "D-DU-UDU"
+feel = Stack([StrumGrid($pattern), TempoSlider($bpm, 50, 140), Metronome(true, 4)], "row")
+pitch = Query("mic.pitch", {instrument: "guitar"}, {}, 0.1)
+tune = Card([Tuner(pitch, "guitar")], "Tune up")`;
+}

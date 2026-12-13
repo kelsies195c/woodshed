@@ -1,0 +1,653 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "properties": {
+  "Screen": {
+   "$ref": "#/$defs/Screen"
+  },
+  "Stack": {
+   "$ref": "#/$defs/Stack"
+  },
+  "Card": {
+   "$ref": "#/$defs/Card"
+  },
+  "Text": {
+   "$ref": "#/$defs/Text"
+  },
+  "Tag": {
+   "$ref": "#/$defs/Tag"
+  },
+  "Button": {
+   "$ref": "#/$defs/Button"
+  },
+  "ChordDiagram": {
+   "$ref": "#/$defs/ChordDiagram"
+  },
+  "Fretboard": {
+   "$ref": "#/$defs/Fretboard"
+  },
+  "Keyboard": {
+   "$ref": "#/$defs/Keyboard"
+  },
+  "ProgressionTimeline": {
+   "$ref": "#/$defs/ProgressionTimeline"
+  },
+  "StrumGrid": {
+   "$ref": "#/$defs/StrumGrid"
+  },
+  "PickPattern": {
+   "$ref": "#/$defs/PickPattern"
+  },
+  "Metronome": {
+   "$ref": "#/$defs/Metronome"
+  },
+  "TempoSlider": {
+   "$ref": "#/$defs/TempoSlider"
+  },
+  "LoopRange": {
+   "$ref": "#/$defs/LoopRange"
+  },
+  "Tuner": {
+   "$ref": "#/$defs/Tuner"
+  },
+  "ChordCheck": {
+   "$ref": "#/$defs/ChordCheck"
+  },
+  "Counter": {
+   "$ref": "#/$defs/Counter"
+  },
+  "Timer": {
+   "$ref": "#/$defs/Timer"
+  },
+  "PracticeLog": {
+   "$ref": "#/$defs/PracticeLog"
+  }
+ },
+ "required": [
+  "Screen",
+  "Stack",
+  "Card",
+  "Text",
+  "Tag",
+  "Button",
+  "ChordDiagram",
+  "Fretboard",
+  "Keyboard",
+  "ProgressionTimeline",
+  "StrumGrid",
+  "PickPattern",
+  "Metronome",
+  "TempoSlider",
+  "LoopRange",
+  "Tuner",
+  "ChordCheck",
+  "Counter",
+  "Timer",
+  "PracticeLog"
+ ],
+ "additionalProperties": false,
+ "$defs": {
+  "Screen": {
+   "type": "object",
+   "properties": {
+    "title": {
+     "type": "string"
+    },
+    "children": {
+     "type": "array",
+     "items": {}
+    },
+    "subtitle": {
+     "type": "string"
+    },
+    "tags": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "title",
+    "children"
+   ],
+   "additionalProperties": false,
+   "description": "The whole practice screen (root). A short title, the parts, an optional one-line subtitle and a few tags (key, tempo, level)."
+  },
+  "Stack": {
+   "type": "object",
+   "properties": {
+    "children": {
+     "type": "array",
+     "items": {}
+    },
+    "direction": {
+     "type": "string",
+     "enum": [
+      "row",
+      "column",
+      "grid"
+     ]
+    },
+    "gap": {
+     "type": "string",
+     "enum": [
+      "tight",
+      "normal",
+      "loose"
+     ]
+    }
+   },
+   "required": [
+    "children"
+   ],
+   "additionalProperties": false,
+   "description": "Lays parts out. \"row\" puts them side by side (wraps on phones), \"column\" stacks them. \"grid\" makes even columns."
+  },
+  "Card": {
+   "type": "object",
+   "properties": {
+    "children": {
+     "type": "array",
+     "items": {}
+    },
+    "title": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "children"
+   ],
+   "additionalProperties": false,
+   "description": "A titled group of parts. Keep titles short (2-4 words). note = one short line under the title."
+  },
+  "Text": {
+   "type": "object",
+   "properties": {
+    "text": {
+     "type": "string"
+    },
+    "variant": {
+     "type": "string",
+     "enum": [
+      "body",
+      "lead",
+      "tip",
+      "muted"
+     ]
+    }
+   },
+   "required": [
+    "text"
+   ],
+   "additionalProperties": false,
+   "description": "Short text. \"lead\" = one intro sentence, \"tip\" = a practice tip, \"muted\" = small print. Never song lyrics."
+  },
+  "Tag": {
+   "type": "object",
+   "properties": {
+    "label": {
+     "type": "string"
+    },
+    "tone": {
+     "type": "string",
+     "enum": [
+      "neutral",
+      "key",
+      "tempo",
+      "level"
+     ]
+    }
+   },
+   "required": [
+    "label"
+   ],
+   "additionalProperties": false,
+   "description": "A small label chip."
+  },
+  "Button": {
+   "type": "object",
+   "properties": {
+    "label": {
+     "type": "string"
+    },
+    "action": {
+     "$ref": "#/$defs/ActionExpression"
+    },
+    "variant": {
+     "type": "string",
+     "enum": [
+      "primary",
+      "ghost"
+     ]
+    }
+   },
+   "required": [
+    "label"
+   ],
+   "additionalProperties": false,
+   "description": "A button that runs an action, e.g. @Run(playDrill) or Action([@Run(logIt), @Run(history)])."
+  },
+  "ActionExpression": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "type": {
+       "type": "string",
+       "const": "open_url"
+      },
+      "url": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "type",
+      "url"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "type": {
+       "type": "string",
+       "const": "continue_conversation"
+      },
+      "context": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "type"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "type": {
+       "type": "string"
+      },
+      "params": {
+       "type": "object",
+       "propertyNames": {
+        "type": "string"
+       },
+       "additionalProperties": {}
+      }
+     },
+     "required": [
+      "type"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "ChordDiagram": {
+   "type": "object",
+   "properties": {
+    "chord": {
+     "type": "string"
+    },
+    "instrument": {
+     "type": "string",
+     "enum": [
+      "guitar",
+      "ukulele",
+      "piano"
+     ]
+    },
+    "voicing": {
+     "type": "number"
+    },
+    "lit": {
+     "type": "boolean"
+    },
+    "compare": {
+     "type": "string"
+    },
+    "caption": {
+     "type": "string"
+    },
+    "size": {
+     "type": "string",
+     "enum": [
+      "sm",
+      "md",
+      "lg"
+     ]
+    }
+   },
+   "required": [
+    "chord"
+   ],
+   "additionalProperties": false,
+   "description": "A chord chart drawn from code (fingers, barre, root). voicing: 0 = the familiar shape, 1+ = alternatives from theory.voicings. lit: true lights it green (bind to a mic.chord result's .match). compare: another chord; fingers that stay put are ringed. Tap plays it. It glows while the music is on this chord."
+  },
+  "Fretboard": {
+   "type": "object",
+   "properties": {
+    "scale": {},
+    "box": {
+     "type": "number"
+    },
+    "instrument": {
+     "type": "string",
+     "enum": [
+      "guitar",
+      "ukulele"
+     ]
+    },
+    "labels": {
+     "type": "string",
+     "enum": [
+      "degrees",
+      "notes",
+      "none"
+     ]
+    },
+    "chord": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false,
+   "description": "A guitar or ukulele neck. scale = a theory.scale result: shows its boxes, the chosen $box (1-5, 0 = all) and a \"Play the box\" button with a moving playhead. Or chord = a chord name to show its shape on the neck. labels: \"degrees\" (R, ♭3, 5…) or \"notes\"."
+  },
+  "Keyboard": {
+   "type": "object",
+   "properties": {
+    "chord": {
+     "type": "string"
+    },
+    "scale": {},
+    "follow": {
+     "type": "boolean"
+    },
+    "octaves": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "description": "A piano keyboard. chord = a chord name to light, or scale = a theory.scale result. follow: true lights whatever chord is playing. Keys play when pressed."
+  },
+  "ProgressionTimeline": {
+   "type": "object",
+   "properties": {
+    "chords": {
+     "type": "array",
+     "items": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "roman": {
+          "type": "string"
+         },
+         "beats": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "name"
+        ],
+        "additionalProperties": false
+       }
+      ]
+     }
+    },
+    "beats": {
+     "type": "number"
+    },
+    "instrument": {
+     "type": "string",
+     "enum": [
+      "guitar",
+      "ukulele",
+      "piano"
+     ]
+    },
+    "diagrams": {
+     "type": "boolean"
+    },
+    "title": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "chords"
+   ],
+   "additionalProperties": false,
+   "description": "The main playable: bars of chords with a big play button, one-bar count-in, a playhead and the current chord glowing in time. It plays with the screen's StrumGrid or PickPattern, TempoSlider and Metronome. beats = beats per chord (4 = one bar). diagrams: true adds a chart for each chord."
+  },
+  "StrumGrid": {
+   "type": "object",
+   "properties": {
+    "pattern": {
+     "type": "string"
+    },
+    "shuffle": {
+     "type": "boolean"
+    },
+    "label": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "pattern"
+   ],
+   "additionalProperties": false,
+   "description": "An editable strum pattern for one bar. pattern: 8 steps of D (down), U (up), x (muted chuck), - (rest), e.g. \"D-DU-UDU\"; 6 steps for 3/4, 16 for sixteenths. shuffle: true for a swung/shuffle feel (blues)."
+  },
+  "PickPattern": {
+   "type": "object",
+   "properties": {
+    "pattern": {
+     "type": "string"
+    },
+    "instrument": {
+     "type": "string",
+     "enum": [
+      "guitar",
+      "ukulele",
+      "piano"
+     ]
+    }
+   },
+   "required": [
+    "pattern"
+   ],
+   "additionalProperties": false,
+   "description": "An editable fingerpicking pattern for one bar: space-separated steps, B = bass string of the chord, A = alternate bass, 1-6 = strings counted from the highest (1 = high e), - = rest, \"+\" pinches two (B+1). 8 steps, e.g. \"B 3 2 1 A 3 2 1\". Setting it makes the timeline play picked."
+  },
+  "Metronome": {
+   "type": "object",
+   "properties": {
+    "on": {
+     "type": "boolean"
+    },
+    "beats": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "description": "Beat lights with an accented 1, and an on/off click that follows the tempo. on: bind a $boolean. beats: beats per bar."
+  },
+  "TempoSlider": {
+   "type": "object",
+   "properties": {
+    "bpm": {
+     "type": "number"
+    },
+    "min": {
+     "type": "number"
+    },
+    "max": {
+     "type": "number"
+    },
+    "rampTo": {
+     "type": "number"
+    },
+    "rampStep": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "bpm"
+   ],
+   "additionalProperties": false,
+   "description": "Tempo in bpm (30-240), changes the music live. Start slow for learners. rampTo + rampStep add a tempo ramp toggle that speeds up each loop."
+  },
+  "LoopRange": {
+   "type": "object",
+   "properties": {
+    "range": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number"
+       }
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "chords": {
+     "type": "array",
+     "items": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "object",
+        "properties": {
+         "name": {
+          "type": "string"
+         },
+         "roman": {
+          "type": "string"
+         },
+         "beats": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "name"
+        ],
+        "additionalProperties": false
+       }
+      ]
+     }
+    }
+   },
+   "required": [
+    "chords"
+   ],
+   "additionalProperties": false,
+   "description": "Pick a few bars of the progression to loop. range: bind a $variable (null = loop everything). chords: same chords as the timeline."
+  },
+  "Tuner": {
+   "type": "object",
+   "properties": {
+    "pitch": {},
+    "instrument": {
+     "type": "string",
+     "enum": [
+      "guitar",
+      "ukulele",
+      "piano"
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "description": "A microphone tuner. pitch = Query(\"mic.pitch\", {instrument}, {}, 0.1). Has its own start-listening button."
+  },
+  "ChordCheck": {
+   "type": "object",
+   "properties": {
+    "chord": {
+     "type": "string"
+    },
+    "check": {},
+    "instrument": {
+     "type": "string",
+     "enum": [
+      "guitar",
+      "ukulele",
+      "piano"
+     ]
+    },
+    "target": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "chord"
+   ],
+   "additionalProperties": false,
+   "description": "Play the chord into the mic: its chart lights green with a chime when every note rings. check = Query(\"mic.chord\", {target: \"G\"}, {}, 0.25) with the same chord. target = clean-hit goal."
+  },
+  "Counter": {
+   "type": "object",
+   "properties": {
+    "label": {
+     "type": "string"
+    },
+    "count": {
+     "type": "number"
+    },
+    "target": {
+     "type": "number"
+    },
+    "step": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "label",
+    "count"
+   ],
+   "additionalProperties": false,
+   "description": "A tap counter (chord switches, clean reps). count: bind a $number. target: optional goal."
+  },
+  "Timer": {
+   "type": "object",
+   "properties": {
+    "seconds": {
+     "type": "number"
+    },
+    "label": {
+     "type": "string"
+    },
+    "withPlayback": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "seconds"
+   ],
+   "additionalProperties": false,
+   "description": "A countdown (e.g. a 60-second drill) that chimes at zero. withPlayback: true starts and stops the screen's music with it."
+  },
+  "PracticeLog": {
+   "type": "object",
+   "properties": {
+    "log": {}
+   },
+   "additionalProperties": false,
+   "description": "Streak, minutes and a 7-day chart. log = Query(\"practice.log\", {}, {})."
+  }
+ }
+}

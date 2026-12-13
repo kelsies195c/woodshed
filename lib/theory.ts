@@ -139,6 +139,12 @@ const COMMON_UKE: Record<string, string[]> = {
   E7: ["1202"], G7: ["0212"], C7: ["0001"], A7: ["0100"], Dm: ["2210"], Bb: ["3211"], E: ["4442"],
 };
 
+/** Shapes usually taught with a fingering the rule does not pick (G with ring, middle, pinky). */
+const FINGER_OVERRIDE: Record<string, number[]> = {
+  "320003": [3, 2, 0, 0, 0, 4],
+  "320033": [2, 1, 0, 0, 3, 4],
+};
+
 const voicingCache = new Map<string, Voicing[]>();
 
 export function voicings(rawName: string, instrument: Instrument = "guitar", max = 6): Voicing[] {
@@ -201,9 +207,9 @@ function fretVoicings(info: ChordInfo, instrument: "guitar" | "ukulele"): Voicin
         const low = Math.min(...midi);
         if (low % 12 !== bassPc) return;
       }
-      const fing = assignFingers(frets);
-      if (!fing) return;
       const k = shapeKey(frets);
+      const fing = instrument === "guitar" && FINGER_OVERRIDE[k] ? { fingers: FINGER_OVERRIDE[k] } : assignFingers(frets);
+      if (!fing) return;
       if (found.has(k)) return;
       found.set(k, {
         instrument,
@@ -383,7 +389,17 @@ export function scaleBoxes(tonic: string, type: string, instrument: "guitar" | "
 export const midiToName = (m: number) => Note.fromMidiSharps(m);
 export const midiToPc = (m: number) => Note.pitchClass(Note.fromMidiSharps(m));
 
-/** Fingers shared between two shapes: same string, same fret, same finger. Used by switch drills. */
+/**
+ * Guide fingers between two shapes, as string indexes of shape a: the same finger stays on the
+ * same fret, either on the same string or sliding one string over (C to G: ring and middle).
+ */
 export function sharedFingers(a: Voicing, b: Voicing): number[] {
-  return a.frets.map((f, s) => (f > 0 && f === b.frets[s] && a.fingers[s] === b.fingers[s] ? s : -1)).filter((s) => s >= 0);
+  return a.frets
+    .map((f, s) => {
+      if (f <= 0 || !a.fingers[s]) return -1;
+      for (let t = Math.max(0, s - 1); t <= Math.min(b.frets.length - 1, s + 1); t++)
+        if (b.frets[t] === f && b.fingers[t] === a.fingers[s]) return s;
+      return -1;
+    })
+    .filter((s) => s >= 0);
 }
