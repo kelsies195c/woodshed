@@ -38,3 +38,9 @@
 - **The live blues take was re-recorded until it needed no repair round,** so the on-screen counter (1) and the request
   ledger (1) say the same thing. Earlier takes that needed a repair showed 2 and were dropped, not edited.
 - **Live demo URL is a placeholder** in the film's end card and README until a deploy exists (deploy is out of scope here).
+
+- **Tabs are text the model writes, not a grid it fills.** `6:0pm/16 5:2+4:2/4 | ...` is short enough for a
+  model to get right and for `lib/tab.ts` to check every bar adds up to the meter; a broken tab goes back for a
+  repair round like a bad chord. One engine step is a 16th and each string is its own voice, so a new note on a
+  string chokes the last one. Copyrighted riffs are never tabbed: the prompt asks for an original riff in the
+  same style and a line saying so.

@@ -11,7 +11,9 @@ beat, a metronome, a tuner and a chord check that listens through your mic.
 While it plays, the chords flow into a fixed "now" line with the strum pattern riding underneath, a scale box lights
 note by note with a trail, and piano chords fall onto their keys. **Play along** silences the instrument, keeps the
 click, and listens: every chord that passes the line is graded clean or missed, and the best loop goes into your
-practice log. **Share** puts the screen and its tempo into a link that reopens it anywhere.
+practice log. **Share** puts the screen and its tempo into a link that reopens it anywhere. Ask for a riff or a melody and you get
+**playable tablature**: a cursor rides the notes, palm mutes and let-ring are heard, speed drops to 75 or 50%, and
+shift-clicking two bars loops them. Riffs are original or public domain; copyrighted songs get a riff in the same style.
 
 Everything after the answer runs in the browser with no model call: playing, looping, tempo, editing the pattern,
 listening, playing along, pinning, sharing and reopening a screen. The footer counts every request to the model.
@@ -103,12 +105,13 @@ check against your source", and you can paste the chords yourself on the start p
 ## Tests
 
 ```bash
-npm run typecheck && npm test                 # 66 vitest tests
+npm run typecheck && npm test                 # 71 vitest tests
 ./local.sh node e2e/run.cjs replays           # all replays + follow-ups + pin round trip, 1440 and 390 px
 ./local.sh node e2e/run.cjs live              # four live questions and a live follow-up (needs the model env)
 ./local.sh node e2e/listen.cjs                # Chromium fake mic plays a G chord, the chord check lights
 ./local.sh node e2e/playalong.cjs             # fake mic plays G over a G C G C lane: G graded clean, C missed, logged
 ./local.sh node e2e/share.cjs                 # a share link reopens the screen and its tempo with 0 calls
+./local.sh node e2e/tab.cjs                   # a riff plays in tab mode, 50% halves the tempo, shift-click loops bars
 ```
 
 `local.sh` is an untracked helper that exports the model env and `PLAYWRIGHT_MODULE`. Browsers always run headless and
