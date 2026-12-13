@@ -2,6 +2,7 @@
 // from our own FFT for chord check. Pure functions are tested on rendered WAVs.
 import { PitchDetector } from "pitchy";
 import { chordInfo, TUNINGS, type Instrument } from "./theory";
+import { getEngine } from "./audio/engine";
 
 const NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
@@ -178,7 +179,7 @@ export function matchChord(c: number[], target: string, level = 1): ChordReading
 interface Mic {
   ctx: AudioContext;
   analyser: AnalyserNode;
-  stream: MediaStream;
+  stream: MediaStream | null;
   smooth: number[];
   hits: number;
 }
@@ -190,12 +191,54 @@ export function subscribeMic(f: () => void) {
   return () => micListeners.delete(f);
 }
 
+// ---------------------------------------------------------------- the demo player
+// No instrument at hand (a judge, a laptop on a train): the listener hears Woodshed's own recorded samples
+// instead of the mic. Whatever a part is waiting for (a chord, a note, strums on the beat) gets played, with a
+// human pause before each change, and the same grading code reads it.
+
+let demo = false;
+export const demoOn = () => demo;
+export function setDemo(on: boolean) {
+  demo = on;
+  stopMic();
+}
+let want = "";
+let wantPassive = false;
+let wantSince = 0;
+let wantSeen = 0;
+let playedAt = -9;
+let lastActive = -9;
+/**
+ * A drill's own reads (active) lead; passive ones (a ChordCheck's query) only play when no drill is asking,
+ * and several of them take turns, one strum each.
+ */
+function demoWant(key: string, play: () => void, passive = false) {
+  if (!demo || !mic) return;
+  const now = mic.ctx.currentTime;
+  if (!passive) lastActive = now;
+  else if (now - lastActive < 0.5) return;
+  if (key !== want) {
+    const canSwitch = !passive || now - wantSeen > 0.4 || (wantPassive && playedAt >= wantSince);
+    if (!canSwitch) return;
+    want = key;
+    wantPassive = passive;
+    // with the music running the player knows the chart; on their own they need a moment to change
+    wantSince = now + (getEngine()?.state.playing ? -1 : 0.55 + Math.random() * 0.5);
+    playedAt = -9;
+  }
+  wantSeen = now;
+  if (now < wantSince || now - playedAt < 1.7) return;
+  playedAt = now;
+  play();
+}
+
 export async function startMic(ctx: AudioContext) {
   if (mic) return mic;
-  const stream = await navigator.mediaDevices.getUserMedia({
+  const eng = getEngine();
+  const stream = demo ? null : await navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
   });
-  const src = ctx.createMediaStreamSource(stream);
+  const src = stream ? ctx.createMediaStreamSource(stream) : eng!.demo;
   const analyser = ctx.createAnalyser();
   analyser.fftSize = 8192;
   analyser.smoothingTimeConstant = 0;
@@ -209,19 +252,33 @@ export async function startMic(ctx: AudioContext) {
 export const micAnalyser = () => mic?.analyser ?? null;
 
 export function stopMic() {
-  mic?.stream.getTracks().forEach((t) => t.stop());
+  mic?.stream?.getTracks().forEach((t) => t.stop());
+  if (mic && !mic.stream) mic.analyser.disconnect();
+  want = "";
   mic = null;
   micListeners.forEach((f) => f());
 }
 
-export function readPitch(instrument: Instrument = "guitar"): PitchReading {
+/** want: the note a part is waiting for (the fret quiz), so the demo player can play it. */
+export function readPitch(instrument: Instrument = "guitar", want?: number): PitchReading {
+  if (want) demoWant(`n:${want}`, () => void getEngine()?.demoPlay({ midi: want }, instrument));
   if (!mic) return SILENT_PITCH;
   const buf = new Float32Array(mic.analyser.fftSize);
   mic.analyser.getFloatTimeDomainData(buf);
   return detectPitch(buf.subarray(buf.length - 4096), mic.ctx.sampleRate, instrument);
 }
 
-export function readChord(target: string): ChordReading {
+/** passive: a screen's standing query (ChordCheck), not a drill waiting on this chord. */
+export function readChord(target: string, passive = false): ChordReading {
+  if (target)
+    demoWant(
+      `c:${target}`,
+      () => {
+        const e = getEngine();
+        void e?.demoPlay({ chord: target }, e.state.instrument);
+      },
+      passive,
+    );
   if (!mic) return { listening: false, target, match: false, score: 0, heard: "", chroma: new Array(12).fill(0), level: 0 };
   const buf = new Float32Array(mic.analyser.fftSize);
   mic.analyser.getFloatTimeDomainData(buf);

@@ -2,12 +2,13 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { startAudio } from "@/lib/audio/engine";
 import { useScreen } from "@/lib/client";
-import { micState, startMic, stopMic, subscribeMic, type ChordReading, type PitchReading } from "@/lib/listen";
+import { demoOn, micState, startMic, stopMic, subscribeMic, type ChordReading, type PitchReading } from "@/lib/listen";
 import { asInstrument, chordInfo, type Instrument, STRING_NAMES, TUNINGS } from "@/lib/theory";
 import { ChordDiagramView, spokenChord, STONE } from "./music";
 
 export function useMic() {
   const state = useSyncExternalStore(subscribeMic, micState, () => "off");
+  const demo = useSyncExternalStore(subscribeMic, demoOn, () => false);
   const [err, setErr] = useState("");
   const start = async () => {
     setErr("");
@@ -15,10 +16,14 @@ export function useMic() {
       const e = await startAudio();
       await startMic(e.ctx as AudioContext);
     } catch (x) {
-      setErr((x as Error)?.name === "NotAllowedError" ? "Microphone blocked. Allow it in the address bar, then try again." : "No microphone found.");
+      setErr(
+        (x as Error)?.name === "NotAllowedError"
+          ? "Microphone blocked. Allow it in the address bar, or turn on the demo player above the screen."
+          : "No microphone found. Turn on the demo player above the screen to try it without one.",
+      );
     }
   };
-  return { on: state === "on", start, stop: stopMic, err };
+  return { on: state === "on", start, stop: stopMic, err, demo };
 }
 
 export function MicButton({ mic }: { mic: ReturnType<typeof useMic> }) {
@@ -29,7 +34,7 @@ export function MicButton({ mic }: { mic: ReturnType<typeof useMic> }) {
           <rect x="5.5" y="1.5" width="5" height="8.5" rx="2.5" fill="currentColor" />
           <path d="M3 8a5 5 0 0 0 10 0M8 13v2" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" />
         </svg>
-        {mic.on ? "Stop listening" : "Start listening"}
+        {mic.on ? "Stop listening" : mic.demo ? "Start the demo player" : "Start listening"}
       </button>
       {mic.err && (
         <p className="part-error" role="alert">

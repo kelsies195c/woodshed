@@ -46,6 +46,7 @@ import {
   type Pin,
 } from "@/lib/practice";
 import { REPLAYS, type Replay, type ReplayChunk } from "@/lib/replays";
+import { demoOn, setDemo, subscribeMic } from "@/lib/listen";
 import { createTools } from "@/lib/tools";
 import { decodeShare, encodeShare, MAX_SHARE } from "@/lib/share";
 import { onScope, startMeter } from "@/lib/meter";
@@ -443,6 +444,8 @@ export default function App() {
     [pins, kv, hydrated],
   );
   const pinned = pinList.find((p) => p.program === program);
+  const demo = useSyncExternalStore(subscribeMic, demoOn, () => false);
+  const listens = /\b(ChordCheck|ChangeChallenge|FretQuiz|TimingMeter|ProgressionTimeline)\(/.test(program);
   // the screen you were on, kept so the home page can reopen it tomorrow
   useEffect(() => {
     if (!streaming && program)
@@ -782,6 +785,16 @@ export default function App() {
                   ))}
                 </div>
                 <div className="screenbar-actions">
+                  {listens && (
+                    <button
+                      className={`btn demobtn ${demo ? "on" : ""}`}
+                      onClick={() => setDemo(!demo)}
+                      aria-pressed={demo}
+                      title="No instrument? The demo player plays into the listener so you can see the grading"
+                    >
+                      <GuitarIcon /> {demo ? "Demo player on" : "No guitar? Demo"}
+                    </button>
+                  )}
                   <button
                     className={`btn ${pinned ? "is-done" : ""}`}
                     onClick={pinNow}
@@ -816,6 +829,14 @@ export default function App() {
               {notice && (
                 <p className="notice" role="status">
                   {notice}
+                </p>
+              )}
+              {demo && listens && (
+                <p className="notice demo-note" role="status">
+                  Demo player on: the listener hears Woodshed play your part
+                  with its recorded guitar samples instead of the mic, so you
+                  can see the grading without an instrument. Start listening or
+                  Play along to hear it.
                 </p>
               )}
               <ScreenContext.Provider value={screenCtx}>
@@ -1432,6 +1453,22 @@ function ago(t: number) {
   if (s < 3600) return `${Math.floor(s / 60)} min ago`;
   if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
   return `${Math.floor(s / 86400)} d ago`;
+}
+
+function GuitarIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>
+      <path
+        d="M10.5 5.5 14 2M12.5 1.5l2 2M9.2 6.8a2.6 2.6 0 0 0-3.6-.4c-.6.5-.7 1.3-1.5 1.6-1 .3-2.4.4-2.6 1.9-.3 2 1.9 4.2 3.9 3.9 1.5-.2 1.6-1.6 1.9-2.6.3-.8 1.1-.9 1.6-1.5a2.6 2.6 0 0 0 .3-2.9Z"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="6.6" cy="9.4" r="1" fill="currentColor" />
+    </svg>
+  );
 }
 
 function Logo() {

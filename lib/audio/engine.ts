@@ -85,6 +85,11 @@ export class AudioEngine {
   band: GainNode;
   private noise: AudioBuffer;
   scope: AnalyserNode;
+  /** The demo player: recorded samples played into the listener when there is no instrument to hear. */
+  demo: GainNode;
+  /** While set, the demo player strums muted strings on every beat (the timing meter). */
+  demoMutes = false;
+  private route: AudioNode | null = null;
   banks: Partial<Record<Instrument, Bank>> = {};
   scheduler: StepScheduler | null = null;
   voices = new Map<string, Voice>();
@@ -148,6 +153,8 @@ export class AudioEngine {
     this.scope.fftSize = 1024;
     this.scope.smoothingTimeConstant = 0;
     this.inst.connect(this.scope);
+    this.demo = ctx.createGain();
+    this.demo.connect(this.master);
   }
 
   now() {
@@ -197,6 +204,8 @@ export class AudioEngine {
 
   /** One sampled note with a click-free envelope; chokes the previous note on the same key. */
   note(inst: Instrument, midi: number, t: number, vel = 1, key?: string, len = 3.5) {
+    // the demo player damps each strum before the next, so a listener hears separate strums, not one long ring
+    if (this.route) len = Math.min(len, 1.2);
     const s = this.nearest(inst, midi);
     if (!s) return;
     const ctx = this.ctx;
@@ -210,10 +219,10 @@ export class AudioEngine {
     const maxLen = Math.min(len, s.buffer.duration / src.playbackRate.value - 0.05);
     env.gain.setTargetAtTime(0, t + Math.max(0.05, maxLen - 0.25), 0.07);
     src.connect(env);
-    env.connect(this.inst);
+    env.connect(this.route ?? this.inst);
     src.start(t);
     src.stop(t + maxLen + 0.2);
-    const k = key ?? `${inst}:${midi}`;
+    const k = (this.route ? "demo:" : "") + (key ?? `${inst}:${midi}`);
     const old = this.voices.get(k);
     if (old) this.release(old, t);
     const v = { src, env };
@@ -523,6 +532,8 @@ export class AudioEngine {
     }
     if ((met || this.scheduler?.spec.mode === "metronome") && s.beatStart) this.click(s.time, s.accent ? "accent" : "beat");
     if (this.state.band && this.scheduler) this.bandStep(s, this.scheduler.slotsPerBar, this.scheduler.spec.beatsPerBar);
+    // a human-ish strummer for the timing meter: a little early more often than late
+    if (this.demoMutes && s.beatStart) void this.demoPlay({ chord: s.chordName || "E", dir: "x" }, inst === "piano" ? "guitar" : inst, s.time + (Math.random() * 45 - 32) / 1000);
     const mode = this.scheduler?.spec.mode;
     const spread = Math.min(0.022, (60 / s.bpm) * 0.035);
     if (mode === "strum" && /^[DUdux]$/.test(s.token)) this.strum(s.chordName, inst, s.time, s.token as "D", spread);
@@ -633,6 +644,15 @@ export class AudioEngine {
     this.record("strumNow", [name, inst, frets]);
     if (frets) this.setShape(`${name}#tap`, inst, frets);
     this.strum(frets ? `${name}#tap` : name, inst, this.now() + 0.02, "D", 0.03);
+  }
+
+  /** The demo player plays a chord or a note into its own bus (heard, and heard by the listener). */
+  async demoPlay(what: { chord?: string; midi?: number; dir?: "D" | "x" }, inst: Instrument, at = this.now() + 0.02) {
+    await this.loadInstrument(inst);
+    this.route = this.demo;
+    if (what.chord) this.strum(what.chord, inst, at, what.dir ?? "D", what.dir === "x" ? 0.008 : 0.03);
+    else if (what.midi) this.note(inst, what.midi, at, 0.9, "demo-note", 2.5);
+    this.route = null;
   }
 
   /** Play notes once (a keyboard key, a fretboard dot). */

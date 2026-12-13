@@ -65,7 +65,7 @@ export function createTools(host: ToolHost) {
       return { key: a?.key ?? "", chords, names: chords.map((c) => c.name) };
     },
     "mic.pitch": async (a: any) => readPitch(inst(a?.instrument)) ?? SILENT_PITCH,
-    "mic.chord": async (a: any) => readChord(String(a?.target ?? "")),
+    "mic.chord": async (a: any) => readChord(String(a?.target ?? ""), true),
     "practice.log": async () => summarize(kv),
     "audio.play": async (a: any) => {
       const spec: PlaySpec = {

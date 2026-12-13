@@ -28,7 +28,7 @@ import {
   type QuizItem,
   type TimingHit,
 } from "@/lib/drills";
-import { micAnalyser, readChord, readPitch } from "@/lib/listen";
+import { demoOn, micAnalyser, readChord, readPitch } from "@/lib/listen";
 import { browserKV, logSession } from "@/lib/practice";
 import {
   asInstrument,
@@ -463,7 +463,7 @@ export function FretQuizView({
   };
   useEvery(() => {
     if (!item) return;
-    const p = readPitch(inst);
+    const p = readPitch(inst, item.midis[0]);
     setHeard(p.note ? `${p.note}${p.octave}` : "");
     run.current = p.hz && quizHit(item, p.hz) ? run.current + 1 : 0;
     if (run.current >= 3) {
@@ -855,7 +855,8 @@ export function TimingMeterView({ subdivision = 1 }: { subdivision?: number }) {
       } else setCalib(next);
       return;
     }
-    const lat = latency ?? ctx.baseLatency + (ctx.outputLatency || 0) + 0.02;
+    // the demo player plays straight into the listener: no speakers, no room, no latency
+    const lat = demoOn() ? 0 : (latency ?? ctx.baseLatency + (ctx.outputLatency || 0) + 0.02);
     const h = gradeOnset(onset, grid, lat, beat * 0.45);
     if (!h) return;
     setHits((x) => [...x.slice(-23), h]);
@@ -878,9 +879,14 @@ export function TimingMeterView({ subdivision = 1 }: { subdivision?: number }) {
   // the guitar goes quiet so the mic hears your strums, not the speakers
   useEffect(() => {
     if (!on) return;
-    getEngine()?.setBacking(false);
-    getEngine()?.setMetronome(true);
-    return () => getEngine()?.setBacking(true);
+    const e = getEngine();
+    e?.setBacking(false);
+    e?.setMetronome(true);
+    if (e) e.demoMutes = demoOn();
+    return () => {
+      e?.setBacking(true);
+      if (e) e.demoMutes = false;
+    };
   }, [on]);
   useEffect(() => {
     if (on && !st.playing) setOn(false);
