@@ -21,7 +21,9 @@
 
 ## Demo film
 - Narration voiced locally with **Kokoro-82M** (Apache-2.0), voice af_heart.
-- Rendered with Remotion. No music: the soundtrack is Woodshed's own audio engine.
+- Rendered with Remotion. The soundtrack is Woodshed's own audio engine.
+- Film v4 only: a quiet bed under the gaps where the app is silent, "Chill lofi inspired" by omfgdude, CC0
+  (OpenGameArt). It ducks far down whenever the app plays.
 
 ## Songs
 - "House of the Rising Sun" is a traditional folk song in the public domain. Woodshed shows its chords only, never

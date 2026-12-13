@@ -145,7 +145,8 @@ muted. Screenshots: `docs/shots/`. Self-review: `docs/REVIEW.md`.
 ## Credits
 
 Samples: FluidR3_GM (CC BY 3.0) via gleitz/midi-js-soundfonts. Fonts: Young Serif and Atkinson Hyperlegible Next (OFL).
-Libraries: OpenUI, tonal, pitchy (MIT). Full list in [CREDITS.md](CREDITS.md).
+Libraries: OpenUI, tonal, pitchy (MIT). Film v4 music bed: "Chill lofi inspired" by omfgdude (CC0). Full list in
+[CREDITS.md](CREDITS.md).
 
 ## Limits
 

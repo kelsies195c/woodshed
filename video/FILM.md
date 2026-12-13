@@ -1,6 +1,37 @@
 # Woodshed demo film
 
-**v3 (current, voiced):** `video/out/woodshed-demo-v3.mp4`: 65.9 s, 1920×1080, 30 fps, H.264 (crf 17, yuv420p) + AAC
+**v4 (story style, no voice):** `video/out/woodshed-demo-v4.mp4`: 62.6 s, 1920×1080, 30 fps, H.264 (crf 17, yuv420p) +
+AAC 48 kHz stereo, 21.1 MB (tracked), metadata stripped. Loudness −14.5 LUFS integrated, true peak −2.2 dBFS. Stills:
+`video/out/stills-v4/`. The beat sheet is below; as cut:
+
+| # | time (s) | clock | headline | take |
+|---|---|---|---|---|
+| 1 | 0–6.0 | 6:42 PM | My strumming keeps rushing. / It times every hit. | rush |
+| 2 | 6.0–12.0 | 7:05 PM | I keep fumbling C to G. / Every clean change counts. | switch |
+| 3 | 12.0–15.4 | 7:30 PM | I want to learn the blues. / So I just ask. | write (live) |
+| 4 | 15.4–20.0 | 7:30 PM | It writes the lesson. / Line by line, part by part. | write: the pane writes, real speed, counter 1 → 2 |
+| 5 | 20.0–25.8 | 7:41 PM | Practising alone is dull. / A band follows the chords. | write |
+| 6 | 25.8–32.6 | 8:15 PM | I only own a ukulele. / One tap. Only that changes. | write (live follow-up): lit lines, counter 2 → 3, then the ukulele lane |
+| 7 | 32.6–38.8 | 9:02 PM | Tabs lose me mid-riff. / Here the tab moves. | gallop |
+| 8 | 38.8–44.5 | 10:20 PM | I'll forget this by tomorrow. / Pin it. It waits. | gallop |
+| 9 | 44.5–50.7 | 10:48 PM | Away from the desk? / The scales fit your phone. | phone |
+| 10 | 50.7–57.6 | 11:30 PM | Keep the evening. / Or send the screen. | share: Share, the start page numbers, dark → light |
+| 11 | 57.6–62.6 | — | Woodshed / Ask how to play it. Get a screen you can play. | end card (light) |
+
+Notes:
+- **Sound:** the app's engine audio for the same segments, in sync. The app is silent in about a third of the film
+  (typing, the stream, the pin, the share), so a CC0 bed ("Chill lofi inspired" by omfgdude, OpenGameArt) fills the
+  gaps: about 14 dB under the app before mastering and sidechain-ducked far down whenever the app plays. The mix
+  is too wide for loudnorm's linear mode, so v4 uses gain and a brick-wall limiter (`limit` in the timeline).
+- **Share take:** a recorded answer practised for 33 s (the app logs sessions of 30 s or more when the page goes
+  away), Share (headless Chromium denies the clipboard, so the app's own fallback toast says the link is in the
+  address bar), the link opened in a new page load (that logs the session), the start page with 1 day streak, 0.6 min
+  today, best 72 bpm, then the theme toggle. No model call.
+- **Honesty:** the clock is a story device; the takes were not shot at those times. The live beats (3, 4, 6) are
+  real speed with nothing cut; recorded answers are labelled in the corner line.
+- Rebuild: `python3 -I make_timeline_v4.py`, then `FILM=v4 CHUNK=150 flock <heavy.lock> ./render.sh`.
+
+**v3 (voiced):** `video/out/woodshed-demo-v3.mp4`: 65.9 s, 1920×1080, 30 fps, H.264 (crf 17, yuv420p) + AAC
 48 kHz stereo, 26.7 MB (not tracked), metadata stripped. Loudness −16.0 LUFS integrated, true peak −2.0 dBFS. Stills:
 `video/out/stills-v3/`. It shows the model writing: the app opens the program pane beside the screen while an answer
 streams, so the hook keeps the whole live stream (real speed, nothing cut) with the OpenUI Lang writing line by line
