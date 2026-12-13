@@ -1,13 +1,45 @@
 "use client";
 import { Renderer } from "@openuidev/react-lang";
 import { createParser } from "@openuidev/lang-core";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import schema from "@/prompt/schema.json";
-import { encodeWav, getEngine, renderOffline, startAudio } from "@/lib/audio/engine";
-import { primaryPlayable, ScreenContext, setLive, stop, useEngineState, usePosition, usePrimaryPlayable } from "@/lib/client";
+import {
+  encodeWav,
+  getEngine,
+  renderOffline,
+  startAudio,
+} from "@/lib/audio/engine";
+import {
+  primaryPlayable,
+  ScreenContext,
+  setLive,
+  stop,
+  useEngineState,
+  usePosition,
+  usePrimaryPlayable,
+} from "@/lib/client";
 import { applyEdit, changedStatements, guard } from "@/lib/guard";
 import { library } from "@/lib/library";
-import { browserKV, listPins, memoryKV, logSession, practiceVersion, removePin, savePin, subscribePractice, summarize, touchPin, type Pin } from "@/lib/practice";
+import {
+  browserKV,
+  listPins,
+  memoryKV,
+  logSession,
+  practiceVersion,
+  removePin,
+  savePin,
+  subscribePractice,
+  summarize,
+  touchPin,
+  type Pin,
+} from "@/lib/practice";
 import { REPLAYS, type Replay, type ReplayChunk } from "@/lib/replays";
 import { createTools } from "@/lib/tools";
 import { decodeShare, encodeShare, MAX_SHARE } from "@/lib/share";
@@ -75,7 +107,16 @@ export default function App() {
   useEffect(() => {
     // After a follow-up, bring the first changed block into view.
     if (!editId) return;
-    const t = setTimeout(() => document.querySelector(".part.changed")?.scrollIntoView({ block: "center", behavior: reducedMotion ? "auto" : "smooth" }), 120);
+    const t = setTimeout(
+      () =>
+        document
+          .querySelector(".part.changed")
+          ?.scrollIntoView({
+            block: "center",
+            behavior: reducedMotion ? "auto" : "smooth",
+          }),
+      120,
+    );
     return () => clearTimeout(t);
   }, [editId]);
   const [notice, setNotice] = useState("");
@@ -101,10 +142,16 @@ export default function App() {
   useEffect(() => startMeter(), []);
   useEffect(() => {
     // Test and film hook: replay an engine event log offline into a WAV (no speakers involved).
-    (window as any).__wsOffline = { renderOffline, encodeWav, log: () => getEngine()?.log ?? [] };
+    (window as any).__wsOffline = {
+      renderOffline,
+      encodeWav,
+      log: () => getEngine()?.log ?? [],
+    };
   }, []);
   useEffect(() => {
-    setTheme((document.documentElement.dataset.theme as "dark" | "light") || "dark");
+    setTheme(
+      (document.documentElement.dataset.theme as "dark" | "light") || "dark",
+    );
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReducedMotion(mq.matches);
     const f = () => setReducedMotion(mq.matches);
@@ -132,7 +179,12 @@ export default function App() {
   }, []);
   const autoLog = useCallback(() => {
     const min = practicedMs.current / 60000;
-    if (min >= 0.5 && programRef.current) logSession(kv, { title: titleRef.current || "Practice", bpm: getEngine()?.state.bpm ?? 0, minutes: min });
+    if (min >= 0.5 && programRef.current)
+      logSession(kv, {
+        title: titleRef.current || "Practice",
+        bpm: getEngine()?.state.bpm ?? 0,
+        minutes: min,
+      });
     practicedMs.current = 0;
   }, [kv]);
   const titleRef = useRef("");
@@ -147,7 +199,11 @@ export default function App() {
     () =>
       createTools({
         kv,
-        snapshot: () => ({ program: programRef.current, state: stateRef.current, title: titleRef.current }),
+        snapshot: () => ({
+          program: programRef.current,
+          state: stateRef.current,
+          title: titleRef.current,
+        }),
         practicedMinutes: () => {
           const m = practicedMs.current / 60000;
           practicedMs.current = 0;
@@ -181,7 +237,9 @@ export default function App() {
     const g = guard(merged, schema);
     if (!g.ok) {
       setProgram(base);
-      setNotice("That change didn't pass the checks, so the screen stays as it was.");
+      setNotice(
+        "That change didn't pass the checks, so the screen stays as it was.",
+      );
       return;
     }
     const ch = new Set(changedStatements(base, merged));
@@ -196,7 +254,9 @@ export default function App() {
       stateRef.current = { ...stateRef.current, ...defaults };
       setInitialState(stateRef.current);
       setScreenKey((k) => k + 1);
-      for (const [k, v] of Object.entries(defaults)) if (/bpm|tempo/i.test(k) && typeof v === "number") getEngine()?.setBpm(v);
+      for (const [k, v] of Object.entries(defaults))
+        if (/bpm|tempo/i.test(k) && typeof v === "number")
+          getEngine()?.setBpm(v);
     }
     setAnnounce(`Updated ${ch.size} part${ch.size === 1 ? "" : "s"}.`);
   };
@@ -222,16 +282,25 @@ export default function App() {
     setNotice("");
     let res: Response;
     try {
-      res = await fetch("/api/generate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: text, current: base || undefined }) });
+      res = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ question: text, current: base || undefined }),
+      });
     } catch {
       setStreaming(false);
-      setNotice("Couldn't reach the server. The recorded screens below still play.");
+      setNotice(
+        "Couldn't reach the server. The recorded screens below still play.",
+      );
       return;
     }
     if (!res.ok || !res.body) {
       const j = await res.json().catch(() => ({}));
       setStreaming(false);
-      setNotice(j.message ?? "The model is unavailable. The recorded screens still play.");
+      setNotice(
+        j.message ??
+          "The model is unavailable. The recorded screens still play.",
+      );
       if (mode === "new") setSource({ kind: "none", note: "" });
       return;
     }
@@ -252,23 +321,40 @@ export default function App() {
         const ev = JSON.parse(line);
         if (ev.t === "call") {
           setCalls((c) => c + 1);
-          (window as any).__wsCalls.push({ at: performance.now(), purpose: ev.purpose });
+          (window as any).__wsCalls.push({
+            at: performance.now(),
+            purpose: ev.purpose,
+          });
           if (ev.purpose === "repair") {
             setNotice("Fixing a detail the checks caught…");
             patch = "";
           }
         } else if (ev.t === "d") {
           patch += ev.d;
-          setProgram(mode === "new" ? patch : applyEdit(base, completePatch(patch)));
+          setProgram(
+            mode === "new" ? patch : applyEdit(base, completePatch(patch)),
+          );
         } else if (ev.t === "replace") {
           replaced = ev.text;
           setProgram(ev.text);
-          if (ev.fallback) setNotice(mode === "edit" ? "That change didn't work out, so the screen stays as it was." : "This one didn't come out right, so here's a warm-up screen.");
-          if (mode === "new" && ev.fallback) setSource({ kind: "fallback", note: "Safe fallback screen" });
+          if (ev.fallback)
+            setNotice(
+              mode === "edit"
+                ? "That change didn't work out, so the screen stays as it was."
+                : "This one didn't come out right, so here's a warm-up screen.",
+            );
+          if (mode === "new" && ev.fallback)
+            setSource({ kind: "fallback", note: "Safe fallback screen" });
         } else if (ev.t === "end") {
-          if (!ev.fallback) setNotice(ev.repaired ? "Fixed after one repair round." : "");
+          if (!ev.fallback)
+            setNotice(ev.repaired ? "Fixed after one repair round." : "");
         } else if (ev.t === "error") {
-          setNotice("The model stumbled. " + (mode === "edit" ? "The screen stays as it was." : "Here's a warm-up screen."));
+          setNotice(
+            "The model stumbled. " +
+              (mode === "edit"
+                ? "The screen stays as it was."
+                : "Here's a warm-up screen."),
+          );
         }
       }
     }
@@ -280,7 +366,11 @@ export default function App() {
 
   // ---------------------------------------------------------------- replays
 
-  const streamChunks = async (chunks: ReplayChunk[], run: number, onText: (t: string) => void) => {
+  const streamChunks = async (
+    chunks: ReplayChunk[],
+    run: number,
+    onText: (t: string) => void,
+  ) => {
     const t0 = performance.now();
     let text = "";
     for (const c of chunks) {
@@ -296,7 +386,10 @@ export default function App() {
   const playReplay = async (r: Replay) => {
     if (streaming) return;
     const run = ++runRef.current;
-    resetScreen({ kind: "replay", note: `Recorded answer from ${r.model}, real timing` });
+    resetScreen({
+      kind: "replay",
+      note: `Recorded answer from ${r.model}, real timing`,
+    });
     setQuestion(r.question);
     setFollowups([]);
     setReplay(r);
@@ -314,7 +407,9 @@ export default function App() {
     setFollowups((f) => [...f, q]);
     setChanged(new Set());
     setStreaming(true);
-    const patch = await streamChunks(step.chunks, run, (t) => setProgram(applyEdit(base, completePatch(t))));
+    const patch = await streamChunks(step.chunks, run, (t) =>
+      setProgram(applyEdit(base, completePatch(t))),
+    );
     if (patch === null) return;
     finishEdit(base, patch);
     setStreaming(false);
@@ -322,21 +417,42 @@ export default function App() {
 
   // ---------------------------------------------------------------- pins
 
-  const pins = useSyncExternalStore(subscribePractice, practiceVersion, () => 0);
+  const pins = useSyncExternalStore(
+    subscribePractice,
+    practiceVersion,
+    () => 0,
+  );
   // Local storage is only read after hydration, so the server and first client render agree.
-  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
-  const pinList = useMemo(() => (hydrated ? listPins(kv) : []), [pins, kv, hydrated]);
-  const summary = useMemo(() => summarize(hydrated ? kv : emptyKV), [pins, kv, hydrated]);
+  const hydrated = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
+  const pinList = useMemo(
+    () => (hydrated ? listPins(kv) : []),
+    [pins, kv, hydrated],
+  );
+  const summary = useMemo(
+    () => summarize(hydrated ? kv : emptyKV),
+    [pins, kv, hydrated],
+  );
   const pinned = pinList.find((p) => p.program === program);
 
   const pinNow = () => {
     if (!program || streaming) return;
-    savePin(kv, { title: title || question || "Practice", program, state: stateRef.current });
+    savePin(kv, {
+      title: title || question || "Practice",
+      program,
+      state: stateRef.current,
+    });
     flash(`Pinned “${title || question}” to My practice`);
   };
   const openPin = (p: Pin) => {
     runRef.current++;
-    resetScreen({ kind: "pin", note: "Pinned screen, opened without a model call" });
+    resetScreen({
+      kind: "pin",
+      note: "Pinned screen, opened without a model call",
+    });
     touchPin(kv, p.id);
     setQuestion(p.title);
     setFollowups([]);
@@ -350,13 +466,20 @@ export default function App() {
   // ---------------------------------------------------------------- share links
   const shareNow = async () => {
     if (!program || streaming) return;
-    const code = await encodeShare({ title: title || question || "Practice", program, state: stateRef.current });
-    if (code.length > MAX_SHARE) return flash("This screen is too big for a link. Pin it instead.");
+    const code = await encodeShare({
+      title: title || question || "Practice",
+      program,
+      state: stateRef.current,
+    });
+    if (code.length > MAX_SHARE)
+      return flash("This screen is too big for a link. Pin it instead.");
     const url = `${location.origin}${location.pathname}#s=${code}`;
     (window as any).__wsLastShare = url;
     try {
       await navigator.clipboard.writeText(url);
-      flash("Link copied. It opens this screen, with your tempo and pattern, without a model call.");
+      flash(
+        "Link copied. It opens this screen, with your tempo and pattern, without a model call.",
+      );
     } catch {
       history.replaceState(null, "", `#s=${code}`);
       flash("Link is in the address bar. Copy it from there.");
@@ -368,9 +491,13 @@ export default function App() {
     (async () => {
       const sh = await decodeShare(m[1]);
       // a link is input from anyone: the program passes the same checks as a model answer, or it doesn't open
-      if (!sh || !guard(sh.program, schema as any).ok) return flash("That link doesn't hold a screen Woodshed can open.");
+      if (!sh || !guard(sh.program, schema as any).ok)
+        return flash("That link doesn't hold a screen Woodshed can open.");
       runRef.current++;
-      resetScreen({ kind: "shared", note: "Shared screen, opened without a model call" });
+      resetScreen({
+        kind: "shared",
+        note: "Shared screen, opened without a model call",
+      });
       setQuestion(sh.title);
       setFollowups([]);
       setReplay(null);
@@ -395,14 +522,22 @@ export default function App() {
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
       const t = ev.target as HTMLElement;
-      const typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
+      const typing =
+        t &&
+        (t.tagName === "INPUT" ||
+          t.tagName === "TEXTAREA" ||
+          t.isContentEditable);
       if (ev.key === "/" && !typing) {
         ev.preventDefault();
         inputRef.current?.focus();
         return;
       }
       if (typing || ev.metaKey || ev.ctrlKey || ev.altKey) return;
-      if (ev.key === " " && t.tagName !== "BUTTON" && t.getAttribute("role") !== "radio") {
+      if (
+        ev.key === " " &&
+        t.tagName !== "BUTTON" &&
+        t.getAttribute("role") !== "radio"
+      ) {
         ev.preventDefault();
         togglePlay();
       } else if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") {
@@ -446,7 +581,9 @@ export default function App() {
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim()) return;
-    const replayFollow = replay?.followups?.find((f) => f.question.toLowerCase() === input.trim().toLowerCase());
+    const replayFollow = replay?.followups?.find(
+      (f) => f.question.toLowerCase() === input.trim().toLowerCase(),
+    );
     if (replayFollow) {
       setInput("");
       return playReplayFollowup(replayFollow.question);
@@ -454,14 +591,30 @@ export default function App() {
     ask(input, program ? "edit" : "new");
   };
 
-  const screenCtx = useMemo(() => ({ changed, editId, reducedMotion, announce: setAnnounce }), [changed, editId, reducedMotion]);
+  const screenCtx = useMemo(
+    () => ({ changed, editId, reducedMotion, announce: setAnnounce }),
+    [changed, editId, reducedMotion],
+  );
   const hasScreen = !!program;
-  const pendingReplayFollowups = (replay?.followups ?? []).filter((f) => !followups.includes(f.question));
+  const pendingReplayFollowups = (replay?.followups ?? []).filter(
+    (f) => !followups.includes(f.question),
+  );
 
   return (
-    <div className={`app ${hasScreen ? "has-screen" : "is-empty"} ${quiet ? "quiet" : ""} tab-${tab}`}>
+    <div
+      className={`app ${hasScreen ? "has-screen" : "is-empty"} ${quiet ? "quiet" : ""} tab-${tab}`}
+    >
       <header className="topbar">
-        <button className="brand" onClick={() => !streaming && (resetScreen({ kind: "none", note: "" }), setQuestion(""), setReplay(null))} aria-label="Woodshed, start over">
+        <button
+          className="brand"
+          onClick={() =>
+            !streaming &&
+            (resetScreen({ kind: "none", note: "" }),
+            setQuestion(""),
+            setReplay(null))
+          }
+          aria-label="Woodshed, start over"
+        >
           <Logo />
           <span>Woodshed</span>
         </button>
@@ -474,18 +627,37 @@ export default function App() {
             ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={hasScreen ? "Change it: make it faster, switch to ukulele…" : "Ask how to play it: “12-bar blues in A”"}
+            placeholder={
+              hasScreen
+                ? "Change it: make it faster, switch to ukulele…"
+                : "Ask how to play it: “12-bar blues in A”"
+            }
             autoComplete="off"
             aria-keyshortcuts="/"
             disabled={streaming}
           />
           {hasScreen && (
-            <button type="button" className="ask-new" disabled={streaming || !input.trim()} onClick={() => ask(input, "new")} title="Ask as a new screen">
+            <button
+              type="button"
+              className="ask-new"
+              disabled={streaming || !input.trim()}
+              onClick={() => ask(input, "new")}
+              title="Ask as a new screen"
+            >
               New screen
             </button>
           )}
-          <button type="submit" className="ask-go" disabled={streaming || !input.trim()} aria-label={hasScreen ? "Change this screen" : "Build the screen"}>
-            {streaming ? <span className="spinner" aria-hidden /> : <ArrowIcon />}
+          <button
+            type="submit"
+            className="ask-go"
+            disabled={streaming || !input.trim()}
+            aria-label={hasScreen ? "Change this screen" : "Build the screen"}
+          >
+            {streaming ? (
+              <span className="spinner" aria-hidden />
+            ) : (
+              <ArrowIcon />
+            )}
           </button>
         </form>
         <div className="topbar-right">
@@ -497,21 +669,39 @@ export default function App() {
               max={1}
               step={0.01}
               value={st.volume}
-              onChange={(e) => setLive((x) => x.setVolume(Number(e.target.value)), { volume: Number(e.target.value) })}
+              onChange={(e) =>
+                setLive((x) => x.setVolume(Number(e.target.value)), {
+                  volume: Number(e.target.value),
+                })
+              }
               aria-label="Master volume"
+              className="slider slim"
+              style={{ ["--pct" as string]: `${Math.round(st.volume * 100)}%` }}
             />
           </label>
-          <button className="iconbtn theme" onClick={toggleTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}>
+          <button
+            className="iconbtn theme"
+            onClick={toggleTheme}
+            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+          >
             {theme === "dark" ? <SunIcon /> : <MoonIcon />}
           </button>
         </div>
       </header>
 
       <nav className="tabs" aria-label="View">
-        <button className={tab === "screen" ? "on" : ""} onClick={() => setTab("screen")} aria-pressed={tab === "screen"}>
+        <button
+          className={tab === "screen" ? "on" : ""}
+          onClick={() => setTab("screen")}
+          aria-pressed={tab === "screen"}
+        >
           Screen
         </button>
-        <button className={tab === "practice" ? "on" : ""} onClick={() => setTab("practice")} aria-pressed={tab === "practice"}>
+        <button
+          className={tab === "practice" ? "on" : ""}
+          onClick={() => setTab("practice")}
+          aria-pressed={tab === "practice"}
+        >
           My practice{pinList.length ? ` · ${pinList.length}` : ""}
         </button>
       </nav>
@@ -519,7 +709,11 @@ export default function App() {
       <main className="main">
         <div className="stage" id="stage">
           {!hasScreen && !streaming ? (
-            <Empty onReplay={playReplay} onAsk={(q) => ask(q, "new")} notice={notice} />
+            <Empty
+              onReplay={playReplay}
+              onAsk={(q) => ask(q, "new")}
+              notice={notice}
+            />
           ) : (
             <>
               <div className="screenbar">
@@ -532,13 +726,30 @@ export default function App() {
                   ))}
                 </div>
                 <div className="screenbar-actions">
-                  <button className={`btn ${pinned ? "is-done" : ""}`} onClick={pinNow} disabled={streaming || !program} aria-label={pinned ? "Pinned to My practice" : "Pin to My practice"}>
+                  <button
+                    className={`btn ${pinned ? "is-done" : ""}`}
+                    onClick={pinNow}
+                    disabled={streaming || !program}
+                    aria-label={
+                      pinned ? "Pinned to My practice" : "Pin to My practice"
+                    }
+                  >
                     <PinIcon /> {pinned ? "Pinned" : "Pin"}
                   </button>
-                  <button className="btn" onClick={shareNow} disabled={streaming || !program} aria-label="Copy a link to this screen">
+                  <button
+                    className="btn"
+                    onClick={shareNow}
+                    disabled={streaming || !program}
+                    aria-label="Copy a link to this screen"
+                  >
                     <ShareIcon /> Share
                   </button>
-                  <button className={`btn ${showProgram ? "on" : ""}`} onClick={() => setShowProgram((s) => !s)} aria-pressed={showProgram} aria-controls="program">
+                  <button
+                    className={`btn ${showProgram ? "on" : ""}`}
+                    onClick={() => setShowProgram((s) => !s)}
+                    aria-pressed={showProgram}
+                    aria-controls="program"
+                  >
                     <CodeIcon /> Program
                   </button>
                 </div>
@@ -549,7 +760,9 @@ export default function App() {
                 </p>
               )}
               <ScreenContext.Provider value={screenCtx}>
-                <div className={`screen-wrap ${streaming ? "is-streaming" : ""}`}>
+                <div
+                  className={`screen-wrap ${streaming ? "is-streaming" : ""}`}
+                >
                   <Renderer.Root
                     key={screenKey}
                     response={program}
@@ -569,7 +782,11 @@ export default function App() {
                 <div className="followups">
                   <span>Try a follow-up</span>
                   {pendingReplayFollowups.map((f) => (
-                    <button key={f.question} className="chip" onClick={() => playReplayFollowup(f.question)}>
+                    <button
+                      key={f.question}
+                      className="chip"
+                      onClick={() => playReplayFollowup(f.question)}
+                    >
                       {f.question}
                     </button>
                   ))}
@@ -581,21 +798,35 @@ export default function App() {
         <aside className="rail" aria-label="My practice">
           <h2 className="rail-title">My practice</h2>
           <PracticeLogView log={summary} />
-          <button className="btn rail-log" disabled={!hasScreen} onClick={() => tools["log.session"]({})}>
+          <button
+            className="btn rail-log"
+            disabled={!hasScreen}
+            onClick={() => tools["log.session"]({})}
+          >
             Log this session
           </button>
           <h3 className="rail-sub">Pinned screens</h3>
           {pinList.length === 0 ? (
-            <p className="rail-empty">Pin a screen and it reopens here instantly, with your tempo and pattern.</p>
+            <p className="rail-empty">
+              Pin a screen and it reopens here instantly, with your tempo and
+              pattern.
+            </p>
           ) : (
             <ul className="pins">
               {pinList.map((p) => (
-                <li key={p.id} className={p.program === program ? "current" : ""}>
+                <li
+                  key={p.id}
+                  className={p.program === program ? "current" : ""}
+                >
                   <button className="pin-open" onClick={() => openPin(p)}>
                     <span className="pin-title">{p.title}</span>
                     <span className="pin-meta">{ago(p.openedAt)}</span>
                   </button>
-                  <button className="pin-x" onClick={() => removePin(kv, p.id)} aria-label={`Remove ${p.title}`}>
+                  <button
+                    className="pin-x"
+                    onClick={() => removePin(kv, p.id)}
+                    aria-label={`Remove ${p.title}`}
+                  >
                     ×
                   </button>
                 </li>
@@ -603,10 +834,23 @@ export default function App() {
             </ul>
           )}
         </aside>
-        {showProgram && hasScreen && <ProgramView id="program" program={program} changed={changed} onClose={() => setShowProgram(false)} streaming={streaming} />}
+        {showProgram && hasScreen && (
+          <ProgramView
+            id="program"
+            program={program}
+            changed={changed}
+            onClose={() => setShowProgram(false)}
+            streaming={streaming}
+          />
+        )}
       </main>
 
-      <Transport primaryLabel={primary?.label ?? ""} onToggle={togglePlay} calls={calls} source={source} />
+      <Transport
+        primaryLabel={primary?.label ?? ""}
+        onToggle={togglePlay}
+        calls={calls}
+        source={source}
+      />
       <div className="sr-only" aria-live="polite">
         {announce}
       </div>
@@ -640,7 +884,8 @@ function Scope() {
       const step = wave.length / W;
       // auto-gain, so a quiet instrument still draws a readable wave
       let peak = 0.02;
-      for (let i = 0; i < wave.length; i += 4) peak = Math.max(peak, Math.abs(wave[i]));
+      for (let i = 0; i < wave.length; i += 4)
+        peak = Math.max(peak, Math.abs(wave[i]));
       const gain = Math.min(20, 0.9 / peak);
       for (let x = 0; x < W; x++) {
         const v = wave[Math.floor(x * step)] * gain;
@@ -657,23 +902,51 @@ function Scope() {
 function ShareIcon() {
   return (
     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>
-      <path d="M6.5 9.5l3-3M7 4.5l1.3-1.3a2.5 2.5 0 0 1 3.5 3.5L10.5 8M9 11.5l-1.3 1.3a2.5 2.5 0 0 1-3.5-3.5L5.5 8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <path
+        d="M6.5 9.5l3-3M7 4.5l1.3-1.3a2.5 2.5 0 0 1 3.5 3.5L10.5 8M9 11.5l-1.3 1.3a2.5 2.5 0 0 1-3.5-3.5L5.5 8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
 
-function Transport({ primaryLabel, onToggle, calls, source }: { primaryLabel: string; onToggle: () => void; calls: number; source: Source }) {
+function Transport({
+  primaryLabel,
+  onToggle,
+  calls,
+  source,
+}: {
+  primaryLabel: string;
+  onToggle: () => void;
+  calls: number;
+  source: Source;
+}) {
   const st = useEngineState();
   const pos = usePosition(st.playing);
   const beat = st.playing && pos ? pos.beat : -1;
   return (
     <footer className="transport" aria-label="Transport">
-      <button className={`tp-play ${st.playing ? "on" : ""}`} onClick={onToggle} disabled={!primaryLabel && !st.playing} aria-label={st.playing ? "Stop" : `Play ${primaryLabel}`} aria-keyshortcuts="Space">
+      <button
+        className={`tp-play ${st.playing ? "on" : ""}`}
+        onClick={onToggle}
+        disabled={!primaryLabel && !st.playing}
+        aria-label={st.playing ? "Stop" : `Play ${primaryLabel}`}
+        aria-keyshortcuts="Space"
+      >
         {st.playing ? <StopIcon /> : <PlayIcon />}
       </button>
       <Scope />
       <div className="tp-now">
-        <span className="tp-label">{st.playing ? (pos?.countIn ? "Count-in" : pos?.chordName || "Playing") : primaryLabel || "Nothing to play yet"}</span>
+        <span className="tp-label">
+          {st.playing
+            ? pos?.countIn
+              ? "Count-in"
+              : pos?.chordName || "Playing"
+            : primaryLabel || "Nothing to play yet"}
+        </span>
         <span className="tp-beats" aria-hidden>
           {[0, 1, 2, 3].map((b) => (
             <i key={b} className={b === beat ? "on" : ""} />
@@ -681,17 +954,40 @@ function Transport({ primaryLabel, onToggle, calls, source }: { primaryLabel: st
         </span>
       </div>
       <div className="tp-group">
-        <button className="iconbtn" onClick={() => setLive((e) => e.setBpm(st.bpm - 2), { bpm: st.bpm - 2 })} aria-label="Slower" aria-keyshortcuts="ArrowLeft">
+        <button
+          className="iconbtn"
+          onClick={() =>
+            setLive((e) => e.setBpm(st.bpm - 2), { bpm: st.bpm - 2 })
+          }
+          aria-label="Slower"
+          aria-keyshortcuts="ArrowLeft"
+        >
           −
         </button>
         <span className="tp-bpm">
           <b>{st.bpm}</b> bpm
         </span>
-        <button className="iconbtn" onClick={() => setLive((e) => e.setBpm(st.bpm + 2), { bpm: st.bpm + 2 })} aria-label="Faster" aria-keyshortcuts="ArrowRight">
+        <button
+          className="iconbtn"
+          onClick={() =>
+            setLive((e) => e.setBpm(st.bpm + 2), { bpm: st.bpm + 2 })
+          }
+          aria-label="Faster"
+          aria-keyshortcuts="ArrowRight"
+        >
           +
         </button>
       </div>
-      <button className={`chip ${st.metronome ? "on" : ""}`} aria-pressed={st.metronome} onClick={() => setLive((e) => e.setMetronome(!st.metronome), { metronome: !st.metronome })} aria-keyshortcuts="M">
+      <button
+        className={`chip ${st.metronome ? "on" : ""}`}
+        aria-pressed={st.metronome}
+        onClick={() =>
+          setLive((e) => e.setMetronome(!st.metronome), {
+            metronome: !st.metronome,
+          })
+        }
+        aria-keyshortcuts="M"
+      >
         Click
       </button>
       <button
@@ -708,15 +1004,25 @@ function Transport({ primaryLabel, onToggle, calls, source }: { primaryLabel: st
           }
         }}
       >
-        {st.loopRange ? `Loop bar ${st.loopRange[0] + 1}${st.loopRange[1] !== st.loopRange[0] ? `–${st.loopRange[1] + 1}` : ""}` : "Loop bar"}
+        {st.loopRange
+          ? `Loop bar ${st.loopRange[0] + 1}${st.loopRange[1] !== st.loopRange[0] ? `–${st.loopRange[1] + 1}` : ""}`
+          : "Loop bar"}
       </button>
       <div className="tp-keys" aria-hidden>
         <kbd>Space</kbd> play <kbd>←</kbd>
         <kbd>→</kbd> tempo <kbd>L</kbd> loop <kbd>M</kbd> click <kbd>/</kbd> ask
       </div>
       <div className="tp-meta">
-        {source.note && <span className="tp-source">{source.note}</span>}
-        <span className="tp-calls" title="Requests sent to the model in this session" data-calls={calls}>
+        {source.note && (
+          <span className="tp-source" title={source.note}>
+            {source.note}
+          </span>
+        )}
+        <span
+          className="tp-calls"
+          title="Requests sent to the model in this session"
+          data-calls={calls}
+        >
           Model calls <b>{calls}</b>
         </span>
       </div>
@@ -724,43 +1030,174 @@ function Transport({ primaryLabel, onToggle, calls, source }: { primaryLabel: st
   );
 }
 
-function Empty({ onReplay, onAsk, notice }: { onReplay: (r: Replay) => void; onAsk: (q: string) => void; notice: string }) {
+function Empty({
+  onReplay,
+  onAsk,
+  notice,
+}: {
+  onReplay: (r: Replay) => void;
+  onAsk: (q: string) => void;
+  notice: string;
+}) {
   const [paste, setPaste] = useState("");
   return (
     <section className="empty">
-      <h1 className="empty-title">What are you working on?</h1>
-      <p className="empty-sub">Ask how to play it in plain words. Woodshed builds the practice screen, and it plays: loop it, slow it down, check your chords with the mic.</p>
+      <div className="hero">
+        <div className="hero-text">
+          <h1 className="empty-title">What are you working on?</h1>
+          <p className="empty-sub">
+            Ask how to play it in plain words. Woodshed builds the practice
+            screen, and it plays: loop it, slow it down, check your chords with
+            the mic.
+          </p>
+        </div>
+        <HeroStrings />
+      </div>
       {notice && (
         <p className="notice" role="status">
           {notice}
         </p>
       )}
+      <h2 className="presets-title">
+        Or open one of these, they play right away
+      </h2>
       <ul className="presets" aria-label="Recorded screens">
-        {REPLAYS.map((r) => (
-          <li key={r.id}>
-            <button className="preset" onClick={() => onReplay(r)}>
-              <span className="preset-q">{r.question}</span>
-              <span className="preset-meta">Recorded answer · plays instantly</span>
-            </button>
-          </li>
-        ))}
+        {REPLAYS.map((r) => {
+          const look = PRESET_LOOK[r.id] ?? { stones: [], kind: "" };
+          return (
+            <li key={r.id}>
+              <button className="preset" onClick={() => onReplay(r)}>
+                <span className="preset-neck" aria-hidden>
+                  {[0, 1, 2, 3].map((i) => (
+                    <i key={i} className="preset-string" />
+                  ))}
+                  <span className="preset-stones">
+                    {look.stones.map((c, i) => (
+                      <b
+                        key={i}
+                        style={{ ["--c" as string]: STONE[i % STONE.length] }}
+                      >
+                        {c}
+                      </b>
+                    ))}
+                  </span>
+                </span>
+                <span className="preset-q">{r.question}</span>
+                <span className="preset-meta">{look.kind}</span>
+              </button>
+            </li>
+          );
+        })}
       </ul>
       <form
         className="paste"
         onSubmit={(e) => {
           e.preventDefault();
-          if (paste.trim()) onAsk(`Practice screen for these chords: ${paste.trim()}`);
+          if (paste.trim())
+            onAsk(`Practice screen for these chords: ${paste.trim()}`);
         }}
       >
-        <label htmlFor="paste">Have a song? Paste its chords, never the lyrics.</label>
+        <label htmlFor="paste">
+          Have a song? Paste its chords, never the lyrics.
+        </label>
         <div className="paste-row">
-          <input id="paste" value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="Am F C G" autoComplete="off" />
+          <input
+            id="paste"
+            value={paste}
+            onChange={(e) => setPaste(e.target.value)}
+            placeholder="Am F C G"
+            autoComplete="off"
+          />
           <button className="btn btn-primary" disabled={!paste.trim()}>
             Build it
           </button>
         </div>
       </form>
     </section>
+  );
+}
+
+// the stone colours of the flowing tab, so the home page already looks like the instrument
+const STONE = [
+  "#f4c95d",
+  "#f08a4b",
+  "#e5607a",
+  "#a685ea",
+  "#4cc0b0",
+  "#5fa8f0",
+];
+const PRESET_LOOK: Record<string, { stones: string[]; kind: string }> = {
+  blues: { stones: ["A7", "D7", "E7"], kind: "Shuffle strum, 12 bars" },
+  "switch-c-g": { stones: ["C", "G"], kind: "Chord change drill" },
+  pentatonic: {
+    stones: ["A", "C", "D", "E", "G"],
+    kind: "Scale boxes on the neck",
+  },
+  "easier-f": { stones: ["F", "C", "G", "Am"], kind: "Easier chord shapes" },
+  "sad-d": { stones: ["D"], kind: "Fingerpicking pattern" },
+  "rising-sun": {
+    stones: ["Am", "C", "D", "F", "E7"],
+    kind: "Picked progression",
+  },
+};
+
+/** Decoration for the empty page: six strings with notes drifting into a glowing line. */
+function HeroStrings() {
+  const notes = [
+    [5, 0, "0"],
+    [4, 1, "2"],
+    [3, 2, "2"],
+    [2, 3, "1"],
+    [6, 4, "3"],
+    [1, 5, "0"],
+    [4, 6, "3"],
+    [3, 7, "0"],
+    [5, 8, "2"],
+    [2, 9, "3"],
+    [6, 10, "0"],
+    [1, 11, "2"],
+  ] as const;
+  return (
+    <div className="hero-art" aria-hidden>
+      <svg viewBox="0 0 420 230" preserveAspectRatio="xMidYMid slice">
+        {[1, 2, 3, 4, 5, 6].map((s) => (
+          <line
+            key={s}
+            x1="0"
+            x2="420"
+            y1={20 + s * 30}
+            y2={20 + s * 30}
+            className="hero-string"
+            strokeWidth={0.8 + s * 0.35}
+          />
+        ))}
+        <g className="hero-track">
+          {[0, 1].map((copy) =>
+            notes.map(([s, k, f], i) => (
+              <g
+                key={`${copy}-${i}`}
+                transform={`translate(${130 + copy * 600 + k * 50} ${20 + s * 30})`}
+                style={{ ["--c" as string]: STONE[s - 1] }}
+              >
+                <rect
+                  x="0"
+                  y="-3.5"
+                  width={36}
+                  height="7"
+                  rx="3.5"
+                  className="hero-tail"
+                />
+                <circle r="12" className="hero-stone" />
+                <text y="4.5" textAnchor="middle" className="hero-fret">
+                  {f}
+                </text>
+              </g>
+            )),
+          )}
+        </g>
+        <line x1="92" x2="92" y1="22" y2="208" className="hero-now" />
+      </svg>
+    </div>
   );
 }
 
@@ -774,7 +1211,13 @@ function ago(t: number) {
 
 function Logo() {
   return (
-    <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden className="logo">
+    <svg
+      viewBox="0 0 32 32"
+      width="26"
+      height="26"
+      aria-hidden
+      className="logo"
+    >
       <rect x="3" y="5" width="26" height="22" rx="4" className="logo-board" />
       {[9, 15, 21].map((x) => (
         <line key={x} x1={x} y1="5" x2={x} y2="27" className="logo-fret" />
@@ -788,33 +1231,67 @@ function Logo() {
 }
 const ArrowIcon = () => (
   <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden>
-    <path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    <path
+      d="M3 8h9M8.5 4l4 4-4 4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </svg>
 );
 const PinIcon = () => (
   <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>
-    <path d="M6 2h4l-.5 4 2.5 2.5H4L6.5 6zM8 8.5V14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+    <path
+      d="M6 2h4l-.5 4 2.5 2.5H4L6.5 6zM8 8.5V14"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinejoin="round"
+    />
   </svg>
 );
 const CodeIcon = () => (
   <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>
-    <path d="M5.5 4 2 8l3.5 4M10.5 4 14 8l-3.5 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    <path
+      d="M5.5 4 2 8l3.5 4M10.5 4 14 8l-3.5 4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </svg>
 );
 const VolIcon = () => (
   <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden>
     <path d="M2.5 6h2.5L8.5 3v10L5 10H2.5z" fill="currentColor" />
-    <path d="M11 5.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    <path
+      d="M11 5.5a3.5 3.5 0 0 1 0 5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+    />
   </svg>
 );
 const SunIcon = () => (
   <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden>
     <circle cx="8" cy="8" r="3" fill="currentColor" />
-    <path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6 13 13M3 13l1.4-1.4M11.6 4.4 13 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    <path
+      d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6 13 13M3 13l1.4-1.4M11.6 4.4 13 3"
+      stroke="currentColor"
+      strokeWidth="1.3"
+      strokeLinecap="round"
+    />
   </svg>
 );
 const MoonIcon = () => (
   <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden>
-    <path d="M12.5 10.5A5.5 5.5 0 0 1 5.5 3.5a5.5 5.5 0 1 0 7 7z" fill="currentColor" />
+    <path
+      d="M12.5 10.5A5.5 5.5 0 0 1 5.5 3.5a5.5 5.5 0 1 0 7 7z"
+      fill="currentColor"
+    />
   </svg>
 );
