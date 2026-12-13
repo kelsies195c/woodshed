@@ -25,7 +25,7 @@ async function open(wav, program, title, init) {
     [program, title],
   );
   await page.reload({ waitUntil: "networkidle" });
-  await page.getByText(title).first().click();
+  await page.getByText(title, { exact: true }).first().click();
   await page.waitForTimeout(1200);
   return { browser, page };
 }

@@ -31,6 +31,7 @@ import {
 import { micAnalyser, readChord, readPitch } from "@/lib/listen";
 import { browserKV, logSession } from "@/lib/practice";
 import {
+  asInstrument,
   chordInfo,
   STRING_NAMES,
   TUNINGS,
@@ -68,13 +69,16 @@ function useEvery(fn: () => void, active: boolean) {
 
 export function ChangeChallengeView({
   chords,
-  seconds = 60,
-  instrument = "guitar",
+  seconds: secs,
+  instrument: rawInst,
 }: {
   chords: string[];
-  seconds?: number;
-  instrument?: Instrument;
+  seconds?: number | null;
+  instrument?: Instrument | null;
 }) {
+  // props arrive as null while an answer streams in, so no destructuring defaults
+  const instrument = asInstrument(rawInst);
+  const seconds = secs ?? 60;
   const list = useMemo(
     () =>
       (Array.isArray(chords) ? chords : [])
@@ -253,16 +257,19 @@ export function ChangeChallengeView({
 export function SpeedTrainerView({
   bpm,
   setBpm,
-  from,
-  to,
-  step = 4,
+  from: f0,
+  to: t0,
+  step: s0,
 }: {
   bpm: number;
   setBpm: (b: number) => void;
-  from: number;
-  to: number;
-  step?: number;
+  from?: number | null;
+  to?: number | null;
+  step?: number | null;
 }) {
+  const from = Number(f0 ?? 60);
+  const to = Number(t0 ?? from + 30);
+  const step = Number(s0 ?? 4);
   const lo = Math.max(30, Math.min(from, to));
   const hi = Math.min(240, Math.max(from, to));
   const s = Math.max(1, Math.min(20, Math.round(step)));
@@ -388,15 +395,17 @@ export function SpeedTrainerView({
 const ROUND = 10;
 export function FretQuizView({
   strings,
-  maxFret = 12,
-  naturals = true,
-  instrument: rawInst = "guitar",
+  maxFret: mf,
+  naturals: nat,
+  instrument: rawInst,
 }: {
-  strings?: number[];
-  maxFret?: number;
-  naturals?: boolean;
-  instrument?: Instrument;
+  strings?: number[] | null;
+  maxFret?: number | null;
+  naturals?: boolean | null;
+  instrument?: Instrument | null;
 }) {
+  const maxFret = mf ?? 12;
+  const naturals = nat !== false;
   const inst = rawInst === "ukulele" ? "ukulele" : "guitar";
   const n = TUNINGS[inst].length;
   const pool = useMemo(() => {
