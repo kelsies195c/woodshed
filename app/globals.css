@@ -878,6 +878,34 @@ sup {
   font-size: 9px;
   fill: #8a7a66;
 }
+/* piano roll: coming chords fall onto their keys while a progression plays */
+.roll {
+  display: block;
+  width: 100%;
+  height: 132px;
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.28)), linear-gradient(90deg, var(--wood-a), var(--wood-b) 60%, var(--wood-a));
+  animation: lanein 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.roll-lane {
+  stroke: rgba(240, 224, 200, 0.06);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.roll-note {
+  fill: var(--brass);
+  stroke: rgba(255, 240, 210, 0.6);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 4px rgba(230, 170, 69, 0.5));
+}
+.roll-edge {
+  fill: var(--nut);
+  filter: drop-shadow(0 0 6px rgba(243, 197, 111, 0.8));
+}
+.keyboard.is-rolling .keys-svg {
+  border-top: 0;
+}
 .keys-svg.compact {
   margin-top: 6px;
 }
@@ -1032,9 +1060,59 @@ sup {
 .ndot.chord.root circle {
   fill: var(--brass);
 }
-.ndot.sounding circle {
+/* playing the box: a fading trail behind the run, a ring on the note that comes next */
+.ndot.sel circle.halo {
+  fill: var(--brass);
+  stroke: none;
+  opacity: calc(var(--heat, 0) * 0.6);
+  filter: blur(4px);
+  transition: none;
+}
+.ndot.sel .dot {
+  transform: scale(calc(1 + var(--heat, 0) * 0.12));
+}
+.neck.is-playing .ndot.sel:not(.sounding):not(.next) .dot {
+  opacity: calc(0.55 + var(--heat, 0) * 0.45);
+}
+.ndot.sel circle.ring {
+  fill: none;
+  stroke: var(--brass-2);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+  animation: ringin 0.3s ease-out, spin 3s linear infinite;
+}
+@keyframes ringin {
+  from {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+.neck-link {
+  stroke: var(--brass-2);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: var(--len) 9999px;
+  stroke-dashoffset: var(--len);
+  opacity: 0.8;
+  animation: linkdraw var(--dur, 0.3s) ease-out forwards;
+}
+@keyframes notehit {
+  from {
+    transform: scale(1.7);
+  }
+}
+@keyframes linkdraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.ndot.sel.sounding circle.halo {
+  opacity: 0.7;
+}
+.ndot.sounding circle.dot {
   fill: var(--brass-2);
   transform: scale(1.32);
+  animation: notehit 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
   stroke: #fff6e0;
   stroke-width: 1.5;
   filter: drop-shadow(0 0 7px var(--brass));
@@ -2295,6 +2373,13 @@ kbd {
 .lane-mark svg {
   width: clamp(13px, calc(var(--pxb, 64px) * 0.3), 20px);
   height: auto;
+}
+.lane-hitdot {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: currentColor;
 }
 .lane-mark.soft {
   transform: translateX(-50%) scale(0.78);

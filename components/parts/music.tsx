@@ -1,7 +1,8 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
-import { startAudio } from "@/lib/audio/engine";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { getEngine, startAudio } from "@/lib/audio/engine";
 import { useAudioFrame, useEngineState, usePosition, useScreen } from "@/lib/client";
+import { PianoRoll } from "./lane";
 import { asInstrument, chordInfo, midiToPc, sharedFingers, STRING_NAMES, TUNINGS, voicings, type Instrument, type ScaleNote, type Voicing } from "@/lib/theory";
 
 const QUALITY: Record<string, string> = {
@@ -173,13 +174,23 @@ function ChordSvg({ v, instrument, rootPc, shared }: { v: Voicing; instrument: "
 // ---------------------------------------------------------------------------
 // Keyboard
 
+const isBlack = (m: number) => [1, 3, 6, 8, 10].includes(m % 12);
+/** Where key m sits on a keyboard from lo to hi drawn with white keys ww wide (null if off the keyboard). */
+export function keyLayout(lo: number, hi: number, ww: number) {
+  const whites: number[] = [];
+  for (let m = lo; m <= hi; m++) if (!isBlack(m)) whites.push(m);
+  const keyX = (m: number) => {
+    if (m < lo || m > hi) return null;
+    return isBlack(m) ? { x: whites.indexOf(m - 1) * ww + ww * 0.66, w: ww * 0.66 } : { x: whites.indexOf(m) * ww, w: ww };
+  };
+  return { whites, keyX, width: whites.length * ww };
+}
+
 export function KeysSvg({ lit, root, compact, from, to, onKey, active }: { lit: number[]; root?: string; compact?: boolean; from?: number; to?: number; onKey?: (m: number) => void; active?: number[] }) {
   const lo = from ?? Math.min(...lit, 60) - ((Math.min(...lit, 60) % 12) === 0 ? 0 : (Math.min(...lit, 60) % 12));
   const hi = to ?? Math.max(lo + (compact ? 23 : 35), Math.max(...lit, 0));
-  const isBlack = (m: number) => [1, 3, 6, 8, 10].includes(m % 12);
-  const whites: number[] = [];
-  for (let m = lo; m <= hi; m++) if (!isBlack(m)) whites.push(m);
   const ww = compact ? 11 : 22;
+  const { whites } = keyLayout(lo, hi, ww);
   const wh = compact ? 52 : 110;
   const rootPc = root ? (chordInfo(root)?.chroma[0] ?? -1) : -1;
   const litSet = new Set(lit);
@@ -225,6 +236,8 @@ export function KeysSvg({ lit, root, compact, from, to, onKey, active }: { lit: 
   );
 }
 
+const pianoVoicing = (name: string) => voicings(name, "piano", 1)[0]?.midi.slice(1) ?? [];
+
 export function KeyboardView({ chord, scale, follow = true, octaves = 2 }: { chord?: string; scale?: { notes?: string[]; tonic?: string; name?: string } | null; follow?: boolean; octaves?: number }) {
   const st = useEngineState();
   const pos = usePosition(st.playing && follow);
@@ -247,8 +260,13 @@ export function KeyboardView({ chord, scale, follow = true, octaves = 2 }: { cho
     setPressed([m]);
     setTimeout(() => setPressed([]), 260);
   };
+  const lo = 48;
+  const hi = 48 + 12 * Math.max(1, Math.min(3, octaves));
+  const layout = useMemo(() => keyLayout(lo, hi, 22), [hi]);
+  const { reducedMotion } = useScreen();
+  const rolling = follow && st.playing && st.mode !== "scale" && st.mode !== "metronome" && !reducedMotion;
   return (
-    <div className="keyboard" aria-label={info ? `Piano, ${spokenChord(info.name)}: ${info.notes.join(", ")}` : scale?.name ? `Piano, ${scale.name}` : "Piano"}>
+    <div className={`keyboard ${rolling ? "is-rolling" : ""}`} aria-label={info ? `Piano, ${spokenChord(info.name)}: ${info.notes.join(", ")}` : scale?.name ? `Piano, ${scale.name}` : "Piano"}>
       {info && (
         <div className="keyboard-head">
           <ChordName name={info.name} />
@@ -256,7 +274,8 @@ export function KeyboardView({ chord, scale, follow = true, octaves = 2 }: { cho
           {current && <span className="live-dot" aria-hidden />}
         </div>
       )}
-      <KeysSvg lit={lit} root={root} from={48} to={48 + 12 * Math.max(1, Math.min(3, octaves)) - 1 + 1} onKey={onKey} active={pressed} />
+      {rolling && <PianoRoll keyX={layout.keyX} width={layout.width} voicing={pianoVoicing} />}
+      <KeysSvg lit={lit} root={root} from={lo} to={hi} onKey={onKey} active={pressed} />
     </div>
   );
 }
@@ -319,17 +338,38 @@ export function FretboardView({
   const pos = usePosition(playing);
   const sounding = playing && pos && !pos.countIn ? Number(pos.token) : -1;
   const sweep = useRef<SVGLineElement>(null);
+  const svg = useRef<SVGSVGElement>(null);
+  // when each note last sounded, for the fading trail behind the run
+  const heat = useRef(new Map<number, number>());
   useAudioFrame((now) => {
-    if (!sweep.current) return;
-    const p = (globalThis as any).__wsEngine?.position?.();
+    const p = getEngine()?.position();
     if (!p || p.countIn) return;
-    const note = sel?.find((x) => x.midi === Number(p.token));
-    if (!note) return;
+    const m = Number(p.token);
+    heat.current.set(m, p.time);
+    svg.current?.querySelectorAll<SVGGElement>(".ndot.sel").forEach((g) => {
+      const t = heat.current.get(Number(g.dataset.m));
+      g.style.setProperty("--heat", t === undefined ? "0" : Math.exp(-Math.max(0, now - t) / 0.7).toFixed(3));
+    });
+    const note = sel?.find((x) => x.midi === m);
+    if (!note || !sweep.current) return;
     sweep.current.setAttribute("x1", String(noteX(note.fret)));
     sweep.current.setAttribute("x2", String(noteX(note.fret)));
     const k = Math.max(0, Math.min(1, (now - p.time) / Math.max(0.05, p.dur * 2)));
     sweep.current.style.opacity = String(0.85 * (1 - k));
   }, playing);
+  useEffect(() => {
+    if (playing) return;
+    heat.current.clear();
+    svg.current?.querySelectorAll<SVGGElement>(".ndot.sel").forEach((g) => g.style.setProperty("--heat", "0"));
+  }, [playing]);
+  // the note that comes next, so the eye can travel there before it sounds
+  const sch = playing ? getEngine()?.scheduler : null;
+  const toks = sch?.spec.tokens ?? [];
+  const ci = sch ? Math.max(0, Math.round(sch.spec.countInBars)) * sch.spec.beatsPerBar * sch.slotsPerBeat : 0;
+  const runIdx = pos && toks.length ? (pos.countIn ? -1 : (((pos.seq - ci) % toks.length) + toks.length) % toks.length) : -2;
+  const nextMidi = runIdx === -2 ? -1 : Number(toks[(runIdx + 1) % toks.length]);
+  const curDot = sel?.find((x) => x.midi === sounding);
+  const nextDot = sel?.find((x) => x.midi === nextMidi);
 
   const playBox = async () => {
     if (!sel) return;
@@ -393,7 +433,7 @@ export function FretboardView({
         )}
       </div>
       <div className="fretboard-scroll">
-        <svg className="neck" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${scale?.name ?? chord ?? "Fretboard"}${sel ? `, box ${box}, frets ${Math.min(...span)} to ${Math.max(...span)}` : ""}`}>
+        <svg ref={svg} className={`neck ${playing ? "is-playing" : ""}`} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${scale?.name ?? chord ?? "Fretboard"}${sel ? `, box ${box}, frets ${Math.min(...span)} to ${Math.max(...span)}` : ""}`}>
           <defs>
             <linearGradient id="rosewood" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" className="rw-a" />
@@ -438,6 +478,20 @@ export function FretboardView({
               </text>
             ) : null,
           )}
+          {curDot && nextDot && (
+            <line
+              key={`link${pos?.seq}`}
+              className="neck-link"
+              x1={noteX(curDot.fret)}
+              y1={Y(curDot.string)}
+              x2={noteX(nextDot.fret)}
+              y2={Y(nextDot.string)}
+              style={{
+                ["--dur" as string]: `${Math.max(0.12, (pos?.dur ?? 0.3) * 0.9)}s`,
+                ["--len" as string]: `${Math.hypot(noteX(nextDot.fret) - noteX(curDot.fret), Y(nextDot.string) - Y(curDot.string)).toFixed(1)}px`,
+              }}
+            />
+          )}
           <line ref={sweep} y1={top - 12} y2={top + rowH * (n - 1) + 12} className="neck-sweep" style={{ opacity: 0 }} />
           {/* notes */}
           {dots
@@ -445,10 +499,13 @@ export function FretboardView({
             .map((d) => (
               <g
                 key={`${d.kind}${d.s}:${d.f}`}
-                className={`ndot ${d.kind} ${d.deg === 0 ? "root" : ""} ${sounding === d.m && d.kind === "sel" ? "sounding" : ""}`}
+                className={`ndot ${d.kind} ${d.deg === 0 ? "root" : ""} ${sounding === d.m && d.kind === "sel" ? "sounding" : ""} ${nextMidi === d.m && d.kind === "sel" ? "next" : ""}`}
+                data-m={d.m}
                 transform={`translate(${noteX(d.f)},${Y(d.s)})`}
               >
-                <circle r={d.kind === "other" ? 7 : 10.5} />
+                {d.kind === "sel" && <circle className="halo" r={17} />}
+                {d.kind === "sel" && nextMidi === d.m && <circle className="ring" r={15} />}
+                <circle className="dot" r={d.kind === "other" ? 7 : 10.5} />
                 {d.kind !== "other" && (
                   <text y={3.8} textAnchor="middle">
                     {d.kind === "chord" ? "" : degLabel(d.deg, d.note)}

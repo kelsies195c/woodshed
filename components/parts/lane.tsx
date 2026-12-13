@@ -2,7 +2,7 @@
 // The chord lane: while a progression plays, its chords travel right to left into a fixed "now" line (the nut),
 // with the strum pattern riding underneath. Driven by the audio clock: one transform per frame, React only
 // re-renders when the step changes. Reduced motion keeps the static grid instead (ProgressionTimeline).
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { getEngine, VISUAL_LEAD } from "@/lib/audio/engine";
 import type { Slot } from "@/lib/audio/scheduler";
 import { useAudioFrame } from "@/lib/client";
@@ -12,7 +12,7 @@ import { ChordDiagramView, ChordName } from "./music";
 type Chord = { name: string; roman: string; beats: number };
 
 /** Beats since the progression started (negative during the count-in), continuous between steps. */
-function progBeat(p: Slot, t: number, starts: number[], cache: { key: string; seq: number }): number {
+export function progBeat(p: Slot, t: number, starts: number[], cache: { key: string; seq: number }): number {
   const e = getEngine();
   const sch = e?.scheduler;
   if (!sch) return 0;
@@ -148,7 +148,7 @@ export function ChordLane({ list: all, instrument, pos, range, minHeight }: { li
       const done = k === 0 || (k === 1 && s < slotNow);
       marks.push(
         <span key={`m${abs}`} className={`lane-mark ${ARROW[tok] ?? "pick"} ${hit ? "hit" : ""} ${done ? "done" : ""}`} style={{ ["--b" as string]: (abs + (s % 2 ? swingShift : 0)) / spb }} aria-hidden>
-          {ARROW[tok] ? <Glyph tok={tok} /> : <b>{tok}</b>}
+          {instrument === "piano" ? <i className="lane-hitdot" /> : ARROW[tok] ? <Glyph tok={tok} /> : <b>{tok}</b>}
         </span>,
       );
     }
@@ -185,6 +185,60 @@ function Glyph({ tok }: { tok: string }) {
   return (
     <svg viewBox="0 0 20 28" width="20" height="28" style={up ? { transform: "rotate(180deg)" } : undefined}>
       <path d="M10 3v19M3.5 15.5L10 22l6.5-6.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Piano roll: the chords that are coming fall onto the keys they use. Same clock as the chord lane.
+
+export function PianoRoll({ keyX, width, voicing }: { keyX: (m: number) => { x: number; w: number } | null; width: number; voicing: (name: string) => number[] }) {
+  const sch = getEngine()?.scheduler;
+  const chords = sch?.spec.chords ?? [];
+  const starts = useMemo(() => {
+    let b = 0;
+    return chords.map((c) => ((b += c.beats), b - c.beats));
+  }, [chords]);
+  const total = Math.max(1, chords.reduce((a, c) => a + c.beats, 0));
+  const copies = Math.max(3, Math.ceil(10 / total) + 2);
+  const H = 150;
+  const ppb = 26; // viewBox units per beat
+  const g = useRef<SVGGElement>(null);
+  const cache = useRef({ key: "", seq: 0 });
+  useAudioFrame((now) => {
+    const p = getEngine()?.position();
+    if (!p || !g.current) return;
+    const beat = progBeat(p, now + VISUAL_LEAD, starts, cache.current);
+    g.current.setAttribute("transform", `translate(0 ${(H + (beat + total) * ppb).toFixed(2)})`);
+  }, true);
+  const bars: ReactElement[] = [];
+  for (let k = 0; k < copies; k++)
+    chords.forEach((c, i) => {
+      const b = k * total + starts[i];
+      for (const m of voicing(c.name)) {
+        const kx = keyX(m);
+        if (!kx) continue;
+        bars.push(<rect key={`${k}-${i}-${m}`} className="roll-note" x={kx.x + 1.5} width={kx.w - 3} y={-(b + c.beats) * ppb + 2} height={c.beats * ppb - 4} rx={4} />);
+      }
+    });
+  return (
+    <svg className="roll" viewBox={`0 0 ${width} ${H}`} preserveAspectRatio="none" aria-hidden>
+      <defs>
+        <linearGradient id="rollfade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity="0" />
+          <stop offset="0.35" stopColor="#fff" stopOpacity="1" />
+        </linearGradient>
+        <mask id="rollmask">
+          <rect width={width} height={H} fill="url(#rollfade)" />
+        </mask>
+      </defs>
+      {Array.from({ length: Math.ceil(width / 22) }, (_, i) => (
+        <line key={i} x1={i * 22} x2={i * 22} y1={0} y2={H} className="roll-lane" />
+      ))}
+      <g mask="url(#rollmask)">
+        <g ref={g}>{bars}</g>
+      </g>
+      <rect className="roll-edge" x={0} y={H - 3} width={width} height={3} />
     </svg>
   );
 }
