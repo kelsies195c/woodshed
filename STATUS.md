@@ -5,7 +5,7 @@ Woodshed, Burn The Chat buildathon (OpenUI), Application track. All phases done 
 | Phase | Status |
 |---|---|
 | 1. Scaffold, theory layer and tests, audio engine | done |
-| 2. Parts library (21 with Tab), generated prompt, guard | done |
+| 2. Parts library (26 with Tab and the listening drills), generated prompt, guard | done |
 | 3. Model route, streaming, self-heal, 6 replays, `$state` wiring, playback | done |
 | 4. Listen mode (tuner, chord check) with fake-mic tests | done |
 | 5. My practice (pins, log, streak, week), follow-up edits, instrument switch | done |
@@ -37,7 +37,7 @@ Woodshed, Burn The Chat buildathon (OpenUI), Application track. All phases done 
 
 ## Screenshots
 
-`docs/shots/`: 46 PNGs (refreshed 13 Dec 2026). Start page, the eight replays mid-stream and done at 1440 and 390 px, the follow-ups, the pin
+`docs/shots/`: 58 PNGs (refreshed 13 Dec 2026). Start page, the eleven replays mid-stream and done at 1440 and 390 px, the follow-ups, the pin
 reopen, and the four live answers.
 
 ## Film

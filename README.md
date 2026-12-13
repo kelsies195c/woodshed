@@ -15,6 +15,13 @@ practice log. **Share** puts the screen and its tempo into a link that reopens i
 **playable tablature**: a cursor rides the notes, palm mutes and let-ring are heard, speed drops to 75 or 50%, and
 shift-clicking two bars loops them. The prompt tells the model to write original or public-domain riffs only, and to answer a copyrighted song with a riff in the same style.
 
+The model also picks **drills that listen**. "I keep fumbling C to G" gets one-minute changes: the mic counts every clean
+switch and keeps your best. "Get my blues from 70 to 100" gets a drum and bass **band** (synthesized, follows the chords)
+and a **speed trainer** that climbs a step after a clean loop and eases off after a rough one. "I don't know the notes on
+the low strings" gets a **fretboard quiz** you answer by playing the note at the exact pitch. "My strumming rushes" gets
+a **timing meter** that shows each strum early or late in milliseconds, after a one-step latency calibration.
+**Wait for me** turns a progression into a no-clock drill: each chord waits until the mic hears it.
+
 Everything after the answer runs in the browser with no model call: playing, looping, tempo, editing the pattern,
 listening, playing along, pinning, sharing and reopening a screen. The footer counts every request to the model.
 
@@ -30,7 +37,7 @@ Built for the Burn The Chat buildathon (OpenUI), Application track.
   npm run dev                     # http://localhost:3277
   ```
   Needs Node 20.9 or newer. Any OpenAI-compatible chat endpoint works; the replays were recorded with
-  qwen3-next-80b-instruct. Without model settings the eight recorded screens on the start page still work: they replay real answers at their
+  qwen3-next-80b-instruct. Without model settings the eleven recorded screens on the start page still work: they replay real answers at their
   recorded token timing, with no network.
 
 Keys: **Space** play or stop, **← →** tempo, **L** loop the current bar, **M** metronome, **/** ask.
@@ -65,9 +72,10 @@ reps = Stack([Timer(60, "One minute", true), Counter("Clean switches", $switches
 - A follow-up ("switch to ukulele", "make it faster", "add a bridge") is answered with only the changed statements,
   merged into the program. The changed blocks get a "Changed" spotlight; the rest stays put.
 
-21 parts in four groups: layout (Screen, Stack, Card, Text, Tag, Button), charts (ChordDiagram, Fretboard, Keyboard),
-playing (ProgressionTimeline, StrumGrid, PickPattern, Tab, Metronome, TempoSlider, LoopRange), listening and practice
-(Tuner, ChordCheck, Counter, Timer, PracticeLog). The system prompt is generated from this library
+26 parts in four groups: layout (Screen, Stack, Card, Text, Tag, Button), charts (ChordDiagram, Fretboard, Keyboard),
+playing (ProgressionTimeline, StrumGrid, PickPattern, Tab, Metronome, TempoSlider, LoopRange, Band), listening and practice
+(Tuner, ChordCheck, ChangeChallenge, SpeedTrainer, FretQuiz, TimingMeter, Counter, Timer, PracticeLog). The system prompt is
+generated from this library
 (`npm run prompt` → `prompt/system-prompt.txt`).
 
 ## Architecture
@@ -94,7 +102,7 @@ OpenUI Renderer (react-lang)                                guard: parse, parts,
   outside 30–240, unplayable patterns, a strum pattern that doesn't fit the meter, a pick pattern bound to strum state, tabs that
   don't parse, unknown tools and anything that
   looks like lyrics are rejected. Then one repair round with the findings, then a warm-up screen.
-- **Replays:** eight real answers recorded with their token timing (`replays/`), shown as preset chips.
+- **Replays:** eleven real answers recorded with their token timing (`replays/`), shown as preset chips.
 - **My practice:** pins keep the program and its state (tempo, pattern) and reopen with zero model calls; sessions
   feed a streak, minutes and a 7-day view. All in local storage.
 
@@ -108,12 +116,13 @@ check against your source", and you can paste the chords yourself on the start p
 ## Tests
 
 ```bash
-npm run typecheck && npm test                 # 72 vitest tests
+npm run typecheck && npm test                 # 79 vitest tests
 ./local.sh node e2e/run.cjs replays           # all replays + follow-ups + pin round trip, 1440 and 390 px
 ./local.sh node e2e/run.cjs live              # four live questions and a live follow-up (needs the model env)
 ./local.sh node e2e/listen.cjs                # Chromium fake mic plays a G chord, the chord check lights
 ./local.sh node e2e/playalong.cjs             # fake mic plays G over a G C G C lane: G graded clean, C missed, logged
 ./local.sh node e2e/share.cjs                 # a share link reopens the screen and its tempo with 0 calls
+./local.sh node e2e/drills.cjs                # fake mic: changes counted, wait mode, quiz, band, speed trainer, timing calibrated
 ./local.sh node e2e/tab.cjs                   # a riff plays in tab mode, 50% halves the tempo, shift-click loops bars
 ```
 
