@@ -1,0 +1,20 @@
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - npm ci --no-audit --no-fund
+    build:
+      commands:
+        # Server-side env for the model route (set these in the Amplify console, never in the repo):
+        # OPENUI_LLM_API_BASE, OPENUI_LLM_API_KEY, OPENUI_LLM_MODEL
+        # Optional limits: WOODSHED_PER_IP_PER_MINUTE, WOODSHED_PER_IP_PER_HOUR, WOODSHED_GLOBAL_PER_HOUR
+        - env | grep -E '^(OPENUI_LLM_|WOODSHED_)' >> .env.production
+        - npm run build
+  artifacts:
+    baseDirectory: .next
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - .next/cache/**/*

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cuts each beat's clip out of the take masters for the Remotion film (keeps render memory low).
+"""Cuts each beat's clip out of the take masters for the Woodshed film (keeps render memory low).
 
     python3 -I prep.py
 
@@ -24,6 +24,8 @@ def even(v):
 
 
 for name, b in TL["beats"].items():
+    if b.get("audioOnly"):
+        continue
     x, y, w, h = [v * DPR for v in b["crop"]]
     ow, oh = even(b["crop"][2] * b["px"]), even(b["crop"][3] * b["px"])
     segs = b["segs"]

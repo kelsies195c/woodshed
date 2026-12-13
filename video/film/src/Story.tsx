@@ -1,7 +1,8 @@
-// Matchday v2 demo film. Matchday's own look: a deep pitch-green backdrop with faint mowing stripes, the app's
-// fonts (Big Shoulders for headlines, Barlow for text) and its live yellow. The real app (CDP screencast at 2x,
+// Woodshed demo film. Woodshed's own look: a warm rosewood backdrop with faint grain, the app's fonts (Young
+// Serif for display, Atkinson Hyperlegible Next for text) and its brass accent. The real app (CDP screencast at 2x,
 // never mocked up) is shown as cropped floating cards; each card has a camera (crop rect + zoom keyframes) that
-// eases between framings. Model waits are jump-cut, nothing is sped up. Timeline and voice cues: timeline.json.
+// eases between framings. Nothing is sped up. The soundtrack is the app's own audio engine (mix.py). Timeline
+// and voice cues: timeline.json (make_timeline.py).
 import React from 'react';
 import {AbsoluteFill, Easing, OffthreadVideo, Sequence, continueRender, delayRender, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import TL from './timeline.json';
@@ -17,24 +18,22 @@ const IN = Easing.bezier(0.5, 0, 0.75, 0);
 const INOUT = Easing.bezier(0.45, 0, 0.25, 1);
 
 const C = {
-	pitch: '#0c2a1b',
-	pitch2: '#103724',
-	ink: '#ffffff',
-	soft: '#cfe3d6',
-	muted: '#8fb3a0',
-	live: '#f2c200',
-	liveInk: '#1a1400',
+	pitch: '#1b1310',
+	pitch2: '#2a1d17',
+	ink: '#f0e3cf',
+	soft: '#c3b29b',
+	muted: '#8f7e69',
+	live: '#e6aa45',
+	liveInk: '#2b1a05',
+	jade: '#6ccf95',
 };
-const DISPLAY = '"Big Shoulders", "Barlow", sans-serif';
-const BODY = 'Barlow, sans-serif';
+const DISPLAY = '"Young Serif", serif';
+const BODY = '"Atkinson Hyperlegible Next", sans-serif';
 
 // ---------------------------------------------------------------- fonts
 const FONTS: [string, string, string][] = [
-	['Big Shoulders', 'fonts/bigshoulders.woff2', '100 900'],
-	['Barlow', 'fonts/barlow-400.woff2', '400'],
-	['Barlow', 'fonts/barlow-500.woff2', '500'],
-	['Barlow', 'fonts/barlow-600.woff2', '600'],
-	['Barlow', 'fonts/barlow-700.woff2', '700'],
+	['Young Serif', 'fonts/young-serif.woff2', '400'],
+	['Atkinson Hyperlegible Next', 'fonts/atkinson.woff2', '200 800'],
 ];
 let fontsLoading: Promise<void> | null = null;
 const useFonts = () => {
@@ -56,7 +55,7 @@ const useFonts = () => {
 // ---------------------------------------------------------------- beats and time
 type Seg = [number, number, number];
 type BeatName = keyof typeof TL.beats;
-const B = (name: BeatName) => TL.beats[name] as {at: number; take: string; segs: Seg[]};
+const B = (name: BeatName) => TL.beats[name] as unknown as {at: number; take: string; segs: Seg[]};
 const beatDur = (name: BeatName) => B(name).segs.reduce((n, [a, b, r]) => n + (b - a) / r, 0);
 /** Film time of a source time inside a beat. */
 const ft = (name: BeatName, src: number) => {
@@ -80,26 +79,27 @@ const blurInOut = (f: number, a: number, b: number, o: {inDur?: number; outDur?:
 	};
 };
 
-// ---------------------------------------------------------------- backdrop: pitch at night
+// ---------------------------------------------------------------- backdrop: a rosewood practice room at night
 const Backdrop: React.FC = () => {
 	const f = useCurrentFrame();
 	const t = f / FPS;
 	return (
-		<AbsoluteFill style={{background: `linear-gradient(180deg, ${C.pitch2} 0%, ${C.pitch} 70%, #08200f 100%)`}}>
+		<AbsoluteFill style={{background: `linear-gradient(180deg, ${C.pitch2} 0%, ${C.pitch} 70%, #120c0a 100%)`}}>
 			<AbsoluteFill
 				style={{
 					inset: -200,
-					transform: `translateX(${(-t * 6).toFixed(2)}px) rotate(-8deg) scale(1.15)`,
-					backgroundImage: 'repeating-linear-gradient(90deg, rgba(255,255,255,0.028) 0 150px, rgba(255,255,255,0) 150px 300px)',
-					maskImage: 'radial-gradient(80% 75% at 50% 55%, black 20%, transparent 100%)',
+					transform: `translateX(${(-t * 5).toFixed(2)}px) rotate(-4deg) scale(1.1)`,
+					backgroundImage:
+						'repeating-linear-gradient(0deg, rgba(240,200,150,0.022) 0 2px, rgba(0,0,0,0) 2px 9px), repeating-linear-gradient(0deg, rgba(0,0,0,0.05) 0 1px, rgba(0,0,0,0) 1px 37px)',
+					maskImage: 'radial-gradient(80% 75% at 50% 55%, black 25%, transparent 100%)',
 				}}
 			/>
 			<AbsoluteFill
 				style={{
 					background: [
-						`radial-gradient(38% 46% at ${88 + Math.sin(t / 8) * 3}% ${-4 + Math.cos(t / 7) * 3}%, rgba(242,194,0,0.13), rgba(242,194,0,0) 70%)`,
-						`radial-gradient(50% 60% at ${8 + Math.sin(t / 9) * 4}% ${104 + Math.sin(t / 6) * 3}%, rgba(80,190,120,0.16), rgba(80,190,120,0) 72%)`,
-						'radial-gradient(120% 90% at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.35) 100%)',
+						`radial-gradient(40% 48% at ${86 + Math.sin(t / 8) * 3}% ${-6 + Math.cos(t / 7) * 3}%, rgba(230,170,69,0.16), rgba(230,170,69,0) 70%)`,
+						`radial-gradient(50% 60% at ${10 + Math.sin(t / 9) * 4}% ${104 + Math.sin(t / 6) * 3}%, rgba(181,109,18,0.14), rgba(181,109,18,0) 72%)`,
+						'radial-gradient(120% 90% at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.4) 100%)',
 					].join(','),
 				}}
 			/>
@@ -115,7 +115,7 @@ const Words: React.FC<{lines: string[]; starts: number[]; end: number; size: num
 	starts,
 	end,
 	size,
-	weight = 800,
+	weight = 400,
 	stagger = 4,
 	color = C.ink,
 	font = DISPLAY,
@@ -150,7 +150,7 @@ const Caption: React.FC<{text: string; a: number; b: number}> = ({text, a, b}) =
 	if (f < fr(a) - 2 || f > fr(b) + 2) return null;
 	return (
 		<div style={{position: 'absolute', left: 0, right: 0, top: 40, display: 'flex', justifyContent: 'center'}}>
-			<Words lines={[text]} starts={[fr(a)]} end={fr(b)} size={58} weight={800} stagger={2} />
+			<Words lines={[text]} starts={[fr(a)]} end={fr(b)} size={54} weight={400} stagger={2} />
 		</div>
 	);
 };
@@ -191,7 +191,7 @@ const Calls: React.FC<{a: number; b: number; steps: [number, number][]; note: st
 				gap: 16,
 				padding: '10px 22px 10px 20px',
 				borderRadius: 14,
-				background: 'rgba(5,22,13,0.72)',
+				background: 'rgba(20,12,9,0.78)',
 				border: '1px solid rgba(255,255,255,0.12)',
 				boxShadow: '0 10px 30px rgba(0,0,0,0.35)',
 				...blurInOut(f, fr(a), fr(b), {blur: 8, rise: 0, inDur: 12, outDur: 10}),
@@ -204,14 +204,14 @@ const Calls: React.FC<{a: number; b: number; steps: [number, number][]; note: st
 			<span
 				style={{
 					fontFamily: DISPLAY,
-					fontWeight: 800,
-					fontSize: 62,
+					fontWeight: 400,
+					fontSize: 58,
 					lineHeight: 1,
 					minWidth: 44,
 					textAlign: 'center',
 					color: n === 0 ? C.live : C.ink,
 					transform: `scale(${(1 + 0.35 * pop).toFixed(3)})`,
-					textShadow: pop > 0 ? `0 0 ${(24 * pop).toFixed(1)}px rgba(242,194,0,0.9)` : undefined,
+					textShadow: pop > 0 ? `0 0 ${(24 * pop).toFixed(1)}px rgba(230,170,69,0.9)` : undefined,
 				}}
 			>
 				{n}
@@ -281,7 +281,7 @@ const RingView: React.FC<{ring: Ring; r: Rect; k: number}> = ({ring, r, k}) => {
 				border: `4px solid ${C.live}`,
 				opacity: o,
 				transform: `scale(${(1.04 - 0.04 * pin).toFixed(4)})`,
-				boxShadow: `0 0 0 9999px rgba(8,24,14,${((ring.dim ?? 0.4) * o).toFixed(3)}), 0 0 30px rgba(242,194,0,${(0.55 * o).toFixed(3)})`,
+				boxShadow: `0 0 0 9999px rgba(20,12,9,${((ring.dim ?? 0.4) * o).toFixed(3)}), 0 0 30px rgba(230,170,69,${(0.55 * o).toFixed(3)})`,
 			}}
 		>
 			{ring.label ? (
@@ -328,7 +328,7 @@ const Card: React.FC<{name: BeatName; keys: Key[]; enter: number; exit: number; 
 				height: h,
 				borderRadius: 18,
 				overflow: 'hidden',
-				background: '#f1f3f0',
+				background: C.pitch,
 				boxShadow: SHADOW,
 				opacity: Math.min(1, sp * 1.7) * (1 - out),
 				transform: `translateY(${((1 - sp) * 36).toFixed(2)}px) scale(${s.toFixed(4)})`,
@@ -346,100 +346,92 @@ const Card: React.FC<{name: BeatName; keys: Key[]; enter: number; exit: number; 
 
 // ---------------------------------------------------------------- the beats
 const end = (n: BeatName) => B(n).at + beatDur(n);
-const MAIN: Rect = [80, 170, 1120, 640];
+const M = TL.marks;
+const CROP_FULL: Rect = [0, 0, 1280, 900];
 
-// 1. Hook: Today's matches in rewind; goals land on the Query's refresh, the camera pushes into the live cards.
-const goal = ft('hook', 61.85);
+// 1. Hook: the question is typed, the blues screen streams in and starts playing.
 const Hook: React.FC = () => (
 	<Card
 		name="hook"
 		enter={0}
 		exit={end('hook')}
 		keys={[
-			{at: 0, r: [80, 112, 1120, 640], k: 1.3},
-			{at: goal - 1.25, dur: 1.1, r: [66, 352, 730, 418], k: 2.0},
+			{at: 0, r: CROP_FULL, k: 0.96},
+			{at: M.play_blues + 0.9, dur: 1.1, r: [20, 250, 960, 620], k: 1.38},
 		]}
 		push={0.02}
 	/>
 );
 
-// 2. Sentence card.
+// 2. Sentence card (the groove keeps playing underneath).
 const Card1: React.FC = () => {
 	const [a, b] = TL.card1.map(fr);
 	return (
 		<AbsoluteFill style={{alignItems: 'center', justifyContent: 'center'}}>
-			<Words lines={['Ask about football.', 'Get a *screen, not a paragraph.']} starts={[a + 6, a + 22]} end={b} size={132} stagger={3} />
+			<Words lines={['Ask how to play it.', 'Get a screen you can *play.']} starts={[a + 4, a + 20]} end={b} size={120} stagger={3} />
 		</AbsoluteFill>
 	);
 };
 
-// 3. The question is typed (the ask bar, close), then the screen streams in; then its Program.
-const programAt = ft('ask2', 11.713);
-const Ask1: React.FC = () => <Card name="ask1" enter={B('ask1').at} exit={end('ask1') + 0.1} keys={[{at: 0, r: [88, 47, 660, 58], k: 2.3}]} cy={560} push={0.04} />;
-const Ask2: React.FC = () => (
+// 3. Tempo: drag the slider while it plays.
+const Tempo: React.FC = () => (
 	<Card
-		name="ask2"
-		enter={B('ask2').at - 0.05}
-		exit={end('ask2') + 0.05}
+		name="tempo"
+		enter={B('tempo').at}
+		exit={end('tempo')}
 		keys={[
-			{at: 0, r: [80, 118, 1120, 640], k: 1.34},
-			{at: programAt - 0.05, dur: 0.85, r: [88, 171, 1104, 560], k: 1.42},
+			{at: 0, r: [0, 72, 984, 828], k: 1.04},
+			{at: M.tempo_start - 1.0, dur: 0.9, r: [24, 150, 935, 420], k: 1.6},
 		]}
 	/>
 );
 
-// 4. "add their top scorer": one block is added, the rest stays.
-const edited = ft('edit', 22.45);
-const Edit: React.FC = () => (
+// 4. The program the model wrote.
+const Program: React.FC = () => (
 	<Card
-		name="edit"
-		enter={B('edit').at}
-		exit={end('edit')}
+		name="program"
+		enter={B('program').at}
+		exit={end('program')}
 		keys={[
-			{at: 0, r: [80, 300, 1120, 640], k: 1.34},
-			{at: edited + 0.9, dur: 0.9, r: [80, 650, 1000, 282], k: 1.6},
-		]}
-		rings={[{at: edited + 0.15, until: end('edit') - 0.2, rect: [96, 753, 528, 111], label: 'New block', dim: 0.3}]}
-	/>
-);
-
-// 5. A different question: the La Liga relegation fight (preset, recorded answer, live data); then league chips.
-const chip = ft('releg', 6.5);
-const Releg: React.FC = () => (
-	<Card
-		name="releg"
-		enter={B('releg').at}
-		exit={end('releg')}
-		keys={[
-			{at: 0, r: MAIN, k: 1.34},
-			{at: chip - 0.9, dur: 0.9, r: [80, 326, 1000, 450], k: 1.58},
+			{at: 0, r: CROP_FULL, k: 0.96},
+			{at: B('program').at + 0.5, dur: 0.9, r: [737, 72, 543, 520], k: 1.62},
 		]}
 	/>
 );
 
-// 6. Pin, My Matchday, reload.
-const reload = ft('pin', 20.34);
-const Pin: React.FC = () => {
-	const f = useCurrentFrame();
-	const t = f / FPS;
-	const o = interpolate(t, [reload - 0.25, reload, reload + 1.1, reload + 1.5], [0, 1, 1, 0], CLAMP);
-	const spin = interpolate(t, [reload - 0.25, reload + 0.9], [0, 360], {...CLAMP, easing: INOUT});
-	return (
-		<Card name="pin" enter={B('pin').at} exit={end('pin')} keys={[{at: 0, r: [80, 0, 1120, 640], k: 1.34}]}>
-			{o > 0 ? (
-				<div style={{position: 'absolute', left: '50%', top: '46%', transform: `translate(-50%,-50%) scale(${(0.9 + 0.1 * o).toFixed(3)})`, opacity: o, display: 'flex', alignItems: 'center', gap: 16, padding: '18px 34px', borderRadius: 16, background: 'rgba(8,30,18,0.9)', color: '#fff', fontFamily: DISPLAY, fontWeight: 800, fontSize: 56, boxShadow: '0 20px 50px rgba(0,0,0,0.4)'}}>
-					<svg width="52" height="52" viewBox="0 0 24 24" style={{transform: `rotate(${spin.toFixed(1)}deg)`}} fill="none" stroke={C.live} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-						<path d="M21 12a9 9 0 1 1-3-6.7" />
-						<path d="M21 3v6h-6" />
-					</svg>
-					Reload
-				</div>
-			) : null}
-		</Card>
-	);
-};
+// 5. A different question: the C to G switch drill (recorded answer).
+const Switch: React.FC = () => <Card name="switch" enter={B('switch').at} exit={end('switch')} keys={[{at: 0, r: [0, 40, 984, 820], k: 1.04}]} />;
 
-// 7. Phone, dark: Bayern v Dortmund streams in and scrolls.
+// 6. Chord check with Chromium's fake mic playing a sampled G chord.
+const Check: React.FC = () => (
+	<Card
+		name="check"
+		enter={B('check').at}
+		exit={end('check')}
+		keys={[
+			{at: 0, r: CROP_FULL, k: 0.96},
+			{at: M.mic - 1.1, dur: 0.9, r: [24, 480, 935, 380], k: 1.55},
+		]}
+	/>
+);
+
+// 7. Follow-up "switch to ukulele": only the changed blocks light up.
+const Uke: React.FC = () => <Card name="uke" enter={B('uke').at} exit={end('uke')} keys={[{at: 0, r: [0, 72, 984, 766], k: 1.12}]} />;
+
+// 8. Pin, start over, reopen from My practice, log the session.
+const Pin: React.FC = () => (
+	<Card
+		name="pin"
+		enter={B('pin').at}
+		exit={end('pin')}
+		keys={[
+			{at: 0, r: CROP_FULL, k: 0.96},
+			{at: M.reopen - 0.3, dur: 0.9, r: [640, 40, 640, 560], k: 1.5},
+		]}
+	/>
+);
+
+// 9. Phone: the pentatonic box plays note by note.
 const Phone: React.FC = () => {
 	const f = useCurrentFrame();
 	const {fps} = useVideoConfig();
@@ -463,25 +455,25 @@ const Phone: React.FC = () => {
 					width: sw + bez * 2,
 					height: sh + bez * 2,
 					borderRadius: 64,
-					background: '#050807',
-					boxShadow: '0 0 0 2px rgba(255,255,255,0.16), 0 30px 80px rgba(0,0,0,0.55), 0 0 120px rgba(242,194,0,0.08)',
+					background: '#0d0907',
+					boxShadow: '0 0 0 2px rgba(240,227,207,0.16), 0 30px 80px rgba(0,0,0,0.55), 0 0 120px rgba(230,170,69,0.1)',
 					opacity: Math.min(1, sp * 1.6) * (1 - out),
 					transform: `translateY(${((1 - sp) * 60).toFixed(2)}px) scale(${(0.96 + 0.04 * sp).toFixed(4)})`,
 					filter: blur > 0.2 ? `blur(${blur.toFixed(2)}px)` : undefined,
 				}}
 			>
-				<div style={{position: 'absolute', left: bez, top: bez, width: sw, height: sh, borderRadius: 52, overflow: 'hidden', background: '#111'}}>
+				<div style={{position: 'absolute', left: bez, top: bez, width: sw, height: sh, borderRadius: 52, overflow: 'hidden', background: C.pitch}}>
 					<Footage name="phone" r={[0, 0, 390, 844]} k={k} />
 				</div>
 			</div>
-			<div style={{position: 'absolute', left: 190, top: 380}}>
-				<Words lines={['Phone-sized.', 'Dark *too.']} starts={[a + 14, a + 40]} end={b} size={120} align="left" stagger={4} />
+			<div style={{position: 'absolute', left: 170, top: 380}}>
+				<Words lines={['Phone-sized.', 'The box *plays.']} starts={[a + 14, a + 40]} end={b} size={110} align="left" stagger={4} />
 			</div>
 		</>
 	);
 };
 
-// 8. End card.
+// 10. End card.
 const End: React.FC = () => {
 	const f = useCurrentFrame();
 	const [a, b] = TL.end.map(fr);
@@ -490,19 +482,19 @@ const End: React.FC = () => {
 	return (
 		<AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', opacity: 1 - fade}}>
 			<div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', marginTop: -10}}>
-				<Words lines={['Matchday']} starts={[a + 4]} end={b + 30} size={230} weight={900} stagger={3} />
-				<div style={{height: 8, width: 620 * line, background: C.live, borderRadius: 4, marginTop: 6}} />
+				<Words lines={['Woodshed']} starts={[a + 4]} end={b + 30} size={210} stagger={3} />
+				<div style={{height: 6, width: 560 * line, background: C.live, borderRadius: 3, marginTop: 10}} />
 				<div style={{marginTop: 38}}>
-					<Words lines={['Ask about football. Get a *live screen.']} starts={[a + 20]} end={b + 30} size={52} weight={600} font={BODY} stagger={2} tracking="0" />
+					<Words lines={['Ask how to play it. Get a screen you can *play.']} starts={[a + 20]} end={b + 30} size={48} weight={500} font={BODY} stagger={2} tracking="0" />
 				</div>
-				<div style={{marginTop: 54, display: 'flex', gap: 28, alignItems: 'center', fontFamily: BODY, fontWeight: 500, fontSize: 30, color: C.soft, ...blurInOut(f, a + 40, b + 30, {blur: 10})}}>
+				<div style={{marginTop: 50, display: 'flex', gap: 28, alignItems: 'center', fontFamily: BODY, fontWeight: 600, fontSize: 30, color: C.soft, ...blurInOut(f, a + 40, b + 30, {blur: 10})}}>
 					<span>Built with OpenUI</span>
 					<span style={{width: 6, height: 6, borderRadius: 3, background: C.live}} />
-					<span>Data by football-data.org</span>
+					<span>Guitar, ukulele and piano</span>
 				</div>
 				<div style={{marginTop: 34, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, ...blurInOut(f, a + 52, b + 30, {blur: 10})}}>
-					<span style={{fontFamily: BODY, fontWeight: 700, fontSize: 36, color: C.live}}>master.d19cf8jvhss91.amplifyapp.com</span>
-					<span style={{fontFamily: BODY, fontWeight: 500, fontSize: 26, color: C.muted}}>github.com/kelsies195c/matchday</span>
+					<span style={{fontFamily: BODY, fontWeight: 700, fontSize: 34, color: C.live}}>{TL.url}</span>
+					<span style={{fontFamily: BODY, fontWeight: 500, fontSize: 26, color: C.muted}}>github.com/kelsies195c/woodshed</span>
 				</div>
 			</div>
 		</AbsoluteFill>
@@ -514,39 +506,41 @@ const between = (f: number, a: number, b: number) => f >= fr(a) - 2 && f <= fr(b
 export const Story: React.FC = () => {
 	useFonts();
 	const f = useCurrentFrame();
-	const askEnter = ft('ask1', 4.34);
-	const editEnter = ft('edit', 21.09);
+	const S = (n: BeatName) => B(n).at;
 	return (
 		<AbsoluteFill style={{background: C.pitch}}>
 			<Backdrop />
 			{between(f, 0, end('hook')) ? <Hook /> : null}
 			{between(f, TL.card1[0], TL.card1[1]) ? <Card1 /> : null}
-			<Ask1 />
-			<Ask2 />
-			<Edit />
-			<Releg />
+			<Tempo />
+			<Program />
+			<Switch />
+			<Check />
+			<Uke />
 			<Pin />
 			<Phone />
 			{f >= fr(TL.end[0]) - 2 ? <End /> : null}
 
-			<Caption text="Goals land by themselves. *0 model calls." a={0.3} b={end('hook') - 0.1} />
-			<Caption text="Ask about football" a={B('ask1').at + 0.1} b={end('ask1')} />
-			<Caption text="A model writes the screen in *OpenUI *Lang" a={B('ask2').at + 0.1} b={programAt - 0.1} />
-			<Caption text="The program it wrote. Data comes from *Queries." a={programAt} b={end('ask2')} />
-			<Caption text="Change it in plain words. *Only *one *block *changes." a={B('edit').at + 0.1} b={end('edit') - 0.05} />
-			<Caption text="Another question, *another *screen, same parts" a={B('releg').at + 0.1} b={chip - 0.5} />
-			<Caption text="Another league: the Query re-runs" a={chip - 0.4} b={end('releg') - 0.05} />
-			<Caption text="Pin it. Reload: *back *at *once." a={B('pin').at + 0.1} b={end('pin') - 0.05} />
+			<Caption text="Ask. It streams in, then it *plays." a={0.3} b={end('hook') - 0.1} />
+			<Caption text="Drag the tempo. *No *model *call." a={S('tempo') + 0.1} b={end('tempo') - 0.1} />
+			<Caption text="The program it wrote, in *OpenUI *Lang" a={S('program') + 0.1} b={end('program') - 0.05} />
+			<Caption text="A different question, *a *different *screen" a={S('switch') + 0.1} b={end('switch') - 0.1} />
+			<Caption text="The mic hears a clean *G" a={S('check') + 0.1} b={end('check') - 0.1} />
+			<Caption text="Switch to ukulele. *Only *the *changed *blocks." a={S('uke') + 0.1} b={end('uke') - 0.1} />
+			<Caption text="Pin it. *Back *at *once, and logged." a={S('pin') + 0.1} b={end('pin') - 0.1} />
 
-			<Calls a={0.5} b={end('hook') - 0.1} steps={[[0, 0]]} note="since the screen opened" />
-			<Calls a={askEnter - 0.8} b={end('ask2') - 0.1} steps={[[0, 0], [askEnter, 1]]} note="live model" />
-			<Calls a={B('edit').at + 0.2} b={end('edit') - 0.1} steps={[[0, 1], [editEnter, 2]]} note="live model" />
-			<Calls a={chip - 0.4} b={end('pin') - 0.1} steps={[[0, 0]]} note="since the screen was written" />
+			<Calls a={0.5} b={TL.card1[0] - 0.1} steps={[[0, 0], [M.call_blues, 1]]} note="live model" />
+			<Calls a={S('tempo') + 0.2} b={end('program') - 0.1} steps={[[0, 1]]} note="no new call for tempo or Program" />
+			<Calls a={S('switch') + 0.2} b={end('switch') - 0.1} steps={[[0, 0]]} note="recorded answer" />
+			<Calls a={S('check') + 0.2} b={end('check') - 0.1} steps={[[0, 0], [M.call_check, 1]]} note="live model" />
+			<Calls a={S('uke') + 0.2} b={end('pin') - 0.1} steps={[[0, 0]]} note="recorded follow-up, pin, reopen" />
+			<Calls a={S('phone') + 0.3} b={end('phone') - 0.1} steps={[[0, 0]]} note="recorded answer" />
 
-			<Tag text="Replay of the evening of 12 Dec 2026, from football-data.org responses recorded that night, 10× speed" a={0.4} b={end('hook')} />
-			<Tag text="Live model, real speed. Model waits are cut." a={B('ask1').at + 0.2} b={end('edit')} dot="#4fd08a" />
-			<Tag text="Recorded answer of a preset question. Every number is live." a={B('releg').at + 0.2} b={end('pin')} dot="#4fd08a" />
-			<Tag text="390 px phone, dark theme. Recorded answer, live data." a={B('phone').at + 0.3} b={end('phone')} dot="#4fd08a" />
+			<Tag text="Live model, real speed. The sound is the app's own audio engine, rendered offline." a={0.4} b={end('program')} />
+			<Tag text="Recorded answer, replayed at its real timing." a={S('switch') + 0.2} b={end('switch')} dot={C.jade} />
+			<Tag text="Live model. The mic is Chromium's fake mic playing a sampled G chord." a={S('check') + 0.2} b={end('check')} />
+			<Tag text="Recorded follow-up. Pins and the practice log stay in this browser." a={S('uke') + 0.2} b={end('pin')} dot={C.jade} />
+			<Tag text="390 px phone. Recorded answer." a={S('phone') + 0.3} b={end('phone')} dot={C.jade} />
 		</AbsoluteFill>
 	);
 };

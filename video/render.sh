@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Matchday v2 film: prep (per-beat clips from the takes), render (Remotion, silent), mix (voice + CC0 music), review frames.
+# Woodshed film: prep (per-beat clips from the takes), render (Remotion, silent), mix (app audio + voice), review frames.
+# Run the whole thing under the shared lock: flock <video-kit>/render.lock ./render.sh
 #   ./render.sh                 # prep render mix frames
 #   STEPS="mix frames" ./render.sh
 set -euo pipefail
@@ -8,7 +9,7 @@ cd "$here"
 STEPS="${STEPS:-prep render mix frames}"
 LIMIT=(systemd-run --user --scope -q -p CPUQuota=200% -p MemoryMax=3G nice -n 19)
 SILENT=work/story-silent.mp4
-OUT=out/matchday-demo-v2.mp4
+OUT=out/woodshed-demo.mp4
 step() { [[ " $STEPS " == *" $1 "* ]]; }
 mkdir -p out work
 if step prep; then
@@ -21,7 +22,7 @@ if step render; then
     --offthreadvideo-video-threads 1 --timeout 120000 ${FRAMES:+--frames "$FRAMES"} --log error)
 fi
 if step mix; then
-  "${LIMIT[@]}" python3 -I mix.py "$SILENT" work/ChillLofiR_0.mp3 "$OUT" work/mix
+  "${LIMIT[@]}" python3 -I mix.py "$SILENT" "$OUT" work/mix
 fi
 if step frames; then
   rm -rf work/frames && mkdir -p work/frames

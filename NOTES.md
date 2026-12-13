@@ -18,3 +18,23 @@
   for ukulele (6 notes, there is no GM ukulele), grand piano (11 notes). Notes in between are pitch-shifted from the
   nearest sample (at most ±2–3 semitones).
 - **Clicks are synthesized** (metronome, count-in woodblock, success chime), so they are sample-accurate oscillators.
+- **Replays record the final passing answer with its real token timing.** When the guard needed a repair round, the
+  replay file says `repaired: true` and holds the repaired answer. Recording happened through the same route the app
+  uses; replays then play from the browser with no network.
+- **Prompt examples are deliberately not the six demo questions,** so the recorded answers can't be copies of examples.
+- **Guard leniency:** a 7-step strum pattern is padded with one rest instead of rejected (the model writes 7 often and
+  the meaning is clear). Everything else that the parts can't play or draw is rejected and repaired.
+- **Orphans are fixed in code.** When the only issue is a block the model defined but forgot to place, it is appended
+  to the root instead of spending a repair call (seen in one of five live runs).
+- **A changed state default lights its parts.** "make it faster" only changes `$bpm`; the parts bound to it get the
+  "Changed" spotlight, and the screen remounts with the new value (OpenUI keeps old `$state` values on reparse).
+- **Port 3277 for dev,** because another local project already uses 3210.
+- **Playhead looks 25 ms ahead of the audio clock** (`VISUAL_LEAD`): measured with the film's sync check, the drawn beat
+  lagged the click by about one frame (rAF, React commit, paint). With the lead and an always-running position loop the
+  worst offset is about 20 ms.
+- **The film's soundtrack is the app's own engine, rendered offline** from each take's event log (a `state` snapshot is
+  logged before every `play` so the replay starts with the same tempo, feel and volume). No music bed under the
+  playing; nothing is played aloud.
+- **The live blues take was re-recorded until it needed no repair round,** so the on-screen counter (1) and the request
+  ledger (1) say the same thing. Earlier takes that needed a repair showed 2 and were dropped, not edited.
+- **Live demo URL is a placeholder** in the film's end card and README until a deploy exists (deploy is out of scope here).
