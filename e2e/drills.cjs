@@ -27,7 +27,7 @@ async function open(wav, program, title, init) {
   await page.reload({ waitUntil: "networkidle" });
   // pins live in the My practice drawer on wide screens
   if (await page.locator(".railbtn").isVisible()) await page.locator(".railbtn").click();
-  await page.getByText(title, { exact: true }).first().click();
+  await page.locator(".pins").getByText(title, { exact: true }).first().click();
   await page.waitForTimeout(1200);
   return { browser, page };
 }
@@ -98,8 +98,9 @@ async function open(wav, program, title, init) {
     await page.waitForTimeout(9000);
     // calibrate on eight strums, then the same strums read as on time
     await page.getByRole("button", { name: "Calibrate" }).click();
-    await page.waitForTimeout(8000);
-    await page.waitForTimeout(6000);
+    // calibration ends after eight strums; under load that can take a while, so wait for it, then for a few graded hits
+    await page.waitForFunction(() => localStorage.getItem("woodshed.latency") !== null, null, { timeout: 25000 });
+    await page.waitForTimeout(4500);
     out.timing = await page.evaluate(() => ({ latency: localStorage.getItem("woodshed.latency"), ms: [...document.querySelectorAll(".timing-dot")].map((d) => Number(d.dataset.ms)), hits: document.querySelectorAll(".timing-dot").length, backing: window.__wsEngine.state.backing, read: document.querySelector(".timing-read b")?.textContent }));
     if (shots) await page.screenshot({ path: `${shots}-timing.png` });
     await browser.close();

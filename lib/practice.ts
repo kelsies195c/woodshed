@@ -155,3 +155,31 @@ export function memoryKV(): KV & { data: Map<string, string> } {
 }
 
 export const browserKV = (): KV => (typeof localStorage !== "undefined" ? localStorage : memoryKV());
+
+// ---------------------------------------------------------------- the last screen, for "pick up where you left off"
+
+const LAST = "woodshed.last.v1";
+export interface LastScreen {
+  title: string;
+  program: string;
+  state: Record<string, unknown>;
+  at: number;
+}
+export function saveLast(kv: KV, s: Omit<LastScreen, "at">, now = Date.now()) {
+  kv.setItem(LAST, JSON.stringify({ ...s, title: s.title.slice(0, 80) || "Practice", at: now }));
+}
+export function readLast(kv: KV): LastScreen | null {
+  const s = read<LastScreen | null>(kv, LAST, null);
+  return s && typeof s.program === "string" && s.program ? s : null;
+}
+
+/** Best ChangeChallenge records ("woodshed.best.changes.C-G.60" = 23), best first. */
+export function changeRecords(kv: KV & { length?: number; key?(i: number): string | null }): { chords: string[]; seconds: number; count: number }[] {
+  const out = [];
+  for (let i = 0; i < (kv.length ?? 0); i++) {
+    const m = /^woodshed\.best\.changes\.(.+)\.(\d+)$/.exec(kv.key?.(i) ?? "");
+    const count = m ? Number(kv.getItem(m[0])) : 0;
+    if (m && count > 0) out.push({ chords: m[1].split("-"), seconds: Number(m[2]), count });
+  }
+  return out.sort((a, b) => b.count / b.seconds - a.count / a.seconds);
+}

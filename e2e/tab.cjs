@@ -17,7 +17,7 @@ const fail = (m) => {
   await page.reload({ waitUntil: "networkidle" });
   // pins live in the My practice drawer on wide screens
   if (await page.locator(".railbtn").isVisible()) await page.locator(".railbtn").click();
-  await page.getByText("Gallop riff in E").first().click();
+  await page.locator(".pins").getByText("Gallop riff in E").first().click();
   await page.waitForTimeout(1000);
   await page.click(".tab .playbig");
   await page.waitForTimeout(2600); // count-in at 140 is 1.7 s

@@ -23,7 +23,7 @@ heard = Query("mic.chord", {target: "G"}, {listening: false}, 0.15)`;
   await page.reload({ waitUntil: "networkidle" });
   // pins live in the My practice drawer on wide screens
   if (await page.locator(".railbtn").isVisible()) await page.locator(".railbtn").click();
-  await page.getByText("Check your G").first().click();
+  await page.locator(".pins").getByText("Check your G").first().click();
   await page.waitForSelector(".chordcheck");
   const buttons = page.getByRole("button", { name: "Start listening" });
   await buttons.last().click();

@@ -5,7 +5,7 @@ import { Renderer } from "@openuidev/react-lang";
 import { library } from "@/lib/library";
 import { guard } from "@/lib/guard";
 import schema from "@/prompt/schema.json";
-import { listPins, memoryKV, savePin, summarize, logSession, touchPin, updatePinState } from "@/lib/practice";
+import { changeRecords, listPins, memoryKV, readLast, saveLast, savePin, summarize, logSession, touchPin, updatePinState } from "@/lib/practice";
 import { REPLAYS, replayText } from "@/lib/replays";
 import { createTools } from "@/lib/tools";
 
@@ -68,5 +68,18 @@ describe("streak", () => {
     const now = new Date(2026, 11, 13, 18).getTime();
     logSession(kv, { minutes: 0, bpm: 60, title: "Drill" }, now);
     expect(summarize(kv, now).streakDays).toBe(1);
+  });
+});
+
+describe("pick up where you left off", () => {
+  it("remembers the last screen with its state, and reads change records", () => {
+    const kv = memoryKV();
+    expect(readLast(kv)).toBeNull();
+    saveLast(kv, { title: "C to G", program: "root = Screen(\"C to G\", [])", state: { $bpm: 64 } }, 5);
+    expect(readLast(kv)).toEqual({ title: "C to G", program: "root = Screen(\"C to G\", [])", state: { $bpm: 64 }, at: 5 });
+    const store: Record<string, string> = { "woodshed.best.changes.C-G.60": "23", "woodshed.best.changes.Am-E.30": "15", "woodshed.x": "1" };
+    const keys = Object.keys(store);
+    const recs = changeRecords({ getItem: (k: string) => store[k] ?? null, setItem: () => {}, length: keys.length, key: (i: number) => keys[i] } as any);
+    expect(recs).toEqual([{ chords: ["Am", "E"], seconds: 30, count: 15 }, { chords: ["C", "G"], seconds: 60, count: 23 }]);
   });
 });

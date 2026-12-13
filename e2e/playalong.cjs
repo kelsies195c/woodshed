@@ -21,7 +21,7 @@ prog = ProgressionTimeline(["G", "C", "G", "C"], 4, "guitar", false, "G and C")`
   await page.reload({ waitUntil: "networkidle" });
   // pins live in the My practice drawer on wide screens
   if (await page.locator(".railbtn").isVisible()) await page.locator(".railbtn").click();
-  await page.getByText("Play along: G and C").first().click();
+  await page.locator(".pins").getByText("Play along: G and C").first().click();
   await page.waitForTimeout(1200);
   await page.locator(".btn.along").click();
   // count-in (1 bar) + one pass of 4 bars at 80 bpm = 15 s; grade lands when the next chord starts

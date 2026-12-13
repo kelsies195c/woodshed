@@ -15,6 +15,7 @@ import {
   getEngine,
   renderOffline,
   startAudio,
+  engineState,
 } from "@/lib/audio/engine";
 import {
   primaryPlayable,
@@ -29,7 +30,11 @@ import { applyEdit, changedStatements, guard } from "@/lib/guard";
 import { library } from "@/lib/library";
 import {
   browserKV,
+  changeRecords,
   listPins,
+  readLast,
+  saveLast,
+  type LastScreen,
   memoryKV,
   logSession,
   practiceVersion,
@@ -109,12 +114,10 @@ export default function App() {
     if (!editId) return;
     const t = setTimeout(
       () =>
-        document
-          .querySelector(".part.changed")
-          ?.scrollIntoView({
-            block: "center",
-            behavior: reducedMotion ? "auto" : "smooth",
-          }),
+        document.querySelector(".part.changed")?.scrollIntoView({
+          block: "center",
+          behavior: reducedMotion ? "auto" : "smooth",
+        }),
       120,
     );
     return () => clearTimeout(t);
@@ -440,6 +443,23 @@ export default function App() {
     [pins, kv, hydrated],
   );
   const pinned = pinList.find((p) => p.program === program);
+  // the screen you were on, kept so the home page can reopen it tomorrow
+  useEffect(() => {
+    if (!streaming && program)
+      saveLast(kv, {
+        title: title || question,
+        program,
+        state: stateRef.current,
+      });
+  }, [streaming, program, title, question, kv]);
+  const resume = useMemo(
+    () =>
+      hydrated && !program
+        ? { last: readLast(kv), records: changeRecords(kv as any).slice(0, 2) }
+        : { last: null, records: [] },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [hydrated, program, pins, kv],
+  );
 
   const pinNow = () => {
     if (!program || streaming) return;
@@ -450,14 +470,17 @@ export default function App() {
     });
     flash(`Pinned “${title || question}” to My practice`);
   };
-  const openPin = (p: Pin) => {
+  const openPin = (p: Pin | LastScreen) => {
     setRailOpen(false);
     runRef.current++;
     resetScreen({
       kind: "pin",
-      note: "Pinned screen, opened without a model call",
+      note:
+        "id" in p
+          ? "Pinned screen, opened without a model call"
+          : "Your last screen, opened without a model call",
     });
-    touchPin(kv, p.id);
+    if ("id" in p) touchPin(kv, p.id);
     setQuestion(p.title);
     setFollowups([]);
     setReplay(null);
@@ -549,10 +572,10 @@ export default function App() {
         if (t.tagName === "INPUT") return;
         ev.preventDefault();
         const d = ev.key === "ArrowLeft" ? -2 : 2;
-        const cur = getEngine()?.state.bpm ?? 80;
+        const cur = engineState().bpm; // the screen's tempo, even before audio starts
         setLive((e) => e.setBpm(cur + d), { bpm: cur + d });
       } else if (ev.key === "m" || ev.key === "M") {
-        const on = !(getEngine()?.state.metronome ?? true);
+        const on = !engineState().metronome;
         setLive((e) => e.setMetronome(on), { metronome: on });
         setAnnounce(on ? "Metronome on" : "Metronome off");
       } else if (ev.key === "l" || ev.key === "L") {
@@ -696,7 +719,10 @@ export default function App() {
           >
             My practice
             {summary.streakDays > 0 ? (
-              <b className="railbtn-badge" title={`${summary.streakDays} day streak`}>
+              <b
+                className="railbtn-badge"
+                title={`${summary.streakDays} day streak`}
+              >
                 {summary.streakDays}d
               </b>
             ) : pinList.length ? (
@@ -736,6 +762,10 @@ export default function App() {
         <div className="stage" id="stage">
           {!hasScreen && !streaming ? (
             <Empty
+              resume={resume}
+              pins={pinList}
+              summary={summary}
+              onOpen={openPin}
               onReplay={playReplay}
               onAsk={(q) => ask(q, "new")}
               notice={notice}
@@ -772,7 +802,10 @@ export default function App() {
                   </button>
                   <button
                     className={`btn ${showProgram ? "on" : ""}`}
-                    onClick={() => (setRailOpen(false), setShowProgram((s) => !s))}
+                    onClick={() => (
+                      setRailOpen(false),
+                      setShowProgram((s) => !s)
+                    )}
                     aria-pressed={showProgram}
                     aria-controls="program"
                   >
@@ -798,38 +831,67 @@ export default function App() {
                     initialState={initialState}
                     onStateUpdate={(s: Record<string, unknown>) => {
                       stateRef.current = s;
+                      if (!streaming)
+                        saveLast(kv, {
+                          title: title || question,
+                          program,
+                          state: s,
+                        });
                     }}
-                    onAction={(ev: { type?: string; humanFriendlyMessage?: string }) => {
+                    onAction={(ev: {
+                      type?: string;
+                      humanFriendlyMessage?: string;
+                    }) => {
                       // NextSteps (and any Button without an action) send a follow-up: tap, don't type
-                      if (ev.type === "continue_conversation" && ev.humanFriendlyMessage) followUp(ev.humanFriendlyMessage);
+                      if (
+                        ev.type === "continue_conversation" &&
+                        ev.humanFriendlyMessage
+                      )
+                        followUp(ev.humanFriendlyMessage);
                     }}
                   >
                     <Renderer.Content />
                   </Renderer.Root>
                 </div>
               </ScreenContext.Provider>
-              {!streaming && pendingReplayFollowups.length > 0 && !/\bNextSteps\(/.test(program) && (
-                <div className="followups">
-                  <span>Try a follow-up</span>
-                  {pendingReplayFollowups.map((f) => (
-                    <button
-                      key={f.question}
-                      className="chip"
-                      onClick={() => playReplayFollowup(f.question)}
-                    >
-                      {f.question}
-                    </button>
-                  ))}
-                </div>
-              )}
+              {!streaming &&
+                pendingReplayFollowups.length > 0 &&
+                !/\bNextSteps\(/.test(program) && (
+                  <div className="followups">
+                    <span>Try a follow-up</span>
+                    {pendingReplayFollowups.map((f) => (
+                      <button
+                        key={f.question}
+                        className="chip"
+                        onClick={() => playReplayFollowup(f.question)}
+                      >
+                        {f.question}
+                      </button>
+                    ))}
+                  </div>
+                )}
             </>
           )}
         </div>
-        {railOpen && <button className="rail-scrim" aria-label="Close My practice" onClick={() => setRailOpen(false)} />}
-        <aside className={`rail ${railOpen ? "open" : ""}`} id="rail" aria-label="My practice">
+        {railOpen && (
+          <button
+            className="rail-scrim"
+            aria-label="Close My practice"
+            onClick={() => setRailOpen(false)}
+          />
+        )}
+        <aside
+          className={`rail ${railOpen ? "open" : ""}`}
+          id="rail"
+          aria-label="My practice"
+        >
           <div className="rail-head">
             <h2 className="rail-title">My practice</h2>
-            <button className="iconbtn rail-x" onClick={() => setRailOpen(false)} aria-label="Close My practice">
+            <button
+              className="iconbtn rail-x"
+              onClick={() => setRailOpen(false)}
+              aria-label="Close My practice"
+            >
               ×
             </button>
           </div>
@@ -838,7 +900,11 @@ export default function App() {
             className="btn rail-log"
             disabled={!hasScreen}
             onClick={() => tools["log.session"]({})}
-            title={hasScreen ? "Adds this screen's time and tempo to your week" : "Open a practice screen first"}
+            title={
+              hasScreen
+                ? "Adds this screen's time and tempo to your week"
+                : "Open a practice screen first"
+            }
           >
             {hasScreen ? "Log this session" : "Open a screen to log practice"}
           </button>
@@ -1068,10 +1134,21 @@ function Transport({
 }
 
 function Empty({
+  resume,
+  pins,
+  summary,
+  onOpen,
   onReplay,
   onAsk,
   notice,
 }: {
+  resume: {
+    last: LastScreen | null;
+    records: ReturnType<typeof changeRecords>;
+  };
+  pins: Pin[];
+  summary: ReturnType<typeof summarize>;
+  onOpen: (p: Pin | LastScreen) => void;
   onReplay: (r: Replay) => void;
   onAsk: (q: string) => void;
   notice: string;
@@ -1090,6 +1167,7 @@ function Empty({
         </div>
         <HeroStrings />
       </div>
+      <Resume {...resume} pins={pins} summary={summary} onOpen={onOpen} />
       {notice && (
         <p className="notice" role="status">
           {notice}
@@ -1112,7 +1190,10 @@ function Empty({
                     {look.stones.map((c, i) => (
                       <b
                         key={i}
-                        style={{ ["--c" as string]: look.color ?? STONE[i % STONE.length] }}
+                        style={{
+                          ["--c" as string]:
+                            look.color ?? STONE[i % STONE.length],
+                        }}
                       >
                         {c}
                       </b>
@@ -1163,14 +1244,38 @@ const STONE = [
   "#4cc0b0",
   "#5fa8f0",
 ];
-const PRESET_LOOK: Record<string, { stones: string[]; kind: string; color?: string }> = {
-  "play-along": { stones: ["G", "C", "D"], kind: "Play along, graded from the mic" },
-  riff: { stones: ["0", "0", "0", "0"], kind: "Playable tab, palm-muted gallop", color: STONE[5] },
+const PRESET_LOOK: Record<
+  string,
+  { stones: string[]; kind: string; color?: string }
+> = {
+  "play-along": {
+    stones: ["G", "C", "D"],
+    kind: "Play along, graded from the mic",
+  },
+  riff: {
+    stones: ["0", "0", "0", "0"],
+    kind: "Playable tab, palm-muted gallop",
+    color: STONE[5],
+  },
   blues: { stones: ["A7", "D7", "E7"], kind: "Shuffle strum, 12 bars" },
-  "switch-c-g": { stones: ["C", "G"], kind: "One-minute changes, counted by the mic" },
-  "speed-blues": { stones: ["70", "80", "90", "100"], kind: "Band and a speed trainer", color: STONE[4] },
-  "fret-notes": { stones: ["E", "A", "C", "G"], kind: "Fretboard quiz, answered by playing" },
-  timing: { stones: ["1", "2", "3", "4"], kind: "Timing meter, early or late in ms", color: STONE[3] },
+  "switch-c-g": {
+    stones: ["C", "G"],
+    kind: "One-minute changes, counted by the mic",
+  },
+  "speed-blues": {
+    stones: ["70", "80", "90", "100"],
+    kind: "Band and a speed trainer",
+    color: STONE[4],
+  },
+  "fret-notes": {
+    stones: ["E", "A", "C", "G"],
+    kind: "Fretboard quiz, answered by playing",
+  },
+  timing: {
+    stones: ["1", "2", "3", "4"],
+    kind: "Timing meter, early or late in ms",
+    color: STONE[3],
+  },
   pentatonic: {
     stones: ["A", "C", "D", "E", "G"],
     kind: "Scale boxes on the neck",
@@ -1240,6 +1345,84 @@ function HeroStrings() {
         <line x1="92" x2="92" y1="22" y2="208" className="hero-now" />
       </svg>
     </div>
+  );
+}
+
+/** Pick up where you left off: the last screen, your numbers and pinned screens. Hidden on a first visit. */
+function Resume({
+  last,
+  records,
+  pins,
+  summary,
+  onOpen,
+}: {
+  last: LastScreen | null;
+  records: ReturnType<typeof changeRecords>;
+  pins: Pin[];
+  summary: ReturnType<typeof summarize>;
+  onOpen: (p: Pin | LastScreen) => void;
+}) {
+  const others = pins.filter((p) => p.program !== last?.program).slice(0, 3);
+  if (!last && !others.length && !summary.sessions) return null;
+  const bpm = Number(last?.state?.$bpm) || 0;
+  return (
+    <section className="resume" aria-label="Pick up where you left off">
+      {last && (
+        <button className="resume-last" onClick={() => onOpen(last)}>
+          <span className="resume-kicker">Pick up where you left off</span>
+          <span className="resume-title">{last.title}</span>
+          <span className="resume-meta">
+            {ago(last.at)}
+            {bpm ? `, at ${bpm} bpm` : ""}
+          </span>
+          <span className="resume-go" aria-hidden>
+            <ArrowIcon />
+          </span>
+        </button>
+      )}
+      <div className="resume-side">
+        {!summary.sessions && !records.length ? (
+          <p className="resume-hint">
+            Log a session on any screen and your streak and best tempo show up
+            here.
+          </p>
+        ) : (
+          <dl className="resume-stats">
+            <div>
+              <dt>day streak</dt>
+              <dd>{summary.streakDays}</dd>
+            </div>
+            <div>
+              <dt>min today</dt>
+              <dd>{summary.minutesToday}</dd>
+            </div>
+            <div>
+              <dt>best bpm</dt>
+              <dd>{summary.bestBpm || "–"}</dd>
+            </div>
+            {records.map((r) => (
+              <div key={r.chords.join("-") + r.seconds}>
+                <dt>
+                  {r.chords.join(" ⇄ ")} in {r.seconds} s
+                </dt>
+                <dd>{r.count}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {others.length > 0 && (
+          <ul className="resume-pins" aria-label="Pinned screens">
+            {others.map((p) => (
+              <li key={p.id}>
+                <button className="chip" onClick={() => onOpen(p)}>
+                  {p.title}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
   );
 }
 
