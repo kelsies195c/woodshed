@@ -62,7 +62,9 @@ const SAMPLE_NOTES: Record<Instrument, string[]> = {
   ukulele: ["C4", "E4", "A4", "D5", "G5", "C6"],
   piano: ["C2", "F2", "A2", "D3", "G3", "C4", "E4", "A4", "D5", "G5", "C6"],
 };
-const INST_GAIN: Record<Instrument, number> = { guitar: 0.42, ukulele: 0.4, piano: 0.34 };
+// the samples peak near -18 dB, so a single note needs ~5x to sit level with the click; chords scale back by CHORD_GAIN
+const INST_GAIN: Record<Instrument, number> = { guitar: 2.1, ukulele: 2.1, piano: 2.2 };
+const CHORD_GAIN = 0.45;
 
 interface Voice {
   src: AudioBufferSourceNode;
@@ -296,7 +298,7 @@ export class AudioEngine {
     const v = this.shapeFor(name, inst);
     if (!v) return;
     if (inst === "piano") {
-      const vel = dir === "x" ? 0.25 : dir === "D" ? 0.9 : 0.6;
+      const vel = (dir === "x" ? 0.25 : dir === "D" ? 0.9 : 0.6) * CHORD_GAIN;
       v.midi.forEach((m, i) => this.note("piano", m, t + i * 0.004, vel, `p${i}`, dir === "x" ? 0.15 : 2.5));
       return;
     }
@@ -306,7 +308,7 @@ export class AudioEngine {
     if (up) strings = strings.slice(-4).reverse(); // up-strums catch the top strings
     const soft = dir === "d" || dir === "u";
     strings.forEach((x, i) => {
-      const vel = dir === "x" ? 0.3 : (up ? 0.62 : 0.92) * (soft ? 0.65 : 1) * (1 - i * 0.03);
+      const vel = (dir === "x" ? 0.3 : (up ? 0.62 : 0.92) * (soft ? 0.65 : 1) * (1 - i * 0.03)) * CHORD_GAIN;
       this.note(inst, tuning[x.s] + x.f, t + i * spread, vel, `s${x.s}`, dir === "x" ? 0.06 : 3.5);
     });
   }
@@ -426,7 +428,7 @@ export class AudioEngine {
       const held = t.len * s.dur;
       const len = t.dead ? 0.05 : t.pm ? Math.min(held, 0.16) : t.ring ? Math.max(held, 2.5) : held + 0.08;
       const vel = t.dead ? 0.45 : t.pm ? 0.75 : 0.9;
-      t.notes.forEach((n, i) => this.note(inst, n.midi, s.time + i * 0.004, vel, `tab${n.string}`, len));
+      t.notes.forEach((n, i) => this.note(inst, n.midi, s.time + i * 0.004, vel / Math.sqrt(t.notes.length), `tab${n.string}`, len));
     }
   }
 
