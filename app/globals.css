@@ -2107,6 +2107,272 @@ kbd {
 
 /* ------------------------------------------------------------------ phone */
 
+/* ---------------------------------------------------------------- chord lane (while a progression plays) */
+.lane {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr);
+  gap: 14px;
+  margin-top: 14px;
+  animation: lanein 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes lanein {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.lane-now {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.lane-now-label {
+  font-family: "Young Serif", serif;
+  font-size: 15px;
+  color: var(--brass-2);
+}
+.lane-now-diagram {
+  animation: nowswap 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.lane-now-diagram .diagram {
+  box-shadow: 0 0 0 2px var(--brass), 0 0 calc(10px + 18px * var(--pulse, 0)) var(--glow);
+}
+@keyframes nowswap {
+  from {
+    opacity: 0;
+    transform: translateX(14px) scale(0.96);
+  }
+}
+.lane-view {
+  position: relative;
+  min-height: 196px;
+  overflow: hidden;
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, rgba(255, 230, 190, 0.05), rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.25)),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0) 0 37px, rgba(255, 220, 170, 0.025) 37px 39px),
+    linear-gradient(90deg, var(--wood-a), var(--wood-b) 60%, var(--wood-a));
+  box-shadow: inset 0 0 0 1px rgba(240, 224, 200, 0.08), inset 0 -30px 40px -30px rgba(0, 0, 0, 0.6);
+  -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent);
+  mask-image: linear-gradient(90deg, #000 82%, transparent);
+}
+.lane-track {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--len) * var(--pxb, 64px));
+  will-change: transform;
+  /* fret wires on the bar lines, faint lines on the beats */
+  background-image:
+    linear-gradient(90deg, rgba(207, 198, 184, 0.42) 0 2px, transparent 2px),
+    linear-gradient(90deg, rgba(240, 224, 200, 0.08) 0 1px, transparent 1px);
+  background-size:
+    calc(var(--pxb, 64px) * var(--bpb, 4)) 100%,
+    var(--pxb, 64px) 100%;
+}
+.lane-card {
+  position: absolute;
+  top: calc(50% - 82px);
+  height: 102px;
+  left: calc(var(--b) * var(--pxb, 64px) + 4px);
+  width: calc(var(--w) * var(--pxb, 64px) - 8px);
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--graphite);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 10px 18px -10px rgba(0, 0, 0, 0.7);
+  overflow: hidden;
+  transition:
+    opacity 0.3s,
+    transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.3s;
+}
+/* the playing card's name rides along the nut until the card has nearly passed */
+.lane-label {
+  display: block;
+  width: max-content;
+}
+.lane-card.now .lane-label {
+  transform: translateX(calc(var(--cp, 0) * var(--w) * var(--pxb, 64px)));
+}
+.lane-chord {
+  display: block;
+  font-family: "Young Serif", serif;
+  font-size: 30px;
+  line-height: 1;
+}
+.lane-roman {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--graphite-2);
+}
+/* a repeated chord is quieter, so the cards that bring a change stand out */
+.lane-card.same .lane-chord {
+  color: var(--graphite-2);
+}
+.lane-card.same {
+  background: var(--paper-2);
+}
+.lane-card.change::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background: var(--root);
+}
+.lane-end {
+  position: absolute;
+  top: calc(50% - 82px);
+  left: calc(var(--b) * var(--pxb, 64px) + 10px);
+  font-family: "Young Serif", serif;
+  font-size: 22px;
+  color: #e9dcc6;
+  opacity: 0.7;
+}
+.lane-card.past {
+  opacity: 0.3;
+}
+.lane-card.now {
+  transform: translateY(-4px);
+  background: #fff6e3;
+  box-shadow: 0 0 0 2px var(--brass), 0 0 calc(12px + 20px * var(--pulse, 0)) var(--glow), 0 14px 22px -12px rgba(0, 0, 0, 0.8);
+}
+.lane-fill {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 5px;
+  width: calc(var(--cp, 0) * 100%);
+  background: linear-gradient(90deg, var(--root), var(--brass));
+}
+.lane-card.next {
+  box-shadow: 0 0 0 1.5px rgba(230, 170, 69, 0.55), 0 10px 18px -10px rgba(0, 0, 0, 0.7);
+}
+.lane-count {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  gap: 4px;
+}
+.lane-count i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--root);
+  animation: countdot 0.25s ease-out;
+}
+@keyframes countdot {
+  from {
+    transform: scale(1.8);
+  }
+}
+.lane-marks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% + 34px);
+  height: 52px;
+}
+.lane-mark {
+  position: absolute;
+  top: 10px;
+  left: calc(var(--b) * var(--pxb, 64px));
+  transform: translateX(-50%);
+  color: #e9dcc6; /* the lane is dark wood in both themes */
+  display: grid;
+  place-items: center;
+  transition:
+    color 0.2s,
+    opacity 0.3s;
+}
+.lane-mark svg {
+  width: clamp(13px, calc(var(--pxb, 64px) * 0.3), 20px);
+  height: auto;
+}
+.lane-mark.soft {
+  transform: translateX(-50%) scale(0.78);
+  opacity: 0.75;
+}
+.lane-mark.mute {
+  color: #8fb2d8;
+}
+.lane-mark.pick b {
+  font-size: 14px;
+  font-weight: 700;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid currentColor;
+}
+.lane-mark.done {
+  opacity: 0.28;
+}
+.lane-mark.hit {
+  color: var(--brass-2);
+  opacity: 1;
+  filter: drop-shadow(0 0 8px var(--brass));
+  animation: strumhit 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes strumhit {
+  from {
+    transform: translateX(-50%) scale(1.7);
+  }
+  to {
+    transform: translateX(-50%) scale(1);
+  }
+}
+/* the nut: the "now" line everything arrives at; it glows on every beat, more on the downbeat */
+.lane-nut {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: var(--hit, 30px);
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--nut);
+  box-shadow: 0 0 calc(4px + 26px * var(--pulse, 0)) rgba(243, 197, 111, calc(0.3 + 0.7 * var(--pulse, 0)));
+}
+.lane-view::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--hit, 30px);
+  z-index: 1;
+  background: linear-gradient(90deg, rgba(20, 12, 9, 0.85), rgba(20, 12, 9, 0.2));
+  pointer-events: none;
+}
+@media (max-width: 560px) {
+  .lane {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lane-now {
+    display: none;
+  }
+  .lane-view {
+    min-height: 176px;
+  }
+  .lane-card {
+    height: 88px;
+    top: calc(50% - 72px);
+  }
+  .lane-chord {
+    font-size: 26px;
+  }
+  .lane-marks {
+    top: calc(50% + 24px);
+  }
+}
+
 @media (max-width: 1100px) {
   .tp-keys {
     display: none;

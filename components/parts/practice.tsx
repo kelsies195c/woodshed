@@ -5,6 +5,7 @@ import { parsePick, parseStrum } from "@/lib/audio/scheduler";
 import { play, primaryPlayable, registerPlayable, setLive, stop, useAudioFrame, useEngineState, usePosition, useScreen, useUid } from "@/lib/client";
 import type { LogSummary } from "@/lib/practice";
 import { asInstrument, chordInfo, STRING_NAMES, type Instrument } from "@/lib/theory";
+import { ChordLane } from "./lane";
 import { ChordDiagramView, ChordName, PlayIcon, spokenChord, StopIcon } from "./music";
 
 export type ChordInput = string | { name?: string; roman?: string; beats?: number };
@@ -26,7 +27,7 @@ export function ProgressionTimelineView({ chords, beats = 4, instrument: rawInst
   const st = useEngineState();
   const mine = st.playing && st.source === id;
   const pos = usePosition(mine);
-  const { announce } = useScreen();
+  const { announce, reducedMotion } = useScreen();
   const label = title || list.map((c) => c.name).join(" ");
   const spec = () => ({ chords: list.map((c) => ({ name: c.name, beats: c.beats })), instrument, source: id, countIn: 1 });
   const specRef = useRef(spec);
@@ -72,6 +73,7 @@ export function ProgressionTimelineView({ chords, beats = 4, instrument: rawInst
   }, mine);
 
   const range = st.loopRange && mine ? st.loopRange : null;
+  const gridH = useRef<number | undefined>(undefined);
   const toggle = async () => (mine ? stop() : play(spec()));
   const preview = async (name: string) => {
     if (mine) return;
@@ -98,7 +100,16 @@ export function ProgressionTimelineView({ chords, beats = 4, instrument: rawInst
           </span>
         )}
       </div>
-      <div className="tiles" role="list" aria-label="Progression">
+      {mine && !reducedMotion && <ChordLane list={list} instrument={instrument} pos={pos} range={range} minHeight={gridH.current} />}
+      {/* while the lane runs, the grid stays in the accessibility tree (visually hidden) */}
+      <div
+        className={`tiles ${mine && !reducedMotion ? "sr-only" : ""}`}
+        role="list"
+        aria-label="Progression"
+        ref={(el) => {
+          if (el && !(mine && !reducedMotion)) gridH.current = el.offsetHeight;
+        }}
+      >
         {list.map((c, i) => (
           <div
             role="listitem"
