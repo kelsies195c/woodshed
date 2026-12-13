@@ -5771,3 +5771,15 @@ kbd {
     height: auto;
   }
 }
+
+/* with the program open beside it, the strip narrows: cells give way and the ramp chip steps out instead of spilling under the program */
+.desk-dock {
+  min-width: 0;
+  overflow: hidden;
+}
+.desk-dock .scell {
+  min-width: 0;
+}
+.main:has(> .program) .desk-dock .ramp {
+  display: none;
+}

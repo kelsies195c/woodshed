@@ -125,6 +125,17 @@ export default function App() {
   }, [editId]);
   const [notice, setNotice] = useState("");
   const [showProgram, setShowProgram] = useState(false);
+  // While the model writes, the program opens beside the screen so you watch each line become a part.
+  // It folds away a moment after the stream ends (unless you opened it yourself). Phones keep the full screen.
+  const [writing, setWriting] = useState(false);
+  useEffect(() => {
+    if (streaming) {
+      if (window.matchMedia("(min-width: 861px)").matches) setWriting(true);
+      return;
+    }
+    const t = setTimeout(() => setWriting(false), 2200);
+    return () => clearTimeout(t);
+  }, [streaming]);
   const [tab, setTab] = useState<"screen" | "practice">("screen");
   // desktop: "My practice" is a drawer behind a topbar button, so the screen gets the full width
   const [railOpen, setRailOpen] = useState(false);
@@ -958,12 +969,12 @@ export default function App() {
             </ul>
           )}
         </aside>
-        {showProgram && hasScreen && (
+        {(showProgram || writing) && hasScreen && (
           <ProgramView
             id="program"
             program={program}
             changed={changed}
-            onClose={() => setShowProgram(false)}
+            onClose={() => (setShowProgram(false), setWriting(false))}
             streaming={streaming}
           />
         )}
