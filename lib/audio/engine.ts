@@ -41,6 +41,9 @@ export interface EngineState {
   ramp: { step: number; max: number; every: number } | null;
 }
 
+/** Seconds the picture looks ahead of the audio clock to cover the draw pipeline. */
+export const VISUAL_LEAD = 0.025;
+
 export interface LogEntry {
   t: number; // audio-clock seconds
   wall: number; // performance.now() ms
@@ -327,6 +330,9 @@ export class AudioEngine {
   async play(spec: PlaySpec) {
     const inst = spec.instrument ?? this.state.instrument;
     await this.loadInstrument(inst);
+    // The live state the spec leans on (tempo, feel, pattern, volume), so an offline replay starts identical.
+    const { bpm: b0, metronome: m0, volume: v0, swing: s0, mode: md0, tokens: t0, loopRange: l0, ramp: r0, instrument: i0 } = this.state;
+    this.record("state", [{ bpm: b0, metronome: m0, volume: v0, swing: s0, mode: md0, tokens: t0, loopRange: l0, ramp: r0, instrument: i0 }]);
     this.record("play", [spec]);
     this.stopVoices(this.now());
     const beats = spec.beats ?? 4;
@@ -492,7 +498,9 @@ export class AudioEngine {
   position(): Slot | null {
     if (!this.scheduler) return null;
     const latency = this.ctx instanceof AudioContext ? (this.ctx as AudioContext).outputLatency || 0 : 0;
-    return this.scheduler.positionAt(this.now() - latency);
+    // A frame read here reaches the screen about 1.5 frames later (rAF, React commit, paint), so the
+    // picture looks that far ahead; measured with video/sync.py (picture within a frame of the click).
+    return this.scheduler.positionAt(this.now() - latency + VISUAL_LEAD);
   }
 }
 
@@ -568,11 +576,12 @@ export async function renderOffline(log: LogEntry[], seconds: number, sampleRate
   eng.baseUrl = baseUrl;
   eng.logging = false;
   let vt = 0;
-  eng.clock = () => vt;
+  let at = 0;
+  eng.clock = () => at; // commands see their exact logged time, the scheduler sees the 10 ms steps
   const insts = new Set<Instrument>(["guitar"]);
   for (const e of log) {
     const a = e.args as any[];
-    if (e.cmd === "play" && a[0]?.instrument) insts.add(a[0].instrument);
+    if ((e.cmd === "play" || e.cmd === "state") && a[0]?.instrument) insts.add(a[0].instrument);
     if ((e.cmd === "strumNow" || e.cmd === "notesNow") && a[1]) insts.add(a[1]);
   }
   for (const i of insts) await eng.loadInstrument(i);
@@ -583,7 +592,9 @@ export async function renderOffline(log: LogEntry[], seconds: number, sampleRate
     while (k < events.length && events[k].rel <= vt) {
       const e = events[k++];
       const a = e.args as any[];
+      at = e.rel;
       switch (e.cmd) {
+        case "state": Object.assign(eng.state, a[0]); eng.setVolume(a[0].volume); break;
         case "play": await eng.play(a[0]); break;
         case "stop": eng.stop(); break;
         case "bpm": eng.setBpm(a[0]); break;
@@ -598,6 +609,7 @@ export async function renderOffline(log: LogEntry[], seconds: number, sampleRate
         case "ramp": eng.setRamp(a[0]); break;
       }
     }
+    at = vt;
     eng.scheduler?.tick(vt);
   }
   return ctx.startRendering();

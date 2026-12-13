@@ -14,7 +14,8 @@ export function usePosition(active = true): Slot | null {
   const [slot, setSlot] = useState<Slot | null>(null);
   const last = useRef(-1);
   useEffect(() => {
-    if (!active) return;
+    // The loop keeps running while the part is mounted (it only re-renders when the step changes), so
+    // the first beat after pressing play is drawn on time instead of waiting for a re-render to start it.
     let raf = 0;
     const loop = () => {
       const s = getEngine()?.position() ?? null;
@@ -27,8 +28,8 @@ export function usePosition(active = true): Slot | null {
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [active]);
-  return slot;
+  }, []);
+  return active ? slot : null;
 }
 
 /** Calls fn every frame with the current audio time (for continuous playheads without re-rendering). */
