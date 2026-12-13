@@ -4,9 +4,9 @@
     python3 -I mix.py PICTURE.mp4 OUT.mp4 WORKDIR
 
 - App bus: for every beat, the same segments of the take's offline render (takes/<take>/app.wav, placed on the
-  take clock with app.json) are cut and laid at the beat's film time, with 15 ms fades at every cut. The
-  chord-check take also gets the fake-mic WAV (audio/mic-G.wav, looped) from the moment the mic opened, so the
-  viewer hears the chord that turns the diagram green. No music bed: the playing is the soundtrack.
+  take clock with app.json) are cut and laid at the beat's film time, with 15 ms fades at every cut. The demo
+  player's strums and notes are in the engine log too (demoPlay), so what the listener heard is what the film plays.
+  No music bed: the playing is the soundtrack.
 - Voice: every vo/<line>.wav, leading silence cut, levelled to -20 LUFS, at its cue.
 - The app bus is levelled to -21 LUFS and ducked about 8 dB under the voice (sidechaincompress).
 - The sum is normalised to -16 LUFS integrated, true peak -1.5 dB, AAC 192k, metadata stripped.
@@ -56,29 +56,16 @@ for name, b in TL["beats"].items():
     for a, e, _ in b["segs"]:
         pieces.append((os.path.join(here, "takes", take, "app.wav"), a - off, e - a, at))
         at += e - a
-    if take == "check":
-        mic_t = next(e["t"] for e in json.load(open(os.path.join(here, "takes", take, "events.json"))) if e.get("id") == "mic")
-        at = b["at"]
-        for a, e, _ in b["segs"]:
-            lo, hi = max(a, mic_t), e
-            if hi > lo:
-                # the fake mic file starts when the stream opens and loops
-                pieces.append(("mic", lo - mic_t, hi - lo, at + (lo - a)))
-            at += e - a
 
 inputs, chains = [], []
 for n, (src, start, dur, at) in enumerate(pieces):
-    if src == "mic":
-        inputs += ["-stream_loop", "-1", "-i", os.path.join(here, "audio", "mic-G.wav")]
-        gain = "volume=0.9,"
-    else:
-        inputs += ["-i", src]
-        gain = ""
+    inputs += ["-i", src]
+    gain = ""
     pad = 0.0
     if start < 0:  # before the first engine event: silence
         pad, dur, start = -start, dur + start, 0.0
     if dur <= 0:
-        inputs = inputs[:-2] if src != "mic" else inputs[:-4]
+        inputs = inputs[:-2]
         continue
     ms = int(round((at + pad) * 1000))
     chains.append(f"[{len([c for c in chains])}:a]{gain}atrim=start={start:.4f}:duration={dur:.4f},asetpts=N/SR/TB,aformat=sample_rates={SR}:channel_layouts=stereo,"

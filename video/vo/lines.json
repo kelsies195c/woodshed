@@ -1,11 +1,14 @@
 {
- "l1": "Ask how to play it. Get a practice screen you can play.",
- "l2": "Drag the tempo. It speeds up on the next beat. No model call.",
- "l3": "The model wrote this, in Open U I Lang. Code works out every chord shape.",
- "l4": "A different question gets a different screen. Shared fingers, a drill, a counter.",
- "l5": "Play the chord. The mic hears a clean G.",
- "l6": "Switch to ukulele. Only the changed blocks are rewritten.",
- "l7": "Pin it. It comes back instantly, and your practice is logged.",
- "l8": "On a phone, the scale box plays note by note.",
- "l9": "Woodshed. Built with Open U I."
+ "l0": "Type what you want to play, in plain words.",
+ "l1": "It writes a practice screen, and the screen plays.",
+ "l2": "Ask how to play it. Get a screen you can play.",
+ "l3": "A band joins in. Drums and bass follow the chords.",
+ "l4": "The model wrote this, in Open U I Lang.",
+ "l5": "Tap a next step. Only the changed part is rewritten, and now it plays on ukulele.",
+ "l6": "No guitar? The demo player strums, and the meter times every hit.",
+ "l7": "C to G. It counts every clean change for a minute.",
+ "l8": "Ask for a riff, and the tab flows past the playhead.",
+ "l9": "Pin it. The start page picks up where you left off.",
+ "l10": "On a phone, the scale box plays note by note.",
+ "l11": "Woodshed. Built with Open U I."
 }

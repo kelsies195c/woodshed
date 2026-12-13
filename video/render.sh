@@ -7,9 +7,9 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 cd "$here"
 STEPS="${STEPS:-prep render mix frames}"
-LIMIT=(systemd-run --user --scope -q -p CPUQuota=200% -p MemoryMax=3G nice -n 19)
+LIMIT=(systemd-run --user --scope -q -p CPUQuota=200% -p MemoryMax="${RENDER_MEM:-3G}" nice -n 19)
 SILENT=work/story-silent.mp4
-OUT=out/woodshed-demo.mp4
+OUT=${OUT:-out/woodshed-demo-v2.mp4}
 step() { [[ " $STEPS " == *" $1 "* ]]; }
 mkdir -p out work
 if step prep; then

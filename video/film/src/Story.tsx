@@ -348,8 +348,11 @@ const Card: React.FC<{name: BeatName; keys: Key[]; enter: number; exit: number; 
 const end = (n: BeatName) => B(n).at + beatDur(n);
 const M = TL.marks;
 const CROP_FULL: Rect = [0, 0, 1280, 900];
+// the stage under the head (the live answer's repair notice pushes it down a line; after the edit it is gone)
+const STAGE: Rect = [30, 226, 1220, 540];
+const STAGE_E: Rect = [30, 195, 1220, 560];
 
-// 1. Hook: the question is typed, the blues screen streams in and starts playing.
+// 1. Hook: the question is typed, the blues screen streams in, counts in and the chord lane starts to flow.
 const Hook: React.FC = () => (
 	<Card
 		name="hook"
@@ -357,13 +360,13 @@ const Hook: React.FC = () => (
 		exit={end('hook')}
 		keys={[
 			{at: 0, r: CROP_FULL, k: 0.96},
-			{at: M.play_blues + 0.9, dur: 1.1, r: [20, 250, 960, 620], k: 1.38},
+			{at: M.play_blues + 0.5, dur: 1.0, r: STAGE, k: 1.5},
 		]}
 		push={0.02}
 	/>
 );
 
-// 2. Sentence card (the groove keeps playing underneath).
+// 2. Sentence card (the count-in and the groove keep playing underneath).
 const Card1: React.FC = () => {
 	const [a, b] = TL.card1.map(fr);
 	return (
@@ -373,15 +376,15 @@ const Card1: React.FC = () => {
 	);
 };
 
-// 3. Tempo: drag the slider while it plays.
-const Tempo: React.FC = () => (
+// 3. The Band panel opens beside the flowing lane.
+const Band: React.FC = () => (
 	<Card
-		name="tempo"
-		enter={B('tempo').at}
-		exit={end('tempo')}
+		name="band"
+		enter={B('band').at}
+		exit={end('band')}
 		keys={[
-			{at: 0, r: [0, 72, 984, 828], k: 1.04},
-			{at: M.tempo_start - 1.0, dur: 0.9, r: [24, 150, 935, 420], k: 1.6},
+			{at: 0, r: [20, 80, 1240, 760], k: 1.12},
+			{at: M.band + 0.3, dur: 0.9, r: STAGE, k: 1.5},
 		]}
 	/>
 );
@@ -394,31 +397,68 @@ const Program: React.FC = () => (
 		exit={end('program')}
 		keys={[
 			{at: 0, r: CROP_FULL, k: 0.96},
-			{at: B('program').at + 0.5, dur: 0.9, r: [737, 72, 543, 520], k: 1.62},
+			{at: M.program + 0.3, dur: 0.9, r: [740, 72, 540, 560], k: 1.5},
 		]}
 	/>
 );
 
-// 5. A different question: the C to G switch drill (recorded answer).
-const Switch: React.FC = () => <Card name="switch" enter={B('switch').at} exit={end('switch')} keys={[{at: 0, r: [0, 40, 984, 820], k: 1.04}]} />;
+// 5. A next step, live: only the changed part is rewritten (ukulele charts), then it plays again.
+const Edit: React.FC = () => {
+	const r = TL.rects.changed as Rect;
+	return (
+		<Card
+			name="edit"
+			enter={B('edit').at}
+			exit={end('edit')}
+			keys={[
+				{at: 0, r: [0, 60, 1280, 780], k: 1.1},
+				{at: M.play2 + 0.4, dur: 0.9, r: STAGE_E, k: 1.5},
+			]}
+			rings={[{at: M.edited + 0.1, until: M.play2 - 0.2, rect: r, label: 'Changed', dim: 0.45}]}
+		/>
+	);
+};
 
-// 6. Chord check with Chromium's fake mic playing a sampled G chord.
-const Check: React.FC = () => (
+// 6. Strumming rushes: the demo player strums muted strings, the meter times each hit.
+const Rush: React.FC = () => (
 	<Card
-		name="check"
-		enter={B('check').at}
-		exit={end('check')}
+		name="rush"
+		enter={B('rush').at}
+		exit={end('rush')}
 		keys={[
-			{at: 0, r: CROP_FULL, k: 0.96},
-			{at: M.mic - 1.1, dur: 0.9, r: [24, 480, 935, 380], k: 1.55},
+			{at: 0, r: [0, 64, 1280, 790], k: 1.08},
+			{at: M.timing + 0.3, dur: 0.9, r: [40, 330, 1200, 300], k: 1.5},
 		]}
 	/>
 );
 
-// 7. Follow-up "switch to ukulele": only the changed blocks light up.
-const Uke: React.FC = () => <Card name="uke" enter={B('uke').at} exit={end('uke')} keys={[{at: 0, r: [0, 72, 984, 766], k: 1.12}]} />;
+// 7. C to G: one-minute changes with the demo player, the ring counts.
+const Switch: React.FC = () => (
+	<Card
+		name="switch"
+		enter={B('switch').at}
+		exit={end('switch')}
+		keys={[
+			{at: 0, r: [0, 64, 1280, 790], k: 1.08},
+			{at: M.changes + 0.3, dur: 0.9, r: [40, 290, 1200, 400], k: 1.5},
+		]}
+	/>
+);
 
-// 8. Pin, start over, reopen from My practice, log the session.
+// 8. A gallop riff: the tab flows past the playhead.
+const Gallop: React.FC = () => (
+	<Card
+		name="gallop"
+		enter={B('gallop').at}
+		exit={end('gallop')}
+		keys={[
+			{at: 0, r: [0, 60, 1280, 780], k: 1.1},
+			{at: M.play_gallop + 0.4, dur: 0.9, r: [40, 255, 1200, 400], k: 1.5},
+		]}
+	/>
+);
+
+// 9. Pin, start page, "Pick up where you left off", back at once.
 const Pin: React.FC = () => (
 	<Card
 		name="pin"
@@ -426,12 +466,13 @@ const Pin: React.FC = () => (
 		exit={end('pin')}
 		keys={[
 			{at: 0, r: CROP_FULL, k: 0.96},
-			{at: M.reopen - 0.3, dur: 0.9, r: [640, 40, 640, 560], k: 1.5},
+			{at: M.home + 0.1, dur: 0.8, r: [110, 90, 1060, 440], k: 1.6},
+			{at: M.reopen + 0.15, dur: 0.8, r: CROP_FULL, k: 0.96},
 		]}
 	/>
 );
 
-// 9. Phone: the pentatonic box plays note by note.
+// 10. Phone: the pentatonic box plays note by note.
 const Phone: React.FC = () => {
 	const f = useCurrentFrame();
 	const {fps} = useVideoConfig();
@@ -473,7 +514,7 @@ const Phone: React.FC = () => {
 	);
 };
 
-// 10. End card.
+// 11. End card.
 const End: React.FC = () => {
 	const f = useCurrentFrame();
 	const [a, b] = TL.end.map(fr);
@@ -503,6 +544,7 @@ const End: React.FC = () => {
 
 // ---------------------------------------------------------------- the film
 const between = (f: number, a: number, b: number) => f >= fr(a) - 2 && f <= fr(b) + 2;
+const C0 = TL.calls as unknown as Record<string, [number, number][]>;
 export const Story: React.FC = () => {
 	useFonts();
 	const f = useCurrentFrame();
@@ -512,34 +554,36 @@ export const Story: React.FC = () => {
 			<Backdrop />
 			{between(f, 0, end('hook')) ? <Hook /> : null}
 			{between(f, TL.card1[0], TL.card1[1]) ? <Card1 /> : null}
-			<Tempo />
+			<Band />
 			<Program />
+			<Edit />
+			<Rush />
 			<Switch />
-			<Check />
-			<Uke />
+			<Gallop />
 			<Pin />
 			<Phone />
 			{f >= fr(TL.end[0]) - 2 ? <End /> : null}
 
 			<Caption text="Ask. It streams in, then it *plays." a={0.3} b={end('hook') - 0.1} />
-			<Caption text="Drag the tempo. *No *model *call." a={S('tempo') + 0.1} b={end('tempo') - 0.1} />
+			<Caption text="A band follows *the *chords." a={S('band') + 0.1} b={end('band') - 0.1} />
 			<Caption text="The program it wrote, in *OpenUI *Lang" a={S('program') + 0.1} b={end('program') - 0.05} />
-			<Caption text="A different question, *a *different *screen" a={S('switch') + 0.1} b={end('switch') - 0.1} />
-			<Caption text="The mic hears a clean *G" a={S('check') + 0.1} b={end('check') - 0.1} />
-			<Caption text="Switch to ukulele. *Only *the *changed *blocks." a={S('uke') + 0.1} b={end('uke') - 0.1} />
-			<Caption text="Pin it. *Back *at *once, and logged." a={S('pin') + 0.1} b={end('pin') - 0.1} />
+			<Caption text="Tap a next step. *Only *the *changed *part." a={S('edit') + 0.1} b={end('edit') - 0.1} />
+			<Caption text="No guitar? The *demo *player *strums." a={S('rush') + 0.1} b={end('rush') - 0.1} />
+			<Caption text="C to G, every clean change *counted" a={S('switch') + 0.1} b={end('switch') - 0.1} />
+			<Caption text="A riff becomes *playable *tab" a={S('gallop') + 0.1} b={end('gallop') - 0.1} />
+			<Caption text="Pin it. *Back *where *you *left *off." a={S('pin') + 0.1} b={end('pin') - 0.1} />
 
-			<Calls a={0.5} b={TL.card1[0] - 0.1} steps={[[0, 0], [M.call_blues, 1]]} note="live model" />
-			<Calls a={S('tempo') + 0.2} b={end('program') - 0.1} steps={[[0, 1]]} note="no new call for tempo or Program" />
-			<Calls a={S('switch') + 0.2} b={end('switch') - 0.1} steps={[[0, 0]]} note="recorded answer" />
-			<Calls a={S('check') + 0.2} b={end('check') - 0.1} steps={[[0, 0], [M.call_check, 1]]} note="live model" />
-			<Calls a={S('uke') + 0.2} b={end('pin') - 0.1} steps={[[0, 0]]} note="recorded follow-up, pin, reopen" />
+			<Calls a={0.5} b={TL.card1[0] - 0.1} steps={C0.hook} note="live model" />
+			<Calls a={S('band') + 0.2} b={end('program') - 0.1} steps={C0.band} note="no new call for the band or Program" />
+			<Calls a={S('edit') + 0.2} b={end('edit') - 0.1} steps={C0.edit} note="live follow-up" />
+			<Calls a={S('rush') + 0.2} b={end('switch') - 0.1} steps={[[0, 0]]} note="recorded answers, demo player" />
+			<Calls a={S('gallop') + 0.2} b={end('pin') - 0.1} steps={[[0, 0]]} note="recorded answer, pin, reopen" />
 			<Calls a={S('phone') + 0.3} b={end('phone') - 0.1} steps={[[0, 0]]} note="recorded answer" />
 
-			<Tag text="Live model, real speed. The sound is the app's own audio engine, rendered offline." a={0.4} b={end('program')} />
-			<Tag text="Recorded answer, replayed at its real timing." a={S('switch') + 0.2} b={end('switch')} dot={C.jade} />
-			<Tag text="Live model. The mic is Chromium's fake mic playing a sampled G chord." a={S('check') + 0.2} b={end('check')} />
-			<Tag text="Recorded follow-up. Pins and the practice log stay in this browser." a={S('uke') + 0.2} b={end('pin')} dot={C.jade} />
+			<Tag text="Live model, real speed, waits cut. Call 2 is the app's own repair round. Sound: the app's engine, rendered offline." a={0.4} b={end('program')} />
+			<Tag text="Live follow-up: the model sends back only the changed statements." a={S('edit') + 0.2} b={end('edit')} />
+			<Tag text="Recorded answers. The demo player plays Woodshed's own guitar samples into the listener: no mic, no instrument." a={S('rush') + 0.2} b={end('switch')} dot={C.jade} />
+			<Tag text="Recorded answer, real timing. Pins and the last screen stay in this browser." a={S('gallop') + 0.2} b={end('pin')} dot={C.jade} />
 			<Tag text="390 px phone. Recorded answer." a={S('phone') + 0.3} b={end('phone')} dot={C.jade} />
 		</AbsoluteFill>
 	);
