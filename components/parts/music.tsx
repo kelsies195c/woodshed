@@ -433,7 +433,7 @@ export function FretboardView({
         )}
       </div>
       <div className="fretboard-scroll">
-        <svg ref={svg} className={`neck ${playing ? "is-playing" : ""}`} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${scale?.name ?? chord ?? "Fretboard"}${sel ? `, box ${box}, frets ${Math.min(...span)} to ${Math.max(...span)}` : ""}`}>
+        <svg ref={svg} data-level className={`neck ${playing ? "is-playing" : ""}`} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${scale?.name ?? chord ?? "Fretboard"}${sel ? `, box ${box}, frets ${Math.min(...span)} to ${Math.max(...span)}` : ""}`}>
           <defs>
             <linearGradient id="rosewood" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" className="rw-a" />
@@ -463,7 +463,7 @@ export function FretboardView({
           ))}
           {/* strings */}
           {tuning.map((_, s) => (
-            <line key={`st${s}`} x1={left - 6} x2={W - 12} y1={Y(s)} y2={Y(s)} className="neck-string" strokeWidth={instrument === "guitar" ? 0.9 + (5 - s) * 0.32 : 1.2} />
+            <line key={`st${s}`} x1={left - 6} x2={W - 12} y1={Y(s)} y2={Y(s)} className={`neck-string ${curDot?.string === s ? "ringing" : ""}`} strokeWidth={instrument === "guitar" ? 0.9 + (5 - s) * 0.32 : 1.2} />
           ))}
           {names.map((nm, s) => (
             <text key={`nm${s}`} x={4} y={Y(s) + 4} className="neck-label" textAnchor="start">

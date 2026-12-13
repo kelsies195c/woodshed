@@ -171,7 +171,7 @@ export function ChordLane({ list: all, instrument, pos, range, minHeight, along 
   }
 
   return (
-    <div className={`lane ${counting ? "counting" : ""}`} ref={root} style={{ ["--hit" as string]: `${hitX}px`, ["--bpb" as string]: bpb, minHeight }} aria-hidden>
+    <div className={`lane ${counting ? "counting" : ""}`} ref={root} data-level style={{ ["--hit" as string]: `${hitX}px`, ["--bpb" as string]: bpb, minHeight }} aria-hidden>
       <div className="lane-now">
         <span className="lane-now-label">{counting ? "Get ready" : along ? "Your turn" : "Now"}</span>
         <div className="lane-now-diagram" key={showing?.name}>

@@ -205,6 +205,9 @@ export async function startMic(ctx: AudioContext) {
   return mic;
 }
 
+/** The mic's analyser while listening (for the visuals), else null. */
+export const micAnalyser = () => mic?.analyser ?? null;
+
 export function stopMic() {
   mic?.stream.getTracks().forEach((t) => t.stop());
   mic = null;

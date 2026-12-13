@@ -73,6 +73,7 @@ export class AudioEngine {
   inst: GainNode;
   clicks: GainNode;
   fx: GainNode;
+  scope: AnalyserNode;
   banks: Partial<Record<Instrument, Bank>> = {};
   scheduler: StepScheduler | null = null;
   voices = new Map<string, Voice>();
@@ -122,6 +123,11 @@ export class AudioEngine {
     this.fx.connect(this.master);
     this.master.connect(comp);
     comp.connect(ctx.destination);
+    // analysis tap for the visuals: the instrument before the volume knob, never routed anywhere
+    this.scope = ctx.createAnalyser();
+    this.scope.fftSize = 1024;
+    this.scope.smoothingTimeConstant = 0;
+    this.inst.connect(this.scope);
   }
 
   now() {

@@ -2374,6 +2374,64 @@ kbd {
   width: clamp(13px, calc(var(--pxb, 64px) * 0.3), 20px);
   height: auto;
 }
+/* sound-driven: --level is the live instrument level (lib/meter.ts) */
+.tp-scope {
+  width: 100px;
+  height: 30px;
+  flex: none;
+  color: var(--brass-2);
+}
+@media (max-width: 1360px) {
+  .tp-scope {
+    display: none;
+  }
+}
+.lane .lane-nut {
+  box-shadow: 0 0 calc(4px + 26px * var(--pulse, 0) + 26px * var(--level, 0)) rgba(243, 197, 111, calc(0.3 + 0.7 * var(--pulse, 0) + 0.5 * var(--level, 0)));
+}
+.lane-view::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(40% 90% at var(--hit, 30px) 55%, rgba(243, 197, 111, 0.22), transparent 70%);
+  opacity: var(--level, 0);
+}
+.lane-card.now {
+  scale: calc(1 + var(--level, 0) * 0.025);
+}
+@keyframes vib {
+  from {
+    transform: translateX(calc(var(--level, 0) * -1.4px));
+  }
+  to {
+    transform: translateX(calc(var(--level, 0) * 1.4px));
+  }
+}
+@keyframes vibY {
+  from {
+    transform: translateY(calc(var(--level, 0) * -1.8px));
+  }
+  to {
+    transform: translateY(calc(var(--level, 0) * 1.8px));
+  }
+}
+.lane-now-diagram .stringline {
+  animation: vib 46ms linear infinite alternate;
+}
+.lane-now-diagram .stringline:nth-of-type(even) {
+  animation-duration: 38ms;
+}
+.neck-string.ringing {
+  animation: vibY 42ms linear infinite alternate;
+  stroke: var(--brass-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lane-now-diagram .stringline,
+  .neck-string.ringing {
+    animation: none;
+  }
+}
 /* play along */
 .btn.along {
   margin-left: auto;

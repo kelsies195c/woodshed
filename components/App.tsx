@@ -11,6 +11,7 @@ import { browserKV, listPins, memoryKV, logSession, practiceVersion, removePin, 
 import { REPLAYS, type Replay, type ReplayChunk } from "@/lib/replays";
 import { createTools } from "@/lib/tools";
 import { decodeShare, encodeShare, MAX_SHARE } from "@/lib/share";
+import { onScope, startMeter } from "@/lib/meter";
 import { PracticeLogView } from "./parts/practice";
 import { PlayIcon, StopIcon } from "./parts/music";
 import { ProgramView } from "./ProgramView";
@@ -97,6 +98,7 @@ export default function App() {
   const st = useEngineState();
   const primary = usePrimaryPlayable();
 
+  useEffect(() => startMeter(), []);
   useEffect(() => {
     // Test and film hook: replay an engine event log offline into a WAV (no speakers involved).
     (window as any).__wsOffline = { renderOffline, encodeWav, log: () => getEngine()?.log ?? [] };
@@ -617,6 +619,41 @@ export default function App() {
   );
 }
 
+/** A live oscilloscope of what the instrument (or, playing along, the mic) is sounding right now. */
+function Scope() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    const g = c.getContext("2d")!;
+    const W = (c.width = 200);
+    const H = (c.height = 60);
+    const color = getComputedStyle(c).color;
+    const off = onScope((wave, level) => {
+      g.clearRect(0, 0, W, H);
+      g.lineWidth = 2.5;
+      g.strokeStyle = color;
+      g.globalAlpha = 0.35 + level * 0.65;
+      g.shadowColor = color;
+      g.shadowBlur = 6 + level * 14;
+      g.beginPath();
+      const step = wave.length / W;
+      // auto-gain, so a quiet instrument still draws a readable wave
+      let peak = 0.02;
+      for (let i = 0; i < wave.length; i += 4) peak = Math.max(peak, Math.abs(wave[i]));
+      const gain = Math.min(20, 0.9 / peak);
+      for (let x = 0; x < W; x++) {
+        const v = wave[Math.floor(x * step)] * gain;
+        const y = H / 2 - Math.max(-1, Math.min(1, v)) * (H / 2 - 4);
+        x ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+      g.stroke();
+    });
+    return () => void off();
+  }, []);
+  return <canvas ref={ref} className="tp-scope" aria-hidden />;
+}
+
 function ShareIcon() {
   return (
     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>
@@ -634,6 +671,7 @@ function Transport({ primaryLabel, onToggle, calls, source }: { primaryLabel: st
       <button className={`tp-play ${st.playing ? "on" : ""}`} onClick={onToggle} disabled={!primaryLabel && !st.playing} aria-label={st.playing ? "Stop" : `Play ${primaryLabel}`} aria-keyshortcuts="Space">
         {st.playing ? <StopIcon /> : <PlayIcon />}
       </button>
+      <Scope />
       <div className="tp-now">
         <span className="tp-label">{st.playing ? (pos?.countIn ? "Count-in" : pos?.chordName || "Playing") : primaryLabel || "Nothing to play yet"}</span>
         <span className="tp-beats" aria-hidden>
