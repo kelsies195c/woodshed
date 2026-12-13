@@ -214,7 +214,13 @@ export function changedStatements(before: string, after: string): string[] {
   };
   const a = map(before);
   const b = map(after);
-  return [...b.keys()].filter((k) => a.get(k) !== b.get(k));
+  const changed = new Set([...b.keys()].filter((k) => a.get(k) !== b.get(k)));
+  // A new state default (say $bpm) changes every part bound to it, so those light up too.
+  for (const v of [...changed].filter((k) => k.startsWith("$"))) {
+    const re = new RegExp(`\\${v}\\b`);
+    for (const [k, body] of b) if (!k.startsWith("$") && k !== "root" && re.test(body.slice(body.indexOf("=") + 1))) changed.add(k);
+  }
+  return [...changed];
 }
 function depth(s: string) {
   let d = 0;

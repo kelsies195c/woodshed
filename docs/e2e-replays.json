@@ -1,0 +1,327 @@
+{
+  "ranAt": "2026-12-13T01:40:28.361Z",
+  "results": [
+    {
+      "id": "blues",
+      "width": 1440,
+      "title": "12-Bar Blues in A",
+      "parts": [
+        "part-text",
+        "part-timeline",
+        "part-stack",
+        "part-strum",
+        "part-tempo",
+        "part-metronome",
+        "part-card",
+        "part-stack",
+        "part-diagram",
+        "part-diagram",
+        "part-diagram",
+        "part-card",
+        "part-log"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "play": {
+        "playing": true,
+        "chord": "",
+        "countIn": true,
+        "bpm": 72,
+        "lit": false,
+        "stoppedByKey": true
+      },
+      "followup": "make it faster",
+      "followupChanged": [],
+      "followupTitle": "12-Bar Blues in A",
+      "modelCalls": 0
+    },
+    {
+      "id": "switch-c-g",
+      "width": 1440,
+      "title": "C to G Switch Drill",
+      "parts": [
+        "part-text",
+        "part-stack",
+        "part-diagram",
+        "part-diagram",
+        "part-card",
+        "part-timeline",
+        "part-stack",
+        "part-strum",
+        "part-tempo",
+        "part-stack",
+        "part-timer",
+        "part-counter"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "play": {
+        "playing": true,
+        "chord": "",
+        "countIn": true,
+        "bpm": 60,
+        "lit": false,
+        "stoppedByKey": true
+      },
+      "followup": "switch to ukulele",
+      "followupChanged": [
+        "shapes",
+        "drill"
+      ],
+      "followupTitle": "C to G Switch Drill",
+      "modelCalls": 0
+    },
+    {
+      "id": "pentatonic",
+      "width": 1440,
+      "title": "A Minor Pentatonic for Solos",
+      "parts": [
+        "part-text",
+        "part-card",
+        "part-fretboard",
+        "part-timeline",
+        "part-stack",
+        "part-strum",
+        "part-tempo",
+        "part-metronome"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "play": {
+        "playing": true,
+        "chord": "",
+        "countIn": true,
+        "bpm": 72,
+        "lit": false,
+        "stoppedByKey": true
+      },
+      "modelCalls": 0
+    },
+    {
+      "id": "easier-f",
+      "width": 1440,
+      "title": "Easier F Chord",
+      "parts": [
+        "part-text",
+        "part-card",
+        "part-diagram",
+        "part-diagram",
+        "part-diagram",
+        "part-timeline",
+        "part-chordcheck"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "play": {
+        "playing": true,
+        "chord": "",
+        "countIn": true,
+        "bpm": 72,
+        "lit": false,
+        "stoppedByKey": true
+      },
+      "modelCalls": 0
+    },
+    {
+      "id": "sad-d",
+      "width": 1440,
+      "title": "Sad and Pretty in D",
+      "parts": [
+        "part-text",
+        "part-timeline",
+        "part-pick",
+        "part-tempo",
+        "part-card",
+        "part-fretboard"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "play": {
+        "playing": true,
+        "chord": "D",
+        "countIn": false,
+        "bpm": 68,
+        "lit": true,
+        "stoppedByKey": true
+      },
+      "modelCalls": 0
+    },
+    {
+      "id": "rising-sun",
+      "width": 1440,
+      "title": "House of the Rising Sun",
+      "parts": [
+        "part-text",
+        "part-timeline",
+        "part-strum",
+        "part-tempo",
+        "part-metronome",
+        "part-card",
+        "part-stack",
+        "part-diagram",
+        "part-diagram",
+        "part-diagram",
+        "part-diagram",
+        "part-diagram"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "play": {
+        "playing": true,
+        "chord": "",
+        "countIn": true,
+        "bpm": 68,
+        "lit": false,
+        "stoppedByKey": true
+      },
+      "modelCalls": 0
+    },
+    {
+      "id": "pin-round-trip",
+      "tempoBefore": "80",
+      "tempoAfter": "80",
+      "modelCalls": 0,
+      "source": "Pinned screen, opened without a model call"
+    },
+    {
+      "id": "blues",
+      "width": 390,
+      "title": "12-Bar Blues in A",
+      "parts": [
+        "part-text",
+        "part-timeline",
+        "part-stack",
+        "part-strum",
+        "part-tempo",
+        "part-metronome",
+        "part-card",
+        "part-stack",
+        "part-diagram",
+        "part-diagram",
+        "part-diagram",
+        "part-card",
+        "part-log"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "followup": "make it faster",
+      "followupChanged": [],
+      "followupTitle": "12-Bar Blues in A",
+      "modelCalls": 0
+    },
+    {
+      "id": "switch-c-g",
+      "width": 390,
+      "title": "C to G Switch Drill",
+      "parts": [
+        "part-text",
+        "part-stack",
+        "part-diagram",
+        "part-diagram",
+        "part-card",
+        "part-timeline",
+        "part-stack",
+        "part-strum",
+        "part-tempo",
+        "part-stack",
+        "part-timer",
+        "part-counter"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "followup": "switch to ukulele",
+      "followupChanged": [
+        "shapes",
+        "drill"
+      ],
+      "followupTitle": "C to G Switch Drill",
+      "modelCalls": 0
+    },
+    {
+      "id": "pentatonic",
+      "width": 390,
+      "title": "A Minor Pentatonic for Solos",
+      "parts": [
+        "part-text",
+        "part-card",
+        "part-fretboard",
+        "part-timeline",
+        "part-stack",
+        "part-strum",
+        "part-tempo",
+        "part-metronome"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "modelCalls": 0
+    },
+    {
+      "id": "easier-f",
+      "width": 390,
+      "title": "Easier F Chord",
+      "parts": [
+        "part-text",
+        "part-card",
+        "part-diagram",
+        "part-diagram",
+        "part-diagram",
+        "part-timeline",
+        "part-chordcheck"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "modelCalls": 0
+    },
+    {
+      "id": "sad-d",
+      "width": 390,
+      "title": "Sad and Pretty in D",
+      "parts": [
+        "part-text",
+        "part-timeline",
+        "part-pick",
+        "part-tempo",
+        "part-card",
+        "part-fretboard"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "modelCalls": 0
+    },
+    {
+      "id": "rising-sun",
+      "width": 390,
+      "title": "House of the Rising Sun",
+      "parts": [
+        "part-text",
+        "part-timeline",
+        "part-strum",
+        "part-tempo",
+        "part-metronome",
+        "part-card",
+        "part-stack",
+        "part-diagram",
+        "part-diagram",
+        "part-diagram",
+        "part-diagram",
+        "part-diagram"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "modelCalls": 0
+    }
+  ],
+  "errors": []
+}

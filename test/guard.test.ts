@@ -102,3 +102,11 @@ describe("guard musical coherence", () => {
     expect(codes3(`root = Screen("x", [a, b])\n$pattern = "D-DUDU"\na = StrumGrid($pattern)\nb = ProgressionTimeline(["C", "G"], 3)`)).toEqual([]);
   });
 });
+
+describe("state-only edits", () => {
+  it("lights the parts bound to a changed state default", () => {
+    const before = `root = Screen("T", [feel, other])\nfeel = Stack([TempoSlider($bpm), Metronome($click)], "row")\nother = Text("hi")\n$bpm = 72\n$click = true`;
+    const after = before.replace("$bpm = 72", "$bpm = 90");
+    expect(changedStatements(before, after).sort()).toEqual(["$bpm", "feel"]);
+  });
+});
