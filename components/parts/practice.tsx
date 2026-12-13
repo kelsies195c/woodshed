@@ -460,8 +460,15 @@ export function TempoSliderView({ bpm, setBpm, min, max, rampTo, rampStep: rawSt
   }, [ramp, rampTo, rampStep]);
   const pct = ((value - lo) / (hi - lo)) * 100;
   return (
-    <div className="tempo">
+    <div className={`tempo ${st.playing ? "is-playing" : ""}`} style={{ ["--swing" as string]: `${(120 / value).toFixed(3)}s` }}>
       <div className="tempo-read">
+        <svg className="tempo-pend" viewBox="0 0 40 56" aria-hidden>
+          <path d="M8 54 L14 6 Q20 1 26 6 L32 54 Z" className="tempo-pend-body" />
+          <g className="tempo-pend-arm">
+            <line x1="20" y1="48" x2="20" y2="10" />
+            <rect x="16" y={10 + ((value - lo) / (hi - lo)) * 26} width="8" height="6" rx="1.5" />
+          </g>
+        </svg>
         <span className="tempo-num" aria-hidden>
           {value}
         </span>
@@ -489,6 +496,13 @@ export function TempoSliderView({ bpm, setBpm, min, max, rampTo, rampStep: rawSt
         <button className="iconbtn" onClick={() => setBpm(Math.min(hi, value + 5))} aria-label="5 bpm faster" aria-keyshortcuts="ArrowRight">
           +
         </button>
+      </div>
+      <div className="tempo-scale" aria-hidden>
+        {MARKINGS.filter(([m]) => m > lo && m < hi).map(([m, name]) => (
+          <span key={name} className={marking(value) === name ? "on" : ""} style={{ left: `${((m - lo) / (hi - lo)) * 100}%` }}>
+            {name}
+          </span>
+        ))}
       </div>
       {rampTo ? (
         <button className={`chip ramp ${ramp ? "on" : ""}`} aria-pressed={ramp} onClick={() => setRamp(!ramp)}>

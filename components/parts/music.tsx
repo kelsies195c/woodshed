@@ -98,6 +98,9 @@ export function ChordDiagramView({ chord, instrument: rawInst, voicing = 0, lit,
 /** One colour per string, high string first: the stones of the flowing tab, the pick grid, the home page. */
 export const STONE = ["#f4c95d", "#f08a4b", "#e5607a", "#a685ea", "#4cc0b0", "#5fa8f0"];
 
+/** Scale degrees on the neck: the root in brass, every other degree its own colour, the same on every box. */
+const DEG_COLOR = ["#e6aa45", "#e5607a", "#a685ea", "#4cc0b0", "#5fa8f0", "#9fd16b", "#f08a4b"];
+
 /** Just the chart of a chord's first shape, for places that bring their own card. */
 export function ChordChart({ chord, instrument }: { chord: string; instrument: "guitar" | "ukulele" }) {
   const info = chordInfo(chord);
@@ -512,11 +515,12 @@ export function FretboardView({
                 key={`${d.kind}${d.s}:${d.f}`}
                 className={`ndot ${d.kind} ${d.deg === 0 ? "root" : ""} ${sounding === d.m && d.kind === "sel" ? "sounding" : ""} ${nextMidi === d.m && d.kind === "sel" ? "next" : ""}`}
                 data-m={d.m}
+                style={d.kind === "sel" ? { ["--c" as string]: DEG_COLOR[d.deg % DEG_COLOR.length] } : undefined}
                 transform={`translate(${noteX(d.f)},${Y(d.s)})`}
               >
                 {d.kind === "sel" && <circle className="halo" r={17} />}
                 {d.kind === "sel" && nextMidi === d.m && <circle className="ring" r={15} />}
-                <circle className="dot" r={d.kind === "other" ? 7 : 10.5} />
+                <circle className="dot" r={d.kind === "other" ? 7 : 12} />
                 {d.kind !== "other" && (
                   <text y={3.8} textAnchor="middle">
                     {d.kind === "chord" ? "" : degLabel(d.deg, d.note)}

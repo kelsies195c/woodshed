@@ -3696,3 +3696,195 @@ kbd {
   height: 16px;
   margin: -8px 0 0 -8px;
 }
+
+/* scale degrees on the neck: coloured stones, the root in brass */
+.ndot.sel circle.dot {
+  fill: var(--c, #f5ecdc);
+  stroke: rgba(0, 0, 0, 0.4);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+}
+.ndot.sel text {
+  font-size: 11px;
+  font-weight: 800;
+  fill: #1a110a;
+}
+.ndot.sounding circle.dot {
+  fill: var(--c, var(--brass-2));
+  stroke: #fff6e0;
+  stroke-width: 2.5;
+  filter: drop-shadow(0 0 9px var(--c, var(--brass))) drop-shadow(0 0 2px #fff);
+}
+
+/* the tuner: a lit dial on the dark neck */
+.tuner {
+  padding: 22px 18px 18px;
+  border-radius: 16px;
+  color: #f0e3cf;
+  background:
+    radial-gradient(60% 80% at 50% 30%, rgba(244, 201, 93, 0.1), transparent 70%),
+    linear-gradient(180deg, rgba(255, 230, 190, 0.05), rgba(0, 0, 0, 0.3)),
+    linear-gradient(90deg, #1d130d, #2a1b12 55%, #1f150e);
+  box-shadow:
+    inset 0 0 0 1px rgba(240, 224, 200, 0.08),
+    0 18px 40px -26px rgba(0, 0, 0, 0.9);
+}
+.tuner.intune {
+  background:
+    radial-gradient(60% 80% at 50% 30%, rgba(108, 207, 149, 0.18), transparent 70%),
+    linear-gradient(180deg, rgba(255, 230, 190, 0.05), rgba(0, 0, 0, 0.3)),
+    linear-gradient(90deg, #1d130d, #2a1b12 55%, #1f150e);
+}
+.tuner-dial svg {
+  width: 380px;
+}
+.tuner .tick {
+  stroke: rgba(240, 224, 200, 0.45);
+}
+.tuner .tick.center {
+  stroke: #f0e3cf;
+}
+.tuner .zone {
+  stroke-width: 8;
+  opacity: 0.7;
+  filter: drop-shadow(0 0 6px var(--jade));
+}
+.tuner .needle line {
+  stroke: #f4c95d;
+  stroke-width: 3;
+  filter: drop-shadow(0 0 5px rgba(244, 201, 93, 0.9));
+}
+.tuner .needle circle {
+  fill: #f4c95d;
+}
+.tuner.intune .needle line {
+  filter: drop-shadow(0 0 6px var(--jade));
+}
+.tuner-side {
+  font-size: 14px;
+  fill: rgba(240, 224, 200, 0.5);
+}
+.tuner-note {
+  font-size: 64px;
+  margin-top: -6px;
+}
+.tuner-sub {
+  color: rgba(240, 224, 200, 0.7);
+}
+.tuner-strings {
+  gap: 10px;
+  margin: 10px 0 14px;
+}
+.tstr {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: #1a110a;
+  background: var(--c);
+  opacity: 0.85;
+  box-shadow:
+    0 0 0 1.5px rgba(0, 0, 0, 0.35),
+    0 3px 8px rgba(0, 0, 0, 0.5);
+  transition:
+    opacity 0.15s,
+    transform 0.15s;
+}
+.tstr.near {
+  opacity: 1;
+  color: #1a110a;
+  transform: scale(1.12);
+}
+.tstr.ok {
+  opacity: 1;
+  background: var(--jade);
+  transform: scale(1.18);
+  box-shadow:
+    0 0 0 2px #e8fff0,
+    0 0 18px var(--jade);
+}
+
+/* tempo: number with a little pendulum, the slider, the Italian names along it */
+.tempo {
+  container-type: inline-size;
+}
+.tempo-read {
+  align-items: center;
+  gap: 12px;
+}
+.tempo-pend {
+  width: 30px;
+  height: 42px;
+  flex: none;
+}
+.tempo-pend-body {
+  fill: color-mix(in srgb, var(--ink) 10%, transparent);
+  stroke: var(--line-2);
+}
+.tempo-pend-arm {
+  transform-origin: 20px 48px;
+  transform: rotate(0deg);
+}
+.tempo-pend-arm line {
+  stroke: var(--ink-2);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.tempo-pend-arm rect {
+  fill: var(--brass);
+}
+.tempo.is-playing .tempo-pend-arm {
+  animation: pend var(--swing) ease-in-out infinite alternate;
+}
+@keyframes pend {
+  from {
+    transform: rotate(-24deg);
+  }
+  to {
+    transform: rotate(24deg);
+  }
+}
+.tempo-ctl {
+  margin-bottom: 2px;
+}
+.tempo-scale {
+  position: relative;
+  height: 18px;
+  margin: 0 46px 8px;
+}
+.tempo-scale span {
+  position: absolute;
+  translate: -50% 0;
+  font-family: "Young Serif", serif;
+  font-style: italic;
+  font-size: 12px;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.tempo-scale span::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  width: 1px;
+  height: 5px;
+  background: var(--line-2);
+}
+.tempo-scale span.on {
+  color: var(--brass);
+}
+@container (max-width: 380px) {
+  .tempo-scale span:nth-child(even) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tempo.is-playing .tempo-pend-arm {
+    animation: none;
+  }
+}
+.ndot.sel.root circle.dot {
+  stroke: #fff3d6;
+  stroke-width: 2;
+}

@@ -4,7 +4,7 @@ import { startAudio } from "@/lib/audio/engine";
 import { useScreen } from "@/lib/client";
 import { micState, startMic, stopMic, subscribeMic, type ChordReading, type PitchReading } from "@/lib/listen";
 import { asInstrument, chordInfo, type Instrument, STRING_NAMES, TUNINGS } from "@/lib/theory";
-import { ChordDiagramView, spokenChord } from "./music";
+import { ChordDiagramView, spokenChord, STONE } from "./music";
 
 function useMic() {
   const state = useSyncExternalStore(subscribeMic, micState, () => "off");
@@ -61,6 +61,8 @@ export function TunerView({ pitch, instrument: rawInstrument }: { pitch: Partial
             return <line key={i} x1={100 + Math.sin(a) * r1} y1={104 - Math.cos(a) * r1} x2={100 + Math.sin(a) * 88} y2={104 - Math.cos(a) * 88} className={i === 10 ? "tick center" : "tick"} />;
           })}
           <path d="M 94.6 17.3 A 88 88 0 0 1 105.4 17.3" className="zone" />
+          <text x="22" y="108" className="tuner-side">♭</text>
+          <text x="178" y="108" className="tuner-side" textAnchor="end">♯</text>
           <g style={{ transform: `rotate(${angle}deg)`, transformOrigin: "100px 104px" }} className="needle">
             <line x1="100" y1="104" x2="100" y2="26" />
             <circle cx="100" cy="104" r="5" />
@@ -75,7 +77,7 @@ export function TunerView({ pitch, instrument: rawInstrument }: { pitch: Partial
       </div>
       <div className="tuner-strings" aria-label="Strings">
         {strings.map((s, i) => (
-          <span key={i} className={`tstr ${has && p!.string === s.full ? (inTune ? "ok" : "near") : ""}`}>
+          <span key={i} style={{ ["--c" as string]: STONE[strings.length - 1 - i] }} className={`tstr ${has && p!.string === s.full ? (inTune ? "ok" : "near") : ""}`}>
             {s.label}
           </span>
         ))}
