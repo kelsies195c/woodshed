@@ -5164,3 +5164,32 @@ kbd {
     padding: 8px;
   }
 }
+
+/* several chord checks side by side, not a column */
+.card-body:has(> .part-chordcheck + .part-chordcheck) {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.card-body:has(> .part-chordcheck + .part-chordcheck) > .part-chordcheck {
+  flex: 1 1 260px;
+}
+.card-body:has(> .part-chordcheck + .part-chordcheck) .chordcheck {
+  gap: 12px;
+}
+.card-body:has(> .part-chordcheck + .part-chordcheck) .chroma-wheel {
+  width: 96px;
+}
+/* on the desk the charts of a progression make one row (up to eight) instead of stacking into rows of three */
+@media (min-width: 900px) {
+  .desk-stage .tiles.charts {
+    /* auto-fit counts columns by the max size, so the max is 1fr and each chart caps its own width */
+    grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+    padding: 16px 12px;
+    gap: 10px;
+  }
+  .desk-stage .tiles.charts .tile {
+    width: 100%;
+    max-width: 190px;
+    justify-self: center;
+  }
+}
