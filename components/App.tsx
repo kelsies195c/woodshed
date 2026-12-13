@@ -122,6 +122,8 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [showProgram, setShowProgram] = useState(false);
   const [tab, setTab] = useState<"screen" | "practice">("screen");
+  // desktop: "My practice" is a drawer behind a topbar button, so the screen gets the full width
+  const [railOpen, setRailOpen] = useState(false);
   const [input, setInput] = useState("");
   const [replay, setReplay] = useState<Replay | null>(null);
   const [toast, setToast] = useState("");
@@ -448,6 +450,7 @@ export default function App() {
     flash(`Pinned “${title || question}” to My practice`);
   };
   const openPin = (p: Pin) => {
+    setRailOpen(false);
     runRef.current++;
     resetScreen({
       kind: "pin",
@@ -527,6 +530,7 @@ export default function App() {
         (t.tagName === "INPUT" ||
           t.tagName === "TEXTAREA" ||
           t.isContentEditable);
+      if (ev.key === "Escape") setRailOpen(false);
       if (ev.key === "/" && !typing) {
         ev.preventDefault();
         inputRef.current?.focus();
@@ -680,6 +684,23 @@ export default function App() {
             />
           </label>
           <button
+            className={`btn railbtn ${railOpen ? "on" : ""}`}
+            onClick={() => (setShowProgram(false), setRailOpen((o) => !o))}
+            aria-expanded={railOpen}
+            aria-controls="rail"
+          >
+            My practice
+            {summary.streakDays > 0 ? (
+              <b className="railbtn-badge" title={`${summary.streakDays} day streak`}>
+                {summary.streakDays}d
+              </b>
+            ) : pinList.length ? (
+              <b className="railbtn-badge" title={`${pinList.length} pinned`}>
+                {pinList.length}
+              </b>
+            ) : null}
+          </button>
+          <button
             className="iconbtn theme"
             onClick={toggleTheme}
             aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
@@ -746,7 +767,7 @@ export default function App() {
                   </button>
                   <button
                     className={`btn ${showProgram ? "on" : ""}`}
-                    onClick={() => setShowProgram((s) => !s)}
+                    onClick={() => (setRailOpen(false), setShowProgram((s) => !s))}
                     aria-pressed={showProgram}
                     aria-controls="program"
                   >
@@ -795,8 +816,14 @@ export default function App() {
             </>
           )}
         </div>
-        <aside className="rail" aria-label="My practice">
-          <h2 className="rail-title">My practice</h2>
+        {railOpen && <button className="rail-scrim" aria-label="Close My practice" onClick={() => setRailOpen(false)} />}
+        <aside className={`rail ${railOpen ? "open" : ""}`} id="rail" aria-label="My practice">
+          <div className="rail-head">
+            <h2 className="rail-title">My practice</h2>
+            <button className="iconbtn rail-x" onClick={() => setRailOpen(false)} aria-label="Close My practice">
+              ×
+            </button>
+          </div>
           <PracticeLogView log={summary} />
           <button
             className="btn rail-log"

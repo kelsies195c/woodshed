@@ -4553,3 +4553,86 @@ kbd {
     margin-left: auto;
   }
 }
+
+/* "My practice" as a drawer on wide screens: the practice screen gets the whole width */
+.railbtn {
+  gap: 7px;
+}
+.railbtn.on {
+  background: var(--brass);
+  border-color: var(--brass);
+  color: var(--brass-ink);
+}
+.railbtn-badge {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--brass) 22%, transparent);
+  color: var(--brass);
+}
+.railbtn.on .railbtn-badge {
+  background: var(--brass-ink);
+  color: var(--brass);
+}
+.rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.rail-head .rail-title {
+  margin: 0;
+}
+.rail-scrim {
+  display: none;
+}
+@media (min-width: 861px) {
+  .main,
+  .main:has(> .program) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .main:has(> .program) > .stage {
+    margin-right: min(560px, 42vw);
+  }
+  .rail {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 340px;
+    z-index: 6;
+    border-left: 1px solid var(--line-2);
+    box-shadow: -24px 0 48px -24px rgba(0, 0, 0, 0.7);
+    transform: translateX(105%);
+    visibility: hidden;
+    transition:
+      transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1),
+      visibility 0s 0.28s;
+  }
+  .rail.open {
+    transform: none;
+    visibility: visible;
+    transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .rail-scrim {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    border: 0;
+    background: rgba(0, 0, 0, 0.25);
+    cursor: default;
+  }
+}
+@media (max-width: 860px) {
+  .railbtn,
+  .rail-x {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail {
+    transition: none;
+  }
+}
