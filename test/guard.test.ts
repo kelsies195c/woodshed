@@ -204,3 +204,26 @@ describe("guard: inline play button", () => {
     expect(codes(`root = Screen("x", [p, b])\np = ProgressionTimeline(["C", "G"])\nb = Button("Play", Action([@Run(Mutation("audio.play", {chords: ["C"]}))]))`)).toContain("filler");
   });
 });
+
+describe("guard: quiz cheat sheet", () => {
+  it("flags a note map beside the fret quiz", () => {
+    expect(codes(`root = Screen("x", [f, q])\nf = Fretboard(null, null, "guitar", "notes")\nq = FretQuiz([6, 5], 12, true, "guitar")`)).toContain("filler");
+  });
+});
+
+describe("guard: minor numerals in a major key", () => {
+  it("asks for the minor key", () => {
+    expect(codes(`root = Screen("x", [p])\nprog = Query("theory.progression", {key: "D", roman: ["i", "VI", "III", "VII"]}, {chords: []})\np = ProgressionTimeline(prog.chords)`)).toContain("bad-key");
+    expect(codes(`root = Screen("x", [p])\nprog = Query("theory.progression", {key: "Dm", roman: ["i", "VI", "III", "VII"]}, {chords: []})\np = ProgressionTimeline(prog.chords)`)).not.toContain("bad-key");
+    expect(codes(`root = Screen("x", [p])\nprog = Query("theory.progression", {key: "G", roman: ["I", "ii", "iii", "IV"]}, {chords: []})\np = ProgressionTimeline(prog.chords)`)).not.toContain("bad-key");
+  });
+});
+
+describe("guard: timeline title", () => {
+  it("must name the chords the progression computes", () => {
+    const prog = (key: string, title: string) => `root = Screen("x", [p])\nprog = Query("theory.progression", {key: "${key}", roman: ["vi", "III", "IV", "I"]}, {chords: []})\np = ProgressionTimeline(prog.chords, 4, "guitar", false, "${title}")`;
+    expect(codes(prog("D", "Bm F#m G D"))).toContain("bad-title");
+    expect(codes(prog("D", "Bm F# G D"))).not.toContain("bad-title");
+    expect(codes(prog("D", "Sad loop"))).not.toContain("bad-title");
+  });
+});

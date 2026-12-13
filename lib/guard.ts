@@ -3,7 +3,7 @@
 // on the client before a pin or replay is shown.
 import { createParser, mergeStatements } from "@openuidev/lang-core";
 import { parsePick, parseStrum } from "./audio/scheduler";
-import { isValidChord, progression, scaleInfo } from "./theory";
+import { chordInfo, isValidChord, progression, scaleInfo } from "./theory";
 import { parseTab } from "./tab";
 
 export interface GuardIssue {
@@ -74,7 +74,8 @@ export function guard(text: string, schema: unknown): GuardResult {
     issues.push({ code: "unresolved", message: `"${u}" is referenced but never defined. If you wrote ${u}: value inside a call, arguments are positional instead.`, statementId: u });
 
   const bindings = new Map<string, Set<string>>(); // $var -> pattern parts bound to it
-  const used = new Map<string, { id?: string; props: any }[]>(); // part name -> uses, for the filler checks
+  const used = new Map<string, { id?: string; props: any }[]>();
+  const computed: string[][] = []; // chords each theory.progression gives // part name -> uses, for the filler checks
   const timelineBeats: number[] = [];
   const walk = (node: any, stmt?: string) => {
     if (!node || typeof node !== "object") return;
@@ -155,6 +156,10 @@ export function guard(text: string, schema: unknown): GuardResult {
     for (const u of used.get("ChordDiagram") ?? [])
       if (!u.props.compare && !u.props.voicing && !u.props.lit)
         issues.push({ code: "filler", message: `The ProgressionTimeline already draws a chart for each chord (diagrams: true): remove the separate ChordDiagram("${u.props.chord}") or set diagrams to false.`, statementId: u.id });
+  if (has("FretQuiz"))
+    for (const u of used.get("Fretboard") ?? [])
+      if (u.props.scale == null && u.props.chord == null)
+        issues.push({ code: "filler", message: "FretQuiz draws its own neck (Show me reveals a note): a Fretboard of every note beside it gives the answers away. Remove that Fretboard.", statementId: u.id });
   if ((used.get("TempoSlider")?.length ?? 0) > 1) issues.push({ code: "filler", message: "Two TempoSliders on one screen: keep one.", statementId: used.get("TempoSlider")![1].id });
   for (const u of used.get("NextSteps") ?? []) {
     const steps = Array.isArray(u.props.steps) ? u.props.steps : [];
@@ -216,6 +221,11 @@ export function guard(text: string, schema: unknown): GuardResult {
     if (tool === "theory.progression" && Array.isArray(args.roman)) {
       const key = String(args.key ?? "C");
       if (!isValidChord(key.replace(/m$/, "")) && !isValidChord(key)) issues.push({ code: "bad-key", message: `Key "${key}" is not a key.`, statementId: q.statementId });
+      // "i" is a minor tonic: in a major key the capital VI, III, VII come out as major-key chords (B, F#, C# in D)
+      const rs = (args.roman as string[]).map(String);
+      if (!/m$/.test(key) && rs.some((r) => /^i(?![iv])/.test(r)) && rs.some((r) => /^(III|VI|VII)(?![I])/.test(r)))
+        issues.push({ code: "bad-key", message: `Roman numeral "i" is a minor tonic, but key "${key}" is major: use key "${key}m" for a minor key.`, statementId: q.statementId });
+      computed.push(progression(key, rs).map((c) => c.name));
       progression(key, args.roman as string[]).forEach((c, i) => {
         if (!c.name) issues.push({ code: "bad-roman", message: `Roman numeral "${(args.roman as string[])[i]}" does not give a chord.`, statementId: q.statementId });
       });
@@ -224,6 +234,15 @@ export function guard(text: string, schema: unknown): GuardResult {
     if (tool === "mic.chord" && typeof args.target === "string" && !isValidChord(args.target)) issues.push({ code: "bad-chord", message: `"${args.target}" is not a chord symbol.`, statementId: q.statementId });
     if (tool === "theory.scale" && typeof args.tonic === "string" && !scaleInfo(args.tonic, String(args.type ?? "major"))) issues.push({ code: "bad-scale", message: `Unknown scale "${args.tonic} ${args.type}".`, statementId: q.statementId });
     if (tool === "audio.play" && typeof args.bpm === "number" && (args.bpm < 30 || args.bpm > 240)) issues.push({ code: "bad-tempo", message: `audio.play bpm ${args.bpm} is outside 30-240.`, statementId: q.statementId });
+  }
+  // A timeline titled with chord names must name the chords the code computed ("Bm F#m G D" over D, vi III IV I
+  // plays F#, not F#m): the title is what the student reads, the chords are what they hear.
+  const same = (a: string, b: string) => chordInfo(a)?.chroma.join() === chordInfo(b)?.chroma.join();
+  for (const u of used.get("ProgressionTimeline") ?? []) {
+    const names = typeof u.props.title === "string" ? u.props.title.split(/[\s,→–-]+/).filter(Boolean) : [];
+    if (names.length < 2 || !names.every((n: string) => isValidChord(n)) || !computed.length) continue;
+    if (!computed.some((c) => c.length >= names.length && names.every((n: string, i: number) => same(n, c[i]))))
+      issues.push({ code: "bad-title", message: `The timeline title "${u.props.title}" names other chords than the progression gives (${computed.map((c) => c.join(" ")).join(" / ")}). Title it with the computed chords, or fix the key and numerals.`, statementId: u.id });
   }
   // De-duplicate.
   const seen = new Set<string>();
