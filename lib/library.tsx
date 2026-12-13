@@ -92,15 +92,35 @@ function region(n: Node): "stage" | "dock" | "next" | "side" {
   return "side";
 }
 
-function stageLabel(n: Node, label?: string): string {
+const OPEN = new Set(["SpeedTrainer", "PickPattern"]); // side parts the answer is about: their panel starts open
+
+function partLabel(n: Node, label?: string): string {
   const p = n.props ?? {};
   if (label) return label;
+  const t = typesIn(n);
   switch (n.typeName) {
+    case "Band":
+      return "Band";
+    case "PickPattern":
+      return "Picking";
+    case "PracticeLog":
+      return "Progress";
+    case "Text":
+      return "Tip";
+    case "LoopRange":
+      return "Loop";
+    case "Counter":
+    case "Timer":
+      return "Timer";
+    case "ChordDiagram":
+      return `${p.chord ?? "Chord"} chart`;
+    case "Stack":
+      return t.includes("ChordDiagram") ? "Chords" : t.includes("Text") ? "Tips" : "More";
     case "ProgressionTimeline":
     case "Tab":
       return p.title || (n.typeName === "Tab" ? "Tab" : "Progression");
     case "Card":
-      return p.title || "Practice";
+      return p.title || (t.includes("ChordDiagram") ? "Chords" : "Practice");
     case "ChangeChallenge":
       return "One-minute changes";
     case "FretQuiz":
@@ -135,6 +155,10 @@ function ScreenDesk({ props, renderNode }: { props: any; renderNode: (n: unknown
   const drillAt = stage.findIndex((x) => typesIn(x.node).some((t) => DRILLS.has(t)));
   const [tab, setTab] = useState<number | null>(null);
   const cur = Math.min(tab ?? Math.max(0, drillAt), Math.max(0, stage.length - 1));
+  // one supporting part at a time, in a panel beside the stage; the ones the answer is about open by themselves
+  const openFirst = side.findIndex((x) => typesIn(x.node).some((t) => OPEN.has(t)));
+  const [panel, setPanel] = useState<number | null | undefined>(undefined);
+  const open = panel === undefined ? (openFirst >= 0 ? openFirst : null) : panel;
   const key = (x: { node: Node }, i: number) => x.node.statementId ?? `${x.node.typeName}-${i}`;
   return (
     <section className="screen" aria-label={props.title}>
@@ -149,6 +173,25 @@ function ScreenDesk({ props, renderNode }: { props: any; renderNode: (n: unknown
             ))}
           </ul>
         )}
+        {(stage.length > 1 || side.length > 0) && (
+          <nav className="desk-pills" aria-label="On this screen">
+            {stage.length > 1 && (
+              <div className="desk-tabs" role="tablist" aria-label="What to practise">
+                {stage.map((x, i) => (
+                  <button key={key(x, i)} role="tab" aria-selected={i === cur} className={i === cur ? "on" : ""} onClick={() => setTab(i)}>
+                    {partLabel(x.node, x.label)}
+                  </button>
+                ))}
+              </div>
+            )}
+            {side.map((x, i) => (
+              <button key={key(x, i)} className={`desk-pill ${i === open ? "on" : ""}`} aria-expanded={i === open} onClick={() => setPanel(i === open ? null : i)}>
+                {partLabel(x.node, x.label)}
+                <PanelIcon />
+              </button>
+            ))}
+          </nav>
+        )}
         {(props.subtitle || lead) && (
           <p className="screen-sub">
             {props.subtitle}
@@ -156,17 +199,8 @@ function ScreenDesk({ props, renderNode }: { props: any; renderNode: (n: unknown
           </p>
         )}
       </header>
-      <div className={`screen-body desk ${side.length ? "has-side" : ""} ${dock.length ? "has-dock" : ""}`}>
+      <div className={`screen-body desk ${open !== null ? "has-side" : ""} ${dock.length ? "has-dock" : ""}`}>
         <div className="desk-stage">
-          {stage.length > 1 && (
-            <div className="desk-tabs" role="tablist" aria-label="What to practise">
-              {stage.map((x, i) => (
-                <button key={key(x, i)} role="tab" aria-selected={i === cur} className={i === cur ? "on" : ""} onClick={() => setTab(i)}>
-                  {stageLabel(x.node, x.label)}
-                </button>
-              ))}
-            </div>
-          )}
           {stage.map((x, i) => (
             // hidden, not unmounted: a drill keeps its count and the timeline its place while you look at another tab
             <div key={key(x, i)} className="desk-slot" role={stage.length > 1 ? "tabpanel" : undefined} hidden={i !== cur}>
@@ -180,15 +214,18 @@ function ScreenDesk({ props, renderNode }: { props: any; renderNode: (n: unknown
           ))}
         </div>
         {side.length > 0 && (
-          <aside className="desk-side" aria-label="Also on this screen">
+          // every panel stays mounted (the band keeps playing, the speed trainer keeps its log); one shows
+          <aside className="desk-side" aria-label="Also on this screen" hidden={open === null}>
             {side.map((x, i) => (
-              <div key={key(x, i)} className="desk-aside">
+              <div key={key(x, i)} className="desk-aside" hidden={i !== open}>
                 {renderNode(x.node)}
               </div>
             ))}
           </aside>
         )}
         {dock.length > 0 && (
+          // the groove strip: the strum pattern and the ramp; tempo and click live in the bar below, so their parts
+          // stay mounted (they keep $bpm and the engine in step) but only the ramp shows
           <div className="desk-dock" aria-label="Groove">
             {dock.map((x, i) => (
               <div key={key(x, i)} className="desk-knob">
@@ -199,6 +236,15 @@ function ScreenDesk({ props, renderNode }: { props: any; renderNode: (n: unknown
         )}
       </div>
     </section>
+  );
+}
+
+function PanelIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden>
+      <rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M10 2.5v11" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
   );
 }
 

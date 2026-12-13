@@ -5193,3 +5193,248 @@ kbd {
     justify-self: center;
   }
 }
+
+/* ================================================================ focus mode
+   one thing on the stage at full size; supporting parts are pills that open one panel beside it; the groove
+   strip holds only the strum pattern and the ramp (tempo and click are in the bar below) */
+.desk-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.desk-pills .desk-tabs {
+  align-self: auto;
+  margin-right: 6px;
+}
+.desk-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line-2);
+  background: none;
+  color: var(--ink-2);
+  font-weight: 600;
+  font-size: 14px;
+  padding: 8px 14px;
+  border-radius: 999px;
+}
+.desk-pill svg {
+  opacity: 0.6;
+}
+.desk-pill:hover {
+  color: var(--ink);
+  border-color: var(--brass);
+}
+.desk-pill.on {
+  color: var(--brass);
+  border-color: var(--brass);
+  background: color-mix(in srgb, var(--brass) 12%, transparent);
+}
+.desk-pill.on svg {
+  opacity: 1;
+}
+.desk-side[hidden],
+.desk-aside[hidden] {
+  display: none !important;
+}
+.desk-aside {
+  position: relative;
+}
+.desk-close {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  z-index: 2;
+}
+.desk-side .part,
+.desk-side .card {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.desk-side {
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: 18px;
+  padding: 18px;
+}
+/* the groove strip */
+.desk-dock {
+  align-items: center;
+  gap: 18px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+}
+.desk-dock:not(:has(.part-strum, .ramp)) {
+  display: none !important;
+}
+.desk-dock .part {
+  background: none !important;
+  border: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+.desk-knob:has(.part-metronome),
+.desk-knob:has(.part-tempo):not(:has(.ramp)) {
+  display: none !important;
+}
+.desk-knob:has(.part-tempo) {
+  flex: none;
+}
+.desk-knob:has(.part-strum) {
+  flex: 1 1 auto;
+  max-width: 640px;
+}
+.desk-dock .tempo {
+  display: block;
+}
+.desk-dock .tempo-read,
+.desk-dock .tempo-ctl,
+.desk-dock .tempo-scale,
+.desk-dock .tempo-pend {
+  display: none !important;
+}
+.desk-dock .strumgrid .part-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.desk-dock .scell {
+  height: 38px;
+}
+.desk-dock .scell-count {
+  font-size: 10px;
+}
+@media (min-width: 900px) {
+  .screen-body.desk.has-side {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+  }
+  .desk-side {
+    grid-area: side;
+    min-height: 0;
+    overflow: auto;
+    display: block;
+  }
+  .desk-dock {
+    display: flex;
+  }
+}
+@media (max-width: 899px) {
+  .desk-side,
+  .desk-dock {
+    margin-top: 12px;
+  }
+  .desk-dock {
+    display: block;
+  }
+}
+/* the pills share the title row, on the right */
+.screen-head .desk-pills {
+  margin: 0 0 0 auto;
+  order: 2;
+}
+.screen-head .screen-sub {
+  order: 3;
+}
+@media (min-width: 900px) {
+  .app.has-screen .stage {
+    padding-top: 10px;
+  }
+}
+@media (max-width: 899px) {
+  .screen-head .desk-pills {
+    margin: 4px 0 0;
+    flex-basis: 100%;
+  }
+}
+/* the neck never takes more height than the screen leaves it; the svg keeps its shape and centres */
+@media (min-width: 900px) {
+  .desk-stage .neck,
+  .desk-stage .quiz-board {
+    max-height: max(190px, calc(100dvh - 500px));
+  }
+}
+/* laptop screens (768 px tall and so on): tighter head and shorter rows, same type size */
+@media (min-width: 900px) and (max-height: 820px) {
+  .screenbar {
+    margin-bottom: 4px;
+  }
+  .screenbar-actions .btn {
+    padding: 5px 12px;
+    font-size: 13px;
+  }
+  .screen-title {
+    font-size: 32px;
+  }
+  .screen-head {
+    margin-bottom: 8px;
+    row-gap: 4px;
+  }
+  .desk-stage {
+    padding: 12px 16px;
+    gap: 10px;
+  }
+  .desk-stage .tiles:not(.charts) .tile {
+    min-height: 46px;
+  }
+  .desk-stage .tiles.charts .tile {
+    max-width: 150px;
+  }
+  .desk-stage .tiles.charts {
+    padding: 10px;
+  }
+  .screen-body.desk {
+    gap: 10px;
+  }
+}
+@media (min-width: 900px) and (max-height: 820px) {
+  /* bar cells read in one line (chord, numeral, beats) so a 12-bar form is three short rows */
+  .desk-stage .tiles:not(.charts) .tile {
+    min-height: 0;
+  }
+  .desk-stage .tiles:not(.charts) .tile-hit {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+  }
+  .desk-stage .tiles:not(.charts) .tile-chord {
+    font-size: 24px;
+  }
+  .desk-stage .tiles.charts .tile {
+    max-width: 124px;
+  }
+}
+@media (min-width: 900px) and (max-height: 820px) {
+  .desk-stage .neck,
+  .desk-stage .quiz-board {
+    max-height: max(170px, calc(100dvh - 545px));
+  }
+  .desk-dock {
+    padding: 5px 12px;
+  }
+  .desk-dock .scell {
+    height: 32px;
+  }
+  .desk-stage .tiles.charts .tile {
+    max-width: 112px;
+  }
+  .desk-next .nextstep {
+    padding-block: 6px;
+  }
+}
+@media (min-width: 900px) and (max-height: 820px) {
+  .desk-stage .tiles:not(.charts) .tile-hit {
+    padding: 5px 12px;
+  }
+}
+@media (min-width: 900px) {
+  .desk-stage {
+    gap: 10px;
+  }
+}

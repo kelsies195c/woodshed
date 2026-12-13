@@ -128,7 +128,7 @@ async function pinRoundTrip(page) {
   // pins live in the My practice drawer on wide screens
   if (await page.locator(".railbtn").isVisible()) await page.locator(".railbtn").click();
   await page.locator(".pin-open").first().click();
-  await page.waitForSelector(".tempo-num");
+  await page.waitForSelector(".tempo-num", { state: "attached" }); // on the desk the tempo part is mounted but hidden (the bar shows tempo)
   await page.waitForTimeout(500);
   const after = await page.evaluate(() => document.querySelector(".tempo-num")?.textContent);
   await page.screenshot({ path: path.join(SHOTS, `pin-reopened-1440.png`) });
