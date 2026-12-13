@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { engineState, getEngine, startAudio } from "@/lib/audio/engine";
 import { parsePick, parseStrum } from "@/lib/audio/scheduler";
-import { play, primaryPlayable, registerPlayable, setLive, stop, useAudioFrame, useEngineState, usePosition, useScreen, useUid } from "@/lib/client";
+import { emitLoop, play, primaryPlayable, registerPlayable, setLive, stop, useAudioFrame, useEngineState, usePosition, useScreen, useUid } from "@/lib/client";
+import { ChordSteps } from "@/lib/drills";
 import type { LogSummary } from "@/lib/practice";
 import { asInstrument, chordInfo, STRING_NAMES, type Instrument } from "@/lib/theory";
 import { ChordLane, progBeat } from "./lane";
@@ -24,7 +25,7 @@ export function normChords(chords: unknown, beats = 4): { name: string; roman: s
 // ---------------------------------------------------------------------------
 // Progression timeline
 
-export function ProgressionTimelineView({ chords, beats = 4, instrument: rawInstrument, diagrams = false, title }: { chords: unknown; beats?: number; instrument?: Instrument; diagrams?: boolean; title?: string }) {
+export function ProgressionTimelineView({ chords, beats = 4, instrument: rawInstrument, diagrams = false, title, wait = false }: { chords: unknown; beats?: number; instrument?: Instrument; diagrams?: boolean; title?: string; wait?: boolean }) {
   const instrument = asInstrument(rawInstrument);
   const id = useUid("prog");
   const list = useMemo(() => normChords(chords, beats), [JSON.stringify(chords), beats]);
@@ -156,8 +157,72 @@ export function ProgressionTimelineView({ chords, beats = 4, instrument: rawInst
       setLastScore(sc);
       if (!best.current || sc.clean / sc.total > best.current.clean / best.current.total) best.current = sc;
       announce(`${sc.clean} of ${sc.total} chords clean`);
+      emitLoop({ source: id, loop: loopDone, score: sc });
     }
   }, mine && along);
+  // without the mic, a finished loop still tells a speed trainer to move on
+  const loopSeen = useRef(0);
+  useEffect(() => {
+    if (!mine || !pos || pos.countIn) return void (loopSeen.current = 0);
+    if (pos.loopIdx > loopSeen.current) {
+      loopSeen.current = pos.loopIdx;
+      if (!along) emitLoop({ source: id, loop: pos.loopIdx - 1, score: null });
+    }
+  }, [mine, pos?.loopIdx]);
+
+  // ---- wait mode: no clock, the screen waits on each chord until the mic hears it
+  const [waitOn, setWaitOn] = useState(!!wait);
+  useEffect(() => setWaitOn(!!wait), [wait]);
+  const [steps, setSteps] = useState<ChordSteps | null>(null);
+  const [stepHeard, setStepHeard] = useState("");
+  const [stepDone, setStepDone] = useState<{ seconds: number; slowest: { from: string; to: string; s: number } | null } | null>(null);
+  const [, stepTick] = useState(0);
+  const stepStart = useRef(0);
+  const endSteps = (finished: boolean) => {
+    const s = steps;
+    stopMic();
+    setSteps(null);
+    setStepHeard("");
+    if (!s || !finished) return;
+    const seconds = (performance.now() - stepStart.current) / 1000;
+    let slowest: { from: string; to: string; s: number } | null = null;
+    s.times.forEach((t, i) => {
+      if (i > 0 && (!slowest || t > slowest.s)) slowest = { from: list[i - 1].name, to: list[i].name, s: t };
+    });
+    setStepDone({ seconds, slowest });
+    getEngine()?.success();
+    logSession(browserKV(), { minutes: seconds / 60, bpm: 0, title: `${title || "Progression"} at my pace: ${list.length} chords in ${Math.round(seconds)} s` });
+    announce(`All ${list.length} chords, ${Math.round(seconds)} seconds`);
+  };
+  const startSteps = async () => {
+    setAlongErr("");
+    try {
+      if (mine) stop();
+      const e = await startAudio();
+      await startMic(e.ctx as AudioContext);
+      stepStart.current = performance.now();
+      setStepDone(null);
+      setSteps(new ChordSteps(list.map((c) => c.name), performance.now() / 1000));
+    } catch (x) {
+      setAlongErr((x as Error)?.name === "NotAllowedError" ? "Microphone blocked. Allow it in the address bar, then try again." : "No microphone found.");
+    }
+  };
+  useEffect(() => {
+    if (!steps) return;
+    const iv = setInterval(() => {
+      const r = readChord(steps.target);
+      setStepHeard(r.level > 0.004 ? r.heard : "");
+      if (steps.feed(r.match, performance.now() / 1000)) {
+        if (steps.idx >= list.length) return endSteps(true);
+        announce(`Now ${spokenChord(steps.target)}`);
+      }
+      stepTick((n) => n + 1);
+    }, 80);
+    return () => clearInterval(iv);
+  }, [steps]);
+  useEffect(() => () => void (steps && stopMic()), [steps]);
+  const stepIdx = steps ? steps.idx : -1;
+
   const preview = async (name: string) => {
     if (mine) return;
     const e = await startAudio();
@@ -180,12 +245,22 @@ export function ProgressionTimelineView({ chords, beats = 4, instrument: rawInst
             {along && lastScore ? ` · last loop ${lastScore.clean} of ${lastScore.total} clean` : ""}
           </span>
         </div>
-        <button className={`btn along ${along ? "on" : ""}`} onClick={along ? () => stop() : startAlong} aria-pressed={along} title="The guitar goes quiet, you play, the mic grades every chord">
+        {!along && !steps && (
+          <button className={`chip waitchip ${waitOn ? "on" : ""}`} aria-pressed={waitOn} onClick={() => setWaitOn(!waitOn)} title="No clock: each chord waits until the mic hears it">
+            Wait for me
+          </button>
+        )}
+        <button
+          className={`btn along ${along || steps ? "on" : ""}`}
+          onClick={steps ? () => endSteps(false) : along ? () => stop() : waitOn ? startSteps : startAlong}
+          aria-pressed={along || !!steps}
+          title={waitOn ? "Each chord waits until the mic hears it" : "The guitar goes quiet, you play, the mic grades every chord"}
+        >
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>
             <rect x="5.5" y="1.5" width="5" height="8.5" rx="2.5" fill="currentColor" />
             <path d="M3 8a5 5 0 0 0 10 0M8 13v2" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" />
           </svg>
-          {along ? "Stop playing along" : "Play along"}
+          {steps ? "Stop" : along ? "Stop playing along" : waitOn ? "Play at my pace" : "Play along"}
         </button>
         {counting > 0 && (
           <span className="countin" aria-hidden key={counting}>
@@ -196,6 +271,32 @@ export function ProgressionTimelineView({ chords, beats = 4, instrument: rawInst
       {alongErr && (
         <p className="part-error" role="alert">
           {alongErr}
+        </p>
+      )}
+      {steps && list[stepIdx] && (
+        <div className="waitstage" aria-live="polite">
+          <div className="waitstage-now">
+            <span className="waitstage-label">Play</span>
+            <ChordName name={list[stepIdx].name} className="waitstage-chord" />
+            {instrument !== "piano" && <ChordChart chord={list[stepIdx].name} instrument={instrument as "guitar" | "ukulele"} />}
+          </div>
+          <div className="waitstage-side">
+            <span className="waitstage-count">
+              Chord {stepIdx + 1} of {list.length}
+            </span>
+            {list[stepIdx + 1] && (
+              <span className="waitstage-next">
+                Then <ChordName name={list[stepIdx + 1].name} />
+              </span>
+            )}
+            <span className={`waitstage-heard ${stepHeard === list[stepIdx].name ? "match" : ""}`}>{stepHeard ? `Hearing ${stepHeard}` : "Waiting for you…"}</span>
+          </div>
+        </div>
+      )}
+      {stepDone && !steps && (
+        <p className="waitstage-done">
+          All {list.length} chords in {Math.round(stepDone.seconds)} s.
+          {stepDone.slowest && stepDone.slowest.s > 1.5 ? ` Slowest change: ${stepDone.slowest.from} to ${stepDone.slowest.to}, ${stepDone.slowest.s.toFixed(1)} s.` : " Every change under 1.5 s: try it with the clock."}
         </p>
       )}
       {mine && !reducedMotion && list.length > 4 && (
@@ -227,7 +328,7 @@ export function ProgressionTimelineView({ chords, beats = 4, instrument: rawInst
             ref={(el) => {
               tiles.current[i] = el;
             }}
-            className={`tile ${i === cur ? "now" : ""} ${range && i >= range[0] && i <= range[1] ? "inloop" : ""} ${range && (i < range[0] || i > range[1]) ? "outloop" : ""}`}
+            className={`tile ${i === cur || i === stepIdx ? "now" : ""} ${steps && i < stepIdx ? "g-clean" : ""} ${range && i >= range[0] && i <= range[1] ? "inloop" : ""} ${range && (i < range[0] || i > range[1]) ? "outloop" : ""}`}
             style={{ ["--beats" as string]: c.beats }}
           >
             <button className="tile-hit" onClick={() => preview(c.name)} aria-label={`Bar ${i + 1}, ${spokenChord(c.name)}${c.roman ? `, ${c.roman}` : ""}`} aria-current={i === cur ? "true" : undefined}>

@@ -6,7 +6,7 @@ import { micState, startMic, stopMic, subscribeMic, type ChordReading, type Pitc
 import { asInstrument, chordInfo, type Instrument, STRING_NAMES, TUNINGS } from "@/lib/theory";
 import { ChordDiagramView, spokenChord, STONE } from "./music";
 
-function useMic() {
+export function useMic() {
   const state = useSyncExternalStore(subscribeMic, micState, () => "off");
   const [err, setErr] = useState("");
   const start = async () => {
@@ -21,7 +21,7 @@ function useMic() {
   return { on: state === "on", start, stop: stopMic, err };
 }
 
-function MicButton({ mic }: { mic: ReturnType<typeof useMic> }) {
+export function MicButton({ mic }: { mic: ReturnType<typeof useMic> }) {
   return (
     <>
       <button className={`btn ${mic.on ? "" : "btn-primary"} micbtn`} onClick={mic.on ? mic.stop : mic.start} aria-pressed={mic.on}>
