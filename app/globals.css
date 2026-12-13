@@ -4927,3 +4927,240 @@ kbd {
     gap: 10px;
   }
 }
+
+/* ================================================================ the practice desk
+   one screen, no page scroll: stage (what you play), side (what supports it), dock (the groove knobs) */
+.screen-lead {
+  color: var(--ink-3);
+}
+.desk-tabs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  align-self: flex-start;
+}
+.desk-tabs button {
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font-weight: 600;
+  font-size: 14px;
+  padding: 7px 14px;
+  border-radius: 9px;
+}
+.desk-tabs button.on {
+  background: var(--brass);
+  color: var(--brass-ink);
+}
+.desk-slot[hidden] {
+  display: none !important;
+}
+@media (min-width: 900px) {
+  .app.has-screen .stage {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: 14px;
+  }
+  .app.has-screen .screen-wrap {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .screen {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .screen-head {
+    flex: none;
+    margin-bottom: 12px;
+  }
+  .screen-sub {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .screen-body.desk {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "stage" "dock";
+    gap: 14px;
+  }
+  .screen-body.desk.has-side {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+    grid-template-areas: "stage side" "dock dock";
+  }
+  .desk-stage {
+    grid-area: stage;
+    min-height: 0;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 18px;
+    border-radius: 18px;
+    background: var(--panel);
+    border: 1px solid var(--line-2);
+    box-shadow:
+      var(--shadow),
+      0 34px 60px -34px rgba(0, 0, 0, 0.75);
+  }
+  /* centred in the stage when it is shorter, scrolls inside the stage when it is taller */
+  .desk-slot {
+    margin-block: auto;
+  }
+  .desk-next {
+    flex: none;
+  }
+  .desk-side {
+    grid-area: side;
+    min-height: 0;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .desk-dock {
+    grid-area: dock;
+    display: flex;
+    gap: 10px;
+  }
+  .desk-knob {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+  }
+  .desk-knob > .part {
+    flex: 1;
+  }
+}
+/* parts on the stage sit on the stage itself, not in a box of their own */
+.desk-stage .part {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.desk-stage .card {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+.desk-aside > .part:not(.part-card):not(.part-stack):not(.part-text):not(.part-diagram) {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+.desk-next .part {
+  padding: 0 !important;
+}
+@media (min-width: 900px) {
+  /* the renderer adds a plain wrapper between the frame and the screen */
+  .app.has-screen .screen-wrap > div {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+/* the dock: the groove knobs, compact and side by side */
+.desk-dock .part {
+  padding: 10px 14px !important;
+  border-radius: 14px !important;
+  background: var(--bg-2) !important;
+  border: 1px solid var(--line) !important;
+}
+.desk-knob:has(.part-metronome) {
+  flex: 0.55 1 0;
+}
+.desk-dock .strumgrid {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.desk-dock .strumgrid .part-row {
+  margin: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  flex: none;
+}
+.desk-dock .strum-cells {
+  flex: 1;
+}
+.desk-dock .scell {
+  min-height: 0;
+  height: 46px;
+  padding: 4px 0;
+}
+.desk-dock .tempo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 14px;
+}
+.desk-dock .tempo-read {
+  grid-row: span 2;
+  margin: 0;
+}
+.desk-dock .tempo-pend,
+.desk-dock .tempo-scale {
+  display: none;
+}
+.desk-dock .tempo-num {
+  font-size: 36px;
+}
+.desk-dock .tempo-ctl {
+  margin: 0;
+}
+.desk-dock .tempo .ramp {
+  justify-self: start;
+  margin: 0;
+  font-size: 12px;
+}
+.desk-dock .metronome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.desk-dock .metronome .part-row {
+  margin: 0;
+}
+.desk-dock .metronome .part-hint {
+  display: none;
+}
+@media (min-width: 900px) {
+  .desk-stage {
+    overflow: hidden;
+  }
+  /* the open tab shrinks to the stage and scrolls inside it; the tabs and the next steps stay in view */
+  .desk-slot:not([hidden]) {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+  .desk-tabs {
+    flex: none;
+  }
+  .desk-stage .tile {
+    min-height: 58px;
+  }
+  .desk-stage .tiles:not(.charts) {
+    gap: 6px;
+    padding: 8px;
+  }
+}

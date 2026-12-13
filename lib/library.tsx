@@ -1,7 +1,7 @@
 "use client";
 // The Woodshed part library: small generic music parts the model composes into screens.
 import { createLibrary, defineComponent, reactive, useIsStreaming, useStateField, useTriggerAction, action } from "@openuidev/react-lang";
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { z } from "zod/v4";
 import { ChordCheckView, TunerView } from "@/components/parts/listen";
 import { TabView } from "@/components/parts/tab";
@@ -57,25 +57,150 @@ const Screen = defineComponent({
     subtitle: z.string().optional(),
     tags: z.array(z.string()).optional(),
   }),
-  component: ({ props, renderNode }) => (
+  component: ({ props, renderNode }) => <ScreenDesk props={props} renderNode={renderNode} />,
+});
+
+// ---------------------------------------------------------------------------
+// The practice desk: one screen, no page scroll. The model picks the parts; where they sit follows from what
+// they are. What you play is the stage (tabs when there are several), the knobs that shape it are a dock along
+// the bottom, everything that supports it (charts, tips, the log) is a side column.
+
+type Node = { type?: string; typeName?: string; props?: Record<string, any>; statementId?: string };
+const STAGE = new Set(["ProgressionTimeline", "Tab", "ChangeChallenge", "FretQuiz", "TimingMeter", "ChordCheck", "Keyboard", "Fretboard"]); // the Tuner is a tool beside the work, in the side column
+const DOCK = new Set(["StrumGrid", "TempoSlider", "Metronome"]);
+const DRILLS = new Set(["ChangeChallenge", "FretQuiz", "TimingMeter"]); // SpeedTrainer rides beside the music, in the side column
+const isEl = (n: unknown): n is Node => !!n && typeof n === "object" && (n as Node).type === "element";
+const kids = (n: Node): Node[] => (Array.isArray(n.props?.children) ? n.props!.children.filter(isEl) : []);
+const typesIn = (n: Node): string[] => [n.typeName ?? "", ...kids(n).flatMap(typesIn)];
+
+/** A Card or Stack that mixes what you play with knobs is opened up, so each piece goes to its own place. */
+function flatten(n: Node, label?: string): { node: Node; label?: string }[] {
+  if ((n.typeName === "Card" || n.typeName === "Stack") && kids(n).length) {
+    const inner = kids(n).map((k) => typesIn(k));
+    const mixes = inner.some((t) => t.some((x) => STAGE.has(x))) && inner.some((t) => !t.some((x) => STAGE.has(x)));
+    const allDock = inner.every((t) => t.every((x) => DOCK.has(x) || x === "Stack"));
+    if (mixes || allDock) return kids(n).flatMap((k, i) => flatten(k, i === 0 ? (label ?? n.props?.title) : undefined));
+  }
+  return [{ node: n, label }];
+}
+
+function region(n: Node): "stage" | "dock" | "next" | "side" {
+  if (n.typeName === "NextSteps") return "next";
+  const t = typesIn(n);
+  if (t.some((x) => STAGE.has(x))) return "stage";
+  if (t.every((x) => DOCK.has(x) || x === "Stack")) return "dock";
+  return "side";
+}
+
+function stageLabel(n: Node, label?: string): string {
+  const p = n.props ?? {};
+  if (label) return label;
+  switch (n.typeName) {
+    case "ProgressionTimeline":
+    case "Tab":
+      return p.title || (n.typeName === "Tab" ? "Tab" : "Progression");
+    case "Card":
+      return p.title || "Practice";
+    case "ChangeChallenge":
+      return "One-minute changes";
+    case "FretQuiz":
+      return "Note quiz";
+    case "TimingMeter":
+      return "Timing";
+    case "SpeedTrainer":
+      return "Speed trainer";
+    case "ChordCheck":
+      return `Check ${p.chord ?? "a chord"}`;
+    case "Tuner":
+      return "Tuner";
+    case "Fretboard":
+      return "On the neck";
+    case "Keyboard":
+      return "Keys";
+    default:
+      return n.typeName ?? "Part";
+  }
+}
+
+function ScreenDesk({ props, renderNode }: { props: any; renderNode: (n: unknown) => ReactNode }) {
+  const all: Node[] = (Array.isArray(props.children) ? props.children : []).filter(isEl);
+  // the model's one-line intro joins the head
+  const lead = all[0]?.typeName === "Text" && all[0].props?.variant === "lead" ? all[0] : null;
+  const pieces = all.filter((n) => n !== lead).flatMap((n) => flatten(n));
+  const stage = pieces.filter((x) => region(x.node) === "stage");
+  const dock = pieces.filter((x) => region(x.node) === "dock");
+  const next = pieces.filter((x) => region(x.node) === "next");
+  const side = pieces.filter((x) => region(x.node) === "side");
+  // a screen that holds a drill opens on it: the drill is what the question was about ("my strumming rushes")
+  const drillAt = stage.findIndex((x) => typesIn(x.node).some((t) => DRILLS.has(t)));
+  const [tab, setTab] = useState<number | null>(null);
+  const cur = Math.min(tab ?? Math.max(0, drillAt), Math.max(0, stage.length - 1));
+  const key = (x: { node: Node }, i: number) => x.node.statementId ?? `${x.node.typeName}-${i}`;
+  return (
     <section className="screen" aria-label={props.title}>
       <header className="screen-head">
         <h2 className="screen-title">{props.title}</h2>
-        {props.subtitle && <p className="screen-sub">{props.subtitle}</p>}
         {!!props.tags?.length && (
           <ul className="tags" aria-label="Tags">
-            {props.tags.slice(0, 5).map((t, i) => (
+            {props.tags.slice(0, 5).map((t: string, i: number) => (
               <li key={i} className="tag">
                 {t}
               </li>
             ))}
           </ul>
         )}
+        {(props.subtitle || lead) && (
+          <p className="screen-sub">
+            {props.subtitle}
+            {lead && <span className="screen-lead"> {String(lead.props?.text ?? "")}</span>}
+          </p>
+        )}
       </header>
-      <div className="screen-body">{renderNode(props.children)}</div>
+      <div className={`screen-body desk ${side.length ? "has-side" : ""} ${dock.length ? "has-dock" : ""}`}>
+        <div className="desk-stage">
+          {stage.length > 1 && (
+            <div className="desk-tabs" role="tablist" aria-label="What to practise">
+              {stage.map((x, i) => (
+                <button key={key(x, i)} role="tab" aria-selected={i === cur} className={i === cur ? "on" : ""} onClick={() => setTab(i)}>
+                  {stageLabel(x.node, x.label)}
+                </button>
+              ))}
+            </div>
+          )}
+          {stage.map((x, i) => (
+            // hidden, not unmounted: a drill keeps its count and the timeline its place while you look at another tab
+            <div key={key(x, i)} className="desk-slot" role={stage.length > 1 ? "tabpanel" : undefined} hidden={i !== cur}>
+              {renderNode(x.node)}
+            </div>
+          ))}
+          {next.map((x, i) => (
+            <div key={key(x, i)} className="desk-next">
+              {renderNode(x.node)}
+            </div>
+          ))}
+        </div>
+        {side.length > 0 && (
+          <aside className="desk-side" aria-label="Also on this screen">
+            {side.map((x, i) => (
+              <div key={key(x, i)} className="desk-aside">
+                {renderNode(x.node)}
+              </div>
+            ))}
+          </aside>
+        )}
+        {dock.length > 0 && (
+          <div className="desk-dock" aria-label="Groove">
+            {dock.map((x, i) => (
+              <div key={key(x, i)} className="desk-knob">
+                {renderNode(x.node)}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </section>
-  ),
-});
+  );
+}
 
 const Stack = defineComponent({
   name: "Stack",

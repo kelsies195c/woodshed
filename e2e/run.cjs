@@ -57,8 +57,11 @@ const state = (page) =>
   }));
 
 async function playCheck(page) {
-  const btn = page.locator(".playbig").first();
-  if (!(await btn.count())) return { played: false, reason: "no timeline" };
+  if (!(await page.locator(".playbig").count())) return { played: false, reason: "no timeline" };
+  // the timeline may sit on a stage tab that is not open (a drill screen opens on the drill)
+  const tabs = page.locator(".desk-tabs button");
+  for (let i = 0; i < (await tabs.count()) && !(await page.locator(".playbig:visible").count()); i++) await tabs.nth(i).click();
+  const btn = page.locator(".playbig:visible").first();
   await btn.click();
   await page.waitForTimeout(4800);
   const p = await page.evaluate(() => {
