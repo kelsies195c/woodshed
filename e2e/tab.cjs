@@ -19,9 +19,9 @@ const fail = (m) => {
   await page.waitForTimeout(1000);
   await page.click(".tab .playbig");
   await page.waitForTimeout(2600); // count-in at 140 is 1.7 s
-  const x1 = await page.evaluate(() => document.querySelector(".tab-cursor")?.getAttribute("transform"));
+  const x1 = await page.evaluate(() => document.querySelector(".flow svg > g")?.getAttribute("transform"));
   await page.waitForTimeout(300);
-  const playing = await page.evaluate(() => ({ mode: window.__wsEngine?.state.mode, bpm: window.__wsEngine?.state.bpm, lit: document.querySelectorAll(".tab-ev.on").length, x: document.querySelector(".tab-cursor")?.getAttribute("transform") }));
+  const playing = await page.evaluate(() => ({ mode: window.__wsEngine?.state.mode, bpm: window.__wsEngine?.state.bpm, lit: document.querySelectorAll(".flow-ev.on").length, x: document.querySelector(".flow svg > g")?.getAttribute("transform") }));
   if (playing.mode !== "tab" || playing.bpm !== 140) fail("not playing the tab: " + JSON.stringify(playing));
   if (x1 === playing.x) fail("cursor did not move");
   if (playing.lit < 1) fail("no lit note under the cursor");
@@ -29,11 +29,11 @@ const fail = (m) => {
   await page.waitForTimeout(200);
   const half = await page.evaluate(() => window.__wsEngine?.state.bpm);
   if (half !== 70) fail("50% should be 70 bpm, got " + half);
-  const hits = page.locator(".tab-hit");
+  const hits = page.locator(".tab-map button");
   await hits.nth(1).click();
   await hits.nth(2).click({ modifiers: ["Shift"] });
   await page.waitForTimeout(400);
-  const loop = await page.evaluate(() => ({ range: window.__wsEngine?.state.loopRange, sub: document.querySelector(".tab .timeline-sub")?.textContent, sel: document.querySelectorAll(".tab-sel").length }));
+  const loop = await page.evaluate(() => ({ range: window.__wsEngine?.scheduler?.spec.loopRange, sub: document.querySelector(".tab .timeline-sub")?.textContent, sel: document.querySelectorAll(".tab-map .sel").length }));
   if (JSON.stringify(loop.range) !== "[1,2]") fail("loop range " + JSON.stringify(loop));
   const result = { playing, half, loop };
   if (process.env.LIVE) {
@@ -45,7 +45,7 @@ const fail = (m) => {
     result.live = await page.evaluate(() => ({
       title: document.querySelector(".screen-title")?.textContent,
       tab: !!document.querySelector(".tab-row"),
-      bars: document.querySelectorAll(".tab-hit").length,
+      bars: document.querySelectorAll(".tab-map button").length,
       text: [...document.querySelectorAll(".screen p, .text")].map((e) => e.textContent).join(" | ").slice(0, 400),
       calls: document.body.innerText.match(/Model calls\s*(\d+)/)?.[1],
     }));

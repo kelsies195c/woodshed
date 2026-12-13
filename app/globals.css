@@ -3060,3 +3060,171 @@ kbd {
     animation: none;
   }
 }
+
+/* ---------------------------------------------------------------- tab: flowing view */
+.flow {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  background:
+    radial-gradient(90% 120% at 22% 50%, rgba(244, 201, 93, 0.07), transparent 60%),
+    linear-gradient(180deg, rgba(255, 230, 190, 0.05), rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.3)),
+    linear-gradient(90deg, #1d130d, #2a1b12 55%, #1f150e);
+  box-shadow:
+    inset 0 0 0 1px rgba(240, 224, 200, 0.08),
+    inset 0 -30px 40px -30px rgba(0, 0, 0, 0.7),
+    0 18px 40px -24px rgba(0, 0, 0, 0.9);
+  -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, #000 88%, transparent);
+}
+.flow svg {
+  display: block;
+}
+.flow-string {
+  stroke: #cdbfa8;
+  stroke-opacity: 0.55;
+  transform-box: fill-box;
+  transition: stroke 0.12s, stroke-opacity 0.12s;
+}
+.flow-string.wound {
+  stroke: #b89668;
+  stroke-opacity: 0.7;
+}
+.flow-string.ringing {
+  stroke: var(--c);
+  stroke-opacity: 1;
+  filter: drop-shadow(0 0 4px var(--c));
+  animation: vibY 0.05s linear infinite alternate;
+  --level: 1;
+}
+.flow-nut {
+  fill: #140d08;
+}
+.flow-name {
+  font-size: 13px;
+  font-weight: 700;
+  fill: var(--c);
+}
+.flow-bar {
+  stroke: rgba(240, 224, 200, 0.16);
+  stroke-width: 1.5;
+}
+.flow-num {
+  font-size: 11px;
+  font-weight: 700;
+  fill: rgba(240, 224, 200, 0.45);
+}
+.flow-beat {
+  fill: rgba(240, 224, 200, 0.22);
+}
+.flow-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+.flow-hit:hover {
+  fill: rgba(255, 255, 255, 0.025);
+}
+.flow-tail {
+  fill: var(--c);
+  fill-opacity: 0.32;
+}
+.flow-tail.pm {
+  fill-opacity: 0.16;
+  stroke: var(--c);
+  stroke-opacity: 0.5;
+  stroke-dasharray: 3 3;
+}
+.flow-tail.ring {
+  fill-opacity: 0.45;
+}
+.flow-stone {
+  fill: var(--c);
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.flow-stone.pm {
+  fill: color-mix(in srgb, var(--c) 62%, #1d130d);
+}
+.flow-stone.dead {
+  fill: #6d6257;
+}
+.flow-fret {
+  font-size: 15px;
+  font-weight: 800;
+  fill: #1a110a;
+  pointer-events: none;
+}
+.flow-chord {
+  stroke: rgba(240, 224, 200, 0.4);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.flow-pm {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  fill: rgba(240, 224, 200, 0.5);
+}
+.flow-ev,
+.flow-num,
+.flow-beat,
+.flow-bar {
+  pointer-events: none;
+}
+.flow-ev.done {
+  opacity: 0.32;
+}
+.flow-ev.on .flow-stone {
+  stroke: #fff6e0;
+  stroke-width: 2.5;
+  filter: drop-shadow(0 0 10px var(--c)) drop-shadow(0 0 3px #fff);
+  animation: flowhit 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes flowhit {
+  from {
+    transform: scale(1.35);
+  }
+}
+.flow-now {
+  stroke: #f4c95d;
+  stroke-width: 3;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px rgba(244, 201, 93, 0.9));
+}
+.flow-burst {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: flowburst 0.45s ease-out forwards;
+}
+@keyframes flowburst {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+.tab-view {
+  margin-left: auto;
+}
+.tab-view + .tab-speed {
+  margin-left: 0;
+}
+.tab-stage .flow + .tab-paper[hidden] {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-string.ringing,
+  .flow-ev.on .flow-stone,
+  .flow-burst {
+    animation: none;
+  }
+}

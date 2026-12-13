@@ -18,6 +18,7 @@ import {
 import { parseTab, tabTokens, type TabInstrument } from "@/lib/tab";
 import { STRING_NAMES } from "@/lib/theory";
 import { PlayIcon, StopIcon } from "./music";
+import { TabFlow } from "./tabflow";
 
 const BAR = 250; // viewBox width of one bar, so a phone row (one bar) reads as large as a desktop one
 const LEFT = 20; // room for string names
@@ -62,6 +63,14 @@ export function TabView({
   const { announce } = useScreen();
   const [speed, setSpeed] = useState(1);
   const [sel, setSel] = useState<[number, number] | null>(null);
+  // the range the engine is looping, so the flowing view can lay out exactly that stretch
+  const [run, setRun] = useState<[number, number] | null>(null);
+  const [view, setView] = useState<"flow" | "sheet">("flow");
+  const [startBar, setStartBar] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+      setView("sheet");
+  }, []);
   const anchor = useRef<number | null>(null);
 
   // rows: as many bars per row as fit
@@ -121,7 +130,12 @@ export function TabView({
     });
   }, [id, label, bars.length, sel]);
 
-  const toggle = () => (mine ? stop() : play(spec(undefined, sel)));
+  const go = (r: [number, number]) => {
+    setRun(r);
+    setStartBar(r[0]);
+    play(spec(undefined, r));
+  };
+  const toggle = () => (mine ? stop() : go(sel ?? [startBar, bars.length - 1]));
   const setPace = (k: number) => {
     setSpeed(k);
     const bpm = Math.round(tempo * k);
@@ -136,14 +150,12 @@ export function TabView({
       ];
       setSel(r);
       announce(`Looping bars ${r[0] + 1} to ${r[1] + 1}`);
-      if (mine) setLive((e) => e.setLoopRange(r), { loopRange: r });
-      else play(spec(undefined, r));
+      go(r);
       return;
     }
     anchor.current = b;
     setSel(null);
-    if (mine) getEngine()?.setLoopRange(null);
-    play(spec(b));
+    go([b, bars.length - 1]);
   };
 
   // the cursor: one line per row, only the playing row's is shown, moved every frame on the audio clock
@@ -218,6 +230,19 @@ export function TabView({
                   : "Click a bar to play from it, shift-click another to loop"}
           </span>
         </div>
+        <div className="seg tab-view" role="radiogroup" aria-label="View">
+          {(["flow", "sheet"] as const).map((v) => (
+            <button
+              key={v}
+              role="radio"
+              aria-checked={view === v}
+              className={view === v ? "on" : ""}
+              onClick={() => setView(v)}
+            >
+              {v === "flow" ? "Flow" : "Sheet"}
+            </button>
+          ))}
+        </div>
         <div className="seg tab-speed" role="radiogroup" aria-label="Speed">
           {SPEEDS.map((k) => (
             <button
@@ -252,7 +277,22 @@ export function TabView({
             {counting}
           </div>
         )}
-        <div className="tab-paper" ref={box}>
+        {view === "flow" && (
+          <TabFlow
+            bars={bars}
+            barLen={barLen}
+            beats={beats}
+            nStr={nStr}
+            names={names}
+            mine={mine}
+            range={run}
+            curBar={curBar}
+            curSlot={curSlot}
+            start={sel?.[0] ?? startBar}
+            onBar={clickBar}
+          />
+        )}
+        <div className="tab-paper" ref={box} hidden={view !== "sheet"}>
           {rows.map((row, ri) => (
             <svg
               key={ri}
