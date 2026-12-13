@@ -11,14 +11,14 @@ ev = {t: json.load(open(os.path.join(here, "takes", t, "events.json"))) for t in
 
 # name, take, segments [from, to], crop (CSS px), px per CSS px in the clip
 PLAN = [
-    ("hook", "blues", [[3.0, 6.3], [8.0, 12.7]], [0, 0, 1280, 900], 1.5),
-    ("card1", "blues", [[12.7, 15.1]], None, 0),  # sentence card; the groove keeps playing under it
+    ("hook", "blues", [[3.0, 6.3], [8.0, 9.2], [11.2, 14.5]], [0, 0, 1280, 900], 1.5),
+    ("card1", "blues", [[14.5, 16.9]], None, 0),  # sentence card; the groove keeps playing under it
     ("tempo", "blues", [[17.0, 25.3]], [0, 72, 984, 828], 1.6),
     ("program", "blues", [[31.8, 35.9]], [0, 0, 1280, 900], 1.5),
     ("switch", "switch", [[1.3, 3.2], [5.0, 6.0], [9.2, 13.4]], [0, 0, 1280, 900], 1.5),
-    ("check", "check", [[2.2, 4.5], [6.0, 10.6]], [0, 0, 1280, 900], 1.6),
+    ("check", "check", [[3.4, 4.6], [5.9, 10.6]], [0, 0, 1280, 900], 1.6),
     ("uke", "switch", [[15.3, 18.2], [21.5, 25.2]], [0, 72, 984, 828], 1.5),
-    ("pin", "switch", [[27.0, 29.9], [31.8, 36.4]], [0, 0, 1280, 900], 1.5),
+    ("pin", "switch", [[27.0, 29.9], [31.8, 37.4]], [0, 0, 1280, 900], 1.5),
     ("phone", "phone", [[3.6, 5.4], [10.7, 16.8]], [0, 0, 390, 844], 1.25),
 ]
 beats, at = {}, 0.0
@@ -53,7 +53,7 @@ vo = {
     "l1": beats["card1"]["at"] - 0.15,
     "l2": film_t("tempo", mark("blues", "tempo-start")) - 0.5,
     "l3": beats["program"]["at"] + 0.2,
-    "l4": beats["switch"]["at"] + 0.3,
+    "l4": beats["switch"]["at"] + 0.55,
     "l5": film_t("check", mark("check", "mic")) + 0.1,
     "l6": beats["uke"]["at"] + 0.2,
     "l7": beats["pin"]["at"] + 0.4,

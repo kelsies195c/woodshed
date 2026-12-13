@@ -1,6 +1,6 @@
 node_modules/
 .next/
-out/
+/out/
 *.tsbuildinfo
 next-env.d.ts
 .env*
@@ -11,8 +11,10 @@ video/takes/
 video/film/node_modules
 video/film/public/clips/
 video/out/*.mp4
+!video/out/woodshed-demo.mp4
 video/out/*.wav
 video/vo/out/
 video/audio/
 *.log
 video/vo/*.wav
+video/work/
