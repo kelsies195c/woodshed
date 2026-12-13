@@ -14,7 +14,8 @@ export async function setup(name, { w = 1280, h = 900, theme = "dark", dpr = 2, 
   const dir = `${HERE}takes/${name}`;
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(`${dir}/frames`, { recursive: true });
-  const micArgs = mic ? ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${mic}`] : [];
+  // mic: a WAV path for Chromium's fake capture, or true for its default fake device (a beep nobody hears)
+  const micArgs = mic ? ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", ...(typeof mic === "string" ? [`--use-file-for-fake-audio-capture=${mic}`] : [])] : [];
   const browser = await chromium.launch({ headless: true, args: ["--mute-audio", "--hide-scrollbars", "--autoplay-policy=no-user-gesture-required", `--force-device-scale-factor=${dpr}`, ...micArgs] });
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, colorScheme: theme, isMobile: w < 600, hasTouch: false });
   await ctx.addInitScript(`(() => {
@@ -29,6 +30,13 @@ export async function setup(name, { w = 1280, h = 900, theme = "dark", dpr = 2, 
       requestAnimationFrame(watch);
     };
     requestAnimationFrame(watch);
+    // The app's own footer counter (it counts every model call, a server-side repair round included): epoch ms of each change.
+    window.__callTicks = [];
+    new MutationObserver(() => {
+      const n = Number(document.querySelector('.tp-calls')?.getAttribute('data-calls') ?? 0);
+      const last = window.__callTicks[window.__callTicks.length - 1];
+      if (!last || last[1] !== n) window.__callTicks.push([performance.timeOrigin + performance.now(), n]);
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-calls'], childList: true });
     const mk = () => {
       if (document.getElementById('__cur')) return;
       const c = document.createElement('div');
@@ -57,7 +65,7 @@ export async function setup(name, { w = 1280, h = 900, theme = "dark", dpr = 2, 
       let kind = "screen", q = "", replay = false;
       try {
         const b = JSON.parse(r.postData() || "{}");
-        kind = b.mode === "edit" ? "edit" : "screen";
+        kind = b.current ? "edit" : "screen"; // a follow-up sends the current program along
         q = b.question ?? "";
       } catch {}
       log({ type: "call", kind, q, replay });
@@ -133,12 +141,15 @@ export async function setup(name, { w = 1280, h = 900, theme = "dark", dpr = 2, 
       return { timeOrigin: performance.timeOrigin, outputLatency: e?.ctx?.outputLatency ?? 0, baseLatency: e?.ctx?.baseLatency ?? 0, log: window.__wsOffline?.log() ?? [], beats: window.__beats ?? [], history: (e?.scheduler?.history ?? []).map((s) => ({ time: s.time, accent: s.accent, beatStart: s.beatStart, countIn: s.countIn })) };
     });
     fs.writeFileSync(`${dir}/audio.json`, JSON.stringify(audio));
+    for (const [ms, n] of await page.evaluate(() => window.__callTicks ?? [])) ev.push({ t: ms / 1000, type: "counter", n });
+    ev.sort((a, b) => a.t - b.t);
     fs.writeFileSync(`${dir}/frames.txt`, frames.map((f) => f.join(" ")).join("\n") + "\n");
     fs.writeFileSync(`${dir}/events.jsonl`, ev.map((e) => JSON.stringify(e)).join("\n") + "\n");
     fs.writeFileSync(`${dir}/meta.json`, JSON.stringify({ w, h, dpr, theme }));
     await browser.close();
     const calls = ev.filter((e) => e.type === "call");
-    console.log(`${name}: ${frames.length} frames, ${calls.filter((c) => !c.replay).length} model request(s), ${calls.filter((c) => c.replay).length} recorded answer(s)`);
+    const counter = ev.filter((e) => e.type === "counter").map((e) => e.n);
+    console.log(`${name}: ${frames.length} frames, ${calls.length} model request(s), footer counter ${counter.join(" -> ") || "0"}`);
   };
   return { page, mark, start, stop, cur, scroll, done, data, rects, log, dir };
 }
