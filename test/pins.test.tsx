@@ -29,7 +29,7 @@ describe("pins", () => {
       createElement(Renderer as any, { response: pin.program, library, toolProvider: tools, initialState: pin.state, isStreaming: false }),
     );
     expect(html).toContain("12-Bar Blues in A");
-    expect(html).toContain("The Three Chords");
+    expect(html).toContain("10 bpm slower"); // its NextSteps
     // (The pinned $bpm reaching the slider is checked in the browser run, e2e/run.cjs.)
     expect(fetchSpy).not.toHaveBeenCalled();
 

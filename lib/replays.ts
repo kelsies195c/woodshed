@@ -14,6 +14,8 @@ export interface Replay {
   model: string;
   recordedAt: string;
   chunks: ReplayChunk[];
+  /** The server's tidy-up of the streamed answer (a part it forgot to list, put on the screen), as sent live. */
+  final?: string;
   followups?: ReplayStep[];
 }
 
@@ -31,4 +33,4 @@ import timing from "@/replays/timing.json";
 
 export const REPLAYS: Replay[] = [blues, speedBlues, switchCG, playAlong, riff, fretNotes, timing, pentatonic, easierF, sadD, rising] as Replay[];
 
-export const replayText = (r: { chunks: ReplayChunk[] }) => r.chunks.map((c) => c.d).join("");
+export const replayText = (r: { chunks: ReplayChunk[]; final?: string }) => r.final ?? r.chunks.map((c) => c.d).join("");

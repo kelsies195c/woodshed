@@ -99,7 +99,7 @@ async function open(wav, program, title, init) {
     // calibrate on eight strums, then the same strums read as on time
     await page.getByRole("button", { name: "Calibrate" }).click();
     await page.waitForTimeout(8000);
-    await page.waitForTimeout(3500);
+    await page.waitForTimeout(6000);
     out.timing = await page.evaluate(() => ({ latency: localStorage.getItem("woodshed.latency"), ms: [...document.querySelectorAll(".timing-dot")].map((d) => Number(d.dataset.ms)), hits: document.querySelectorAll(".timing-dot").length, backing: window.__wsEngine.state.backing, read: document.querySelector(".timing-read b")?.textContent }));
     if (shots) await page.screenshot({ path: `${shots}-timing.png` });
     await browser.close();

@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-13T13:35:24.167Z",
+  "ranAt": "2026-12-13T14:30:06.657Z",
   "results": [
     {
       "id": "blues",
@@ -8,17 +8,11 @@
       "parts": [
         "part-text",
         "part-timeline",
+        "part-drill",
         "part-stack",
         "part-strum",
         "part-tempo",
-        "part-metronome",
-        "part-card",
-        "part-stack",
-        "part-diagram",
-        "part-diagram",
-        "part-diagram",
-        "part-card",
-        "part-log"
+        "part-next"
       ],
       "changed": [],
       "notice": "",
@@ -32,7 +26,7 @@
         "lit": true,
         "stoppedByKey": true
       },
-      "followup": "make it faster",
+      "followup": "10 bpm slower",
       "followupChanged": [
         "feel"
       ],
@@ -42,7 +36,7 @@
     {
       "id": "play-along",
       "width": 1440,
-      "title": "Play G, C, D — graded",
+      "title": "Grade G, C, D changes",
       "parts": [
         "part-text",
         "part-timeline",
@@ -50,8 +44,12 @@
         "part-chordcheck",
         "part-chordcheck",
         "part-chordcheck",
-        "part-counter",
-        "part-tempo"
+        "part-card",
+        "part-log",
+        "part-next",
+        "part-stack",
+        "part-tempo",
+        "part-metronome"
       ],
       "changed": [],
       "notice": "",
@@ -65,6 +63,11 @@
         "lit": true,
         "stoppedByKey": true
       },
+      "followup": "10 bpm slower",
+      "followupChanged": [
+        "feel"
+      ],
+      "followupTitle": "Grade G, C, D changes",
       "modelCalls": 0
     },
     {
@@ -74,27 +77,35 @@
       "parts": [
         "part-text",
         "part-tab",
+        "part-stack",
+        "part-strum",
         "part-tempo",
-        "part-metronome"
+        "part-metronome",
+        "part-next"
       ],
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
-      "tempo": "72",
+      "tempo": "60",
       "play": {
         "playing": true,
         "chord": "",
         "countIn": false,
-        "bpm": 72,
+        "bpm": 60,
         "lit": false,
         "stoppedByKey": true
       },
+      "followup": "10 bpm faster",
+      "followupChanged": [
+        "feel"
+      ],
+      "followupTitle": "Palm-Muted Gallop Riff",
       "modelCalls": 0
     },
     {
       "id": "switch-c-g",
       "width": 1440,
-      "title": "C to G, clean switch",
+      "title": "C to G, clean",
       "parts": [
         "part-text",
         "part-stack",
@@ -105,40 +116,41 @@
         "part-stack",
         "part-strum",
         "part-tempo",
-        "part-drill"
+        "part-drill",
+        "part-next"
       ],
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
-      "tempo": "60",
+      "tempo": "56",
       "play": {
         "playing": true,
         "chord": "C",
         "countIn": false,
-        "bpm": 60,
+        "bpm": 56,
         "lit": true,
         "stoppedByKey": true
       },
-      "followup": "switch to ukulele",
+      "followup": "Harder: C, G, Am",
       "followupChanged": [
-        "shapes",
-        "drill",
-        "reps"
+        "reps",
+        "next"
       ],
-      "followupTitle": "C to G, clean switch",
+      "followupTitle": "C to G, clean",
       "modelCalls": 0
     },
     {
       "id": "speed-blues",
       "width": 1440,
-      "title": "12-Bar Blues in A",
+      "title": "12-Bar Blues in A, 70→100",
       "parts": [
         "part-timeline",
         "part-drill",
         "part-drill",
         "part-stack",
         "part-strum",
-        "part-tempo"
+        "part-tempo",
+        "part-next"
       ],
       "changed": [],
       "notice": "",
@@ -152,18 +164,24 @@
         "lit": true,
         "stoppedByKey": true
       },
+      "followup": "Straight feel",
+      "followupChanged": [
+        "feel",
+        "next"
+      ],
+      "followupTitle": "12-Bar Blues in A, 70→100",
       "modelCalls": 0
     },
     {
       "id": "fret-notes",
       "width": 1440,
-      "title": "Learn Low E and A Strings",
+      "title": "Learn Notes on Low E and A",
       "parts": [
         "part-text",
         "part-card",
         "part-fretboard",
         "part-drill",
-        "part-timer"
+        "part-next"
       ],
       "changed": [],
       "notice": "",
@@ -173,33 +191,43 @@
         "played": false,
         "reason": "no timeline"
       },
+      "followup": "Add the D string",
+      "followupChanged": [
+        "quiz"
+      ],
+      "followupTitle": "Learn Notes on Low E and A",
       "modelCalls": 0
     },
     {
       "id": "timing",
       "width": 1440,
-      "title": "Keep Time, Don't Rush",
+      "title": "Keep Time with Strumming",
       "parts": [
         "part-text",
         "part-timeline",
         "part-stack",
         "part-strum",
-        "part-metronome",
+        "part-tempo",
         "part-drill",
-        "part-tempo"
+        "part-next"
       ],
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
-      "tempo": "60",
+      "tempo": "66",
       "play": {
         "playing": true,
         "chord": "C",
         "countIn": false,
-        "bpm": 60,
+        "bpm": 66,
         "lit": true,
         "stoppedByKey": true
       },
+      "followup": "10 bpm slower",
+      "followupChanged": [
+        "feel"
+      ],
+      "followupTitle": "Keep Time with Strumming",
       "modelCalls": 0
     },
     {
@@ -213,8 +241,9 @@
         "part-timeline",
         "part-stack",
         "part-strum",
+        "part-metronome",
         "part-tempo",
-        "part-metronome"
+        "part-next"
       ],
       "changed": [],
       "notice": "",
@@ -228,6 +257,12 @@
         "lit": true,
         "stoppedByKey": true
       },
+      "followup": "Try Box 2",
+      "followupChanged": [
+        "scale",
+        "next"
+      ],
+      "followupTitle": "A Minor Pentatonic for Solos",
       "modelCalls": 0
     },
     {
@@ -241,33 +276,8 @@
         "part-diagram",
         "part-diagram",
         "part-timeline",
-        "part-chordcheck"
-      ],
-      "changed": [],
-      "notice": "",
-      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
-      "tempo": "",
-      "play": {
-        "playing": true,
-        "chord": "F",
-        "countIn": false,
-        "bpm": 72,
-        "lit": true,
-        "stoppedByKey": true
-      },
-      "modelCalls": 0
-    },
-    {
-      "id": "sad-d",
-      "width": 1440,
-      "title": "Sad and Pretty in D",
-      "parts": [
-        "part-text",
-        "part-timeline",
-        "part-pick",
         "part-tempo",
-        "part-card",
-        "part-fretboard"
+        "part-next"
       ],
       "changed": [],
       "notice": "",
@@ -275,12 +285,50 @@
       "tempo": "68",
       "play": {
         "playing": true,
-        "chord": "D",
+        "chord": "F",
         "countIn": false,
         "bpm": 68,
         "lit": true,
         "stoppedByKey": true
       },
+      "followup": "Try Fmaj7",
+      "followupChanged": [
+        "play",
+        "next"
+      ],
+      "followupTitle": "Easier F Chord",
+      "modelCalls": 0
+    },
+    {
+      "id": "sad-d",
+      "width": 1440,
+      "title": "Sad & Pretty in D",
+      "parts": [
+        "part-text",
+        "part-timeline",
+        "part-pick",
+        "part-tempo",
+        "part-card",
+        "part-fretboard",
+        "part-next"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "tempo": "64",
+      "play": {
+        "playing": true,
+        "chord": "Dm",
+        "countIn": false,
+        "bpm": 64,
+        "lit": true,
+        "stoppedByKey": true
+      },
+      "followup": "Slower: 50 bpm",
+      "followupChanged": [
+        "tempo"
+      ],
+      "followupTitle": "Sad & Pretty in D",
       "modelCalls": 0
     },
     {
@@ -290,16 +338,10 @@
       "parts": [
         "part-text",
         "part-timeline",
+        "part-stack",
         "part-strum",
         "part-tempo",
-        "part-metronome",
-        "part-card",
-        "part-stack",
-        "part-diagram",
-        "part-diagram",
-        "part-diagram",
-        "part-diagram",
-        "part-diagram"
+        "part-next"
       ],
       "changed": [],
       "notice": "",
@@ -313,6 +355,11 @@
         "lit": true,
         "stoppedByKey": true
       },
+      "followup": "10 bpm slower",
+      "followupChanged": [
+        "feel"
+      ],
+      "followupTitle": "House of the Rising Sun",
       "modelCalls": 0
     },
     {
@@ -329,23 +376,17 @@
       "parts": [
         "part-text",
         "part-timeline",
+        "part-drill",
         "part-stack",
         "part-strum",
         "part-tempo",
-        "part-metronome",
-        "part-card",
-        "part-stack",
-        "part-diagram",
-        "part-diagram",
-        "part-diagram",
-        "part-card",
-        "part-log"
+        "part-next"
       ],
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
       "tempo": "72",
-      "followup": "make it faster",
+      "followup": "10 bpm slower",
       "followupChanged": [
         "feel"
       ],
@@ -355,7 +396,7 @@
     {
       "id": "play-along",
       "width": 390,
-      "title": "Play G, C, D — graded",
+      "title": "Grade G, C, D changes",
       "parts": [
         "part-text",
         "part-timeline",
@@ -363,13 +404,22 @@
         "part-chordcheck",
         "part-chordcheck",
         "part-chordcheck",
-        "part-counter",
-        "part-tempo"
+        "part-card",
+        "part-log",
+        "part-next",
+        "part-stack",
+        "part-tempo",
+        "part-metronome"
       ],
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
       "tempo": "60",
+      "followup": "10 bpm slower",
+      "followupChanged": [
+        "feel"
+      ],
+      "followupTitle": "Grade G, C, D changes",
       "modelCalls": 0
     },
     {
@@ -379,19 +429,27 @@
       "parts": [
         "part-text",
         "part-tab",
+        "part-stack",
+        "part-strum",
         "part-tempo",
-        "part-metronome"
+        "part-metronome",
+        "part-next"
       ],
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
-      "tempo": "72",
+      "tempo": "60",
+      "followup": "10 bpm faster",
+      "followupChanged": [
+        "feel"
+      ],
+      "followupTitle": "Palm-Muted Gallop Riff",
       "modelCalls": 0
     },
     {
       "id": "switch-c-g",
       "width": 390,
-      "title": "C to G, clean switch",
+      "title": "C to G, clean",
       "parts": [
         "part-text",
         "part-stack",
@@ -402,73 +460,90 @@
         "part-stack",
         "part-strum",
         "part-tempo",
-        "part-drill"
+        "part-drill",
+        "part-next"
       ],
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
-      "tempo": "60",
-      "followup": "switch to ukulele",
+      "tempo": "56",
+      "followup": "Harder: C, G, Am",
       "followupChanged": [
-        "shapes",
-        "drill",
-        "reps"
+        "reps",
+        "next"
       ],
-      "followupTitle": "C to G, clean switch",
+      "followupTitle": "C to G, clean",
       "modelCalls": 0
     },
     {
       "id": "speed-blues",
       "width": 390,
-      "title": "12-Bar Blues in A",
+      "title": "12-Bar Blues in A, 70→100",
       "parts": [
         "part-timeline",
         "part-drill",
         "part-drill",
         "part-stack",
         "part-strum",
-        "part-tempo"
+        "part-tempo",
+        "part-next"
       ],
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
       "tempo": "70",
+      "followup": "Straight feel",
+      "followupChanged": [
+        "feel",
+        "next"
+      ],
+      "followupTitle": "12-Bar Blues in A, 70→100",
       "modelCalls": 0
     },
     {
       "id": "fret-notes",
       "width": 390,
-      "title": "Learn Low E and A Strings",
+      "title": "Learn Notes on Low E and A",
       "parts": [
         "part-text",
         "part-card",
         "part-fretboard",
         "part-drill",
-        "part-timer"
+        "part-next"
       ],
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
       "tempo": "",
+      "followup": "Add the D string",
+      "followupChanged": [
+        "quiz"
+      ],
+      "followupTitle": "Learn Notes on Low E and A",
       "modelCalls": 0
     },
     {
       "id": "timing",
       "width": 390,
-      "title": "Keep Time, Don't Rush",
+      "title": "Keep Time with Strumming",
       "parts": [
         "part-text",
         "part-timeline",
         "part-stack",
         "part-strum",
-        "part-metronome",
+        "part-tempo",
         "part-drill",
-        "part-tempo"
+        "part-next"
       ],
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
-      "tempo": "60",
+      "tempo": "66",
+      "followup": "10 bpm slower",
+      "followupChanged": [
+        "feel"
+      ],
+      "followupTitle": "Keep Time with Strumming",
       "modelCalls": 0
     },
     {
@@ -482,13 +557,20 @@
         "part-timeline",
         "part-stack",
         "part-strum",
+        "part-metronome",
         "part-tempo",
-        "part-metronome"
+        "part-next"
       ],
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
       "tempo": "72",
+      "followup": "Try Box 2",
+      "followupChanged": [
+        "scale",
+        "next"
+      ],
+      "followupTitle": "A Minor Pentatonic for Solos",
       "modelCalls": 0
     },
     {
@@ -502,30 +584,43 @@
         "part-diagram",
         "part-diagram",
         "part-timeline",
-        "part-chordcheck"
+        "part-tempo",
+        "part-next"
       ],
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
-      "tempo": "",
+      "tempo": "68",
+      "followup": "Try Fmaj7",
+      "followupChanged": [
+        "play",
+        "next"
+      ],
+      "followupTitle": "Easier F Chord",
       "modelCalls": 0
     },
     {
       "id": "sad-d",
       "width": 390,
-      "title": "Sad and Pretty in D",
+      "title": "Sad & Pretty in D",
       "parts": [
         "part-text",
         "part-timeline",
         "part-pick",
         "part-tempo",
         "part-card",
-        "part-fretboard"
+        "part-fretboard",
+        "part-next"
       ],
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
-      "tempo": "68",
+      "tempo": "64",
+      "followup": "Slower: 50 bpm",
+      "followupChanged": [
+        "tempo"
+      ],
+      "followupTitle": "Sad & Pretty in D",
       "modelCalls": 0
     },
     {
@@ -535,21 +630,20 @@
       "parts": [
         "part-text",
         "part-timeline",
+        "part-stack",
         "part-strum",
         "part-tempo",
-        "part-metronome",
-        "part-card",
-        "part-stack",
-        "part-diagram",
-        "part-diagram",
-        "part-diagram",
-        "part-diagram",
-        "part-diagram"
+        "part-next"
       ],
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
       "tempo": "68",
+      "followup": "10 bpm slower",
+      "followupChanged": [
+        "feel"
+      ],
+      "followupTitle": "House of the Rising Sun",
       "modelCalls": 0
     }
   ],

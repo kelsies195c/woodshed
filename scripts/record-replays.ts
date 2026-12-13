@@ -6,8 +6,8 @@ import { generate, type Event } from "../lib/server/generate";
 import schema from "../prompt/schema.json";
 
 const SET: { id: string; chip: string; question: string; followups?: string[] }[] = [
-  { id: "blues", chip: "12-bar blues in A", question: "Teach me a 12-bar blues in A", followups: ["make it faster"] },
-  { id: "switch-c-g", chip: "Fumbling C to G", question: "I keep fumbling the switch from C to G", followups: ["switch to ukulele"] },
+  { id: "blues", chip: "12-bar blues in A", question: "Teach me a 12-bar blues in A", },
+  { id: "switch-c-g", chip: "Fumbling C to G", question: "I keep fumbling the switch from C to G", },
   { id: "pentatonic", chip: "A minor pentatonic", question: "Show me the A minor pentatonic for solos" },
   { id: "easier-f", chip: "Easier F", question: "Easier way to play F?" },
   { id: "sad-d", chip: "Sad and pretty in D", question: "Something sad and pretty in D, fingerpicked" },
@@ -18,6 +18,15 @@ const SET: { id: string; chip: string; question: string; followups?: string[] }[
   { id: "fret-notes", chip: "Notes on the neck", question: "I don't know the notes on the low E and A strings" },
   { id: "timing", chip: "Strumming rushes", question: "My strumming keeps rushing, help me keep time" },
 ];
+
+function nextSteps(program: string): string[] {
+  const m = program.match(/NextSteps\((\[[^\]]*\])\)/);
+  try {
+    return m ? (JSON.parse(m[1]) as string[]) : [];
+  } catch {
+    return [];
+  }
+}
 
 async function capture(question: string, current?: string) {
   let chunks: { t: number; d: string }[] = [];
@@ -34,8 +43,8 @@ async function capture(question: string, current?: string) {
     else if (ev.t === "end") end = ev;
     else if (ev.t === "reset") console.log("  repair:", ev.reason.slice(0, 200));
   }
-  if (!end || end.fallback || replaced) throw new Error(`no valid answer for "${question}": ${JSON.stringify(end?.issues)}`);
-  return { chunks, repaired: end.repaired, ms: end.ms };
+  if (!end || end.fallback || (replaced && current)) throw new Error(`no valid answer for "${question}": ${JSON.stringify(end?.issues)}`);
+  return { chunks, repaired: end.repaired, ms: end.ms, final: replaced || undefined };
 }
 
 async function main() {
@@ -47,25 +56,32 @@ for (const r of SET) {
   for (let attempt = 1; ; attempt++) {
     try {
       main = await capture(r.question);
+      if (!nextSteps(main.final ?? main.chunks.map((c) => c.d).join("")).length) throw new Error("no NextSteps");
       break;
     } catch (e) {
       console.log(`  attempt ${attempt} failed: ${(e as Error).message.slice(0, 160)}`);
       if (attempt >= 3) throw e;
     }
   }
-  const text = main.chunks.map((c) => c.d).join("");
-  let program = text;
+  const text = main.final ?? main.chunks.map((c) => c.d).join("");
   const followups = [];
-  for (const q of r.followups ?? []) {
-    const f = await capture(q, program);
+  // Every tap on the screen's NextSteps gets a recorded answer, each an edit of the first screen.
+  for (const q of [...nextSteps(text).slice(0, 3), ...(r.followups ?? [])].filter((q, i, a) => a.indexOf(q) === i)) {
+    let f;
+    try {
+      f = await capture(q, text);
+    } catch (e) {
+      console.log("  followup failed", q, (e as Error).message.slice(0, 120));
+      continue;
+    }
     const patch = f.chunks.map((c) => c.d).join("");
-    program = applyEdit(program, patch);
+    const program = applyEdit(text, patch);
     console.log("  followup", q, guard(program, schema).ok);
     followups.push({ question: q, chunks: f.chunks, repaired: f.repaired });
   }
   writeFileSync(
     `replays/${r.id}.json`,
-    JSON.stringify({ id: r.id, chip: r.chip, question: r.question, model: process.env.OPENUI_LLM_MODEL, recordedAt: new Date().toISOString().slice(0, 10), repaired: main.repaired, chunks: main.chunks, followups }, null, 1) + "\n",
+    JSON.stringify({ id: r.id, chip: r.chip, question: r.question, model: process.env.OPENUI_LLM_MODEL, recordedAt: new Date().toISOString().slice(0, 10), repaired: main.repaired, chunks: main.chunks, ...(main.final ? { final: main.final } : {}), followups }, null, 1) + "\n",
   );
   console.log(`  ${main.chunks.length} chunks, ${main.ms} ms, ${text.length} chars${main.repaired ? " (repaired)" : ""}`);
 }

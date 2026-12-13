@@ -89,7 +89,7 @@ async function replays(browser) {
       await page.screenshot({ path: path.join(SHOTS, `${id}-done-${width}.png`) });
       const r = { id, width, ...(await state(page)) };
       r.play = width === 1440 ? await playCheck(page) : undefined;
-      const follow = page.locator(".followups .chip").first();
+      const follow = page.locator(".nextstep, .followups .chip").first();
       if (await follow.count()) {
         r.followup = await follow.textContent();
         await follow.click();
