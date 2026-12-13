@@ -648,6 +648,7 @@ export class AudioEngine {
 
   /** The demo player plays a chord or a note into its own bus (heard, and heard by the listener). */
   async demoPlay(what: { chord?: string; midi?: number; dir?: "D" | "x" }, inst: Instrument, at = this.now() + 0.02) {
+    this.record("demoPlay", [what, inst, at - this.now()]);
     await this.loadInstrument(inst);
     this.route = this.demo;
     if (what.chord) this.strum(what.chord, inst, at, what.dir ?? "D", what.dir === "x" ? 0.008 : 0.03);
@@ -752,7 +753,7 @@ export async function renderOffline(log: LogEntry[], seconds: number, sampleRate
   for (const e of log) {
     const a = e.args as any[];
     if ((e.cmd === "play" || e.cmd === "state") && a[0]?.instrument) insts.add(a[0].instrument);
-    if ((e.cmd === "strumNow" || e.cmd === "notesNow") && a[1]) insts.add(a[1]);
+    if ((e.cmd === "strumNow" || e.cmd === "notesNow" || e.cmd === "demoPlay") && a[1]) insts.add(a[1]);
   }
   for (const i of insts) await eng.loadInstrument(i);
   const t0 = log.length ? log[0].t : 0;
@@ -776,6 +777,7 @@ export async function renderOffline(log: LogEntry[], seconds: number, sampleRate
         case "loop": eng.setLoopRange(a[0]); break;
         case "strumNow": await eng.strumNow(a[0], a[1], a[2]); break;
         case "notesNow": await eng.notesNow(a[0], a[1], a[2]); break;
+        case "demoPlay": await eng.demoPlay(a[0], a[1], at + (a[2] ?? 0.02)); break;
         case "success": eng.success(); break;
         case "volume": eng.setVolume(a[0]); break;
         case "ramp": eng.setRamp(a[0]); break;
