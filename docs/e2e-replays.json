@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-13T02:55:12.214Z",
+  "ranAt": "2026-12-13T12:24:50.301Z",
   "results": [
     {
       "id": "blues",
@@ -37,6 +37,58 @@
         "feel"
       ],
       "followupTitle": "12-Bar Blues in A",
+      "modelCalls": 0
+    },
+    {
+      "id": "play-along",
+      "width": 1440,
+      "title": "Play G, C, D — graded",
+      "parts": [
+        "part-text",
+        "part-timeline",
+        "part-card",
+        "part-chordcheck",
+        "part-chordcheck",
+        "part-chordcheck",
+        "part-counter",
+        "part-tempo"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "tempo": "60",
+      "play": {
+        "playing": true,
+        "chord": "G",
+        "countIn": false,
+        "bpm": 60,
+        "lit": true,
+        "stoppedByKey": true
+      },
+      "modelCalls": 0
+    },
+    {
+      "id": "riff",
+      "width": 1440,
+      "title": "Palm-Muted Gallop Riff",
+      "parts": [
+        "part-text",
+        "part-tab",
+        "part-tempo",
+        "part-metronome"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "tempo": "72",
+      "play": {
+        "playing": true,
+        "chord": "",
+        "countIn": false,
+        "bpm": 72,
+        "lit": false,
+        "stoppedByKey": true
+      },
       "modelCalls": 0
     },
     {
@@ -225,6 +277,42 @@
         "feel"
       ],
       "followupTitle": "12-Bar Blues in A",
+      "modelCalls": 0
+    },
+    {
+      "id": "play-along",
+      "width": 390,
+      "title": "Play G, C, D — graded",
+      "parts": [
+        "part-text",
+        "part-timeline",
+        "part-card",
+        "part-chordcheck",
+        "part-chordcheck",
+        "part-chordcheck",
+        "part-counter",
+        "part-tempo"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "tempo": "60",
+      "modelCalls": 0
+    },
+    {
+      "id": "riff",
+      "width": 390,
+      "title": "Palm-Muted Gallop Riff",
+      "parts": [
+        "part-text",
+        "part-tab",
+        "part-tempo",
+        "part-metronome"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "tempo": "72",
       "modelCalls": 0
     },
     {
