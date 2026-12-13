@@ -1,5 +1,11 @@
 import React from 'react';
 import {Composition} from 'remotion';
 import {Story, STORY_FRAMES, FPS, W, H} from './Story';
+import {StoryV3, STORY_FRAMES_V3} from './StoryV3';
 
-export const Root: React.FC = () => <Composition id="story" component={Story} durationInFrames={STORY_FRAMES} fps={FPS} width={W} height={H} />;
+export const Root: React.FC = () => (
+	<>
+		<Composition id="story" component={Story} durationInFrames={STORY_FRAMES} fps={FPS} width={W} height={H} />
+		<Composition id="story-v3" component={StoryV3} durationInFrames={STORY_FRAMES_V3} fps={FPS} width={W} height={H} />
+	</>
+);
