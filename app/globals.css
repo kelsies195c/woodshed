@@ -511,7 +511,9 @@ sup {
     gap: 22px;
   }
   .hero-art {
-    height: 150px;
+    height: auto;
+    aspect-ratio: 420 / 230; /* keep all six strings: a fixed height would slice the outer ones off */
+    max-height: 230px;
   }
   .presets {
     grid-template-columns: 1fr 1fr;
