@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-13T12:24:50.301Z",
+  "ranAt": "2026-12-13T13:18:30.453Z",
   "results": [
     {
       "id": "blues",
@@ -94,7 +94,7 @@
     {
       "id": "switch-c-g",
       "width": 1440,
-      "title": "C to G Switch Drill",
+      "title": "C to G, clean switch",
       "parts": [
         "part-text",
         "part-stack",
@@ -105,9 +105,7 @@
         "part-stack",
         "part-strum",
         "part-tempo",
-        "part-stack",
-        "part-timer",
-        "part-counter"
+        "part-drill"
       ],
       "changed": [],
       "notice": "",
@@ -124,9 +122,84 @@
       "followup": "switch to ukulele",
       "followupChanged": [
         "shapes",
-        "drill"
+        "drill",
+        "reps"
       ],
-      "followupTitle": "C to G Switch Drill",
+      "followupTitle": "C to G, clean switch",
+      "modelCalls": 0
+    },
+    {
+      "id": "speed-blues",
+      "width": 1440,
+      "title": "12-Bar Blues in A",
+      "parts": [
+        "part-timeline",
+        "part-drill",
+        "part-drill",
+        "part-stack",
+        "part-strum",
+        "part-tempo"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "tempo": "70",
+      "play": {
+        "playing": true,
+        "chord": "A7",
+        "countIn": false,
+        "bpm": 70,
+        "lit": true,
+        "stoppedByKey": true
+      },
+      "modelCalls": 0
+    },
+    {
+      "id": "fret-notes",
+      "width": 1440,
+      "title": "Learn Low E and A Strings",
+      "parts": [
+        "part-text",
+        "part-card",
+        "part-fretboard",
+        "part-drill",
+        "part-timer"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "tempo": "",
+      "play": {
+        "played": false,
+        "reason": "no timeline"
+      },
+      "modelCalls": 0
+    },
+    {
+      "id": "timing",
+      "width": 1440,
+      "title": "Keep Time, Don't Rush",
+      "parts": [
+        "part-text",
+        "part-timeline",
+        "part-stack",
+        "part-strum",
+        "part-metronome",
+        "part-drill",
+        "part-tempo"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "tempo": "60",
+      "play": {
+        "playing": true,
+        "chord": "C",
+        "countIn": false,
+        "bpm": 60,
+        "lit": true,
+        "stoppedByKey": true
+      },
       "modelCalls": 0
     },
     {
@@ -318,7 +391,7 @@
     {
       "id": "switch-c-g",
       "width": 390,
-      "title": "C to G Switch Drill",
+      "title": "C to G, clean switch",
       "parts": [
         "part-text",
         "part-stack",
@@ -329,9 +402,7 @@
         "part-stack",
         "part-strum",
         "part-tempo",
-        "part-stack",
-        "part-timer",
-        "part-counter"
+        "part-drill"
       ],
       "changed": [],
       "notice": "",
@@ -340,9 +411,64 @@
       "followup": "switch to ukulele",
       "followupChanged": [
         "shapes",
-        "drill"
+        "drill",
+        "reps"
       ],
-      "followupTitle": "C to G Switch Drill",
+      "followupTitle": "C to G, clean switch",
+      "modelCalls": 0
+    },
+    {
+      "id": "speed-blues",
+      "width": 390,
+      "title": "12-Bar Blues in A",
+      "parts": [
+        "part-timeline",
+        "part-drill",
+        "part-drill",
+        "part-stack",
+        "part-strum",
+        "part-tempo"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "tempo": "70",
+      "modelCalls": 0
+    },
+    {
+      "id": "fret-notes",
+      "width": 390,
+      "title": "Learn Low E and A Strings",
+      "parts": [
+        "part-text",
+        "part-card",
+        "part-fretboard",
+        "part-drill",
+        "part-timer"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "tempo": "",
+      "modelCalls": 0
+    },
+    {
+      "id": "timing",
+      "width": 390,
+      "title": "Keep Time, Don't Rush",
+      "parts": [
+        "part-text",
+        "part-timeline",
+        "part-stack",
+        "part-strum",
+        "part-metronome",
+        "part-drill",
+        "part-tempo"
+      ],
+      "changed": [],
+      "notice": "",
+      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "tempo": "60",
       "modelCalls": 0
     },
     {
