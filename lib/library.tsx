@@ -83,7 +83,11 @@ const Stack = defineComponent({
     direction: z.enum(["row", "column", "grid"]).optional(),
     gap: z.enum(["tight", "normal", "loose"]).optional(),
   }),
-  component: ({ props, renderNode }) => <div className={`stack stack-${props.direction ?? "column"} gap-${props.gap ?? "normal"}`}>{renderNode(props.children)}</div>,
+  component: ({ props, renderNode, statementId }) => (
+    <Part id={statementId} kind="stack">
+      <div className={`stack stack-${props.direction ?? "column"} gap-${props.gap ?? "normal"}`}>{renderNode(props.children)}</div>
+    </Part>
+  ),
 });
 
 const Card = defineComponent({

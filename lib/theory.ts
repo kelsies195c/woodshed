@@ -101,7 +101,9 @@ export function assignFingers(frets: number[]): { fingers: number[]; barre?: Bar
   const topSounding = Math.max(...frets.map((f, s) => (f >= 0 ? s : -1)));
   const minStrings = fretted.filter((x) => x.f === min).map((x) => x.s);
   // A small barre when the lowest fret covers the top strings (mini F, Dm7, ukulele Bb).
-  const miniBarre = minStrings.length >= 2 && minStrings.includes(topSounding) && fretted.length >= 3;
+  // The covered strings must be neighbours: ukulele G (0232) is fingered 1-3-2, not barred.
+  const contiguous = minStrings.length >= 2 && Math.max(...minStrings) - Math.min(...minStrings) + 1 === minStrings.length;
+  const miniBarre = contiguous && minStrings.includes(topSounding) && fretted.length >= 3;
   if (fretted.length <= 4 && !miniBarre) {
     fretted
       .sort((a, b) => a.f - b.f || a.s - b.s)
@@ -261,9 +263,10 @@ function describe(v: Voicing, instrument: "guitar" | "ukulele"): string {
   const barreLen = v.barre ? v.barre.to - v.barre.from + 1 : 0;
   const sounding = v.frets.filter((f) => f >= 0).length;
   const n = TUNINGS[instrument].length;
-  if (barreLen >= n - 1) return `Full barre, fret ${minF}`;
+  if (barreLen >= (instrument === "ukulele" ? 4 : 5)) return `Full barre, fret ${minF}`;
   if (barreLen >= 2) return minF <= 3 && sounding <= 4 ? "Mini barre" : `Barre at fret ${minF}`;
   if (hasOpen && minF <= 4) return sounding < n ? `Open, ${sounding} strings` : "Open";
+  if (minF <= 3) return `${sounding}-string shape`;
   return `Up the neck, fret ${minF}`;
 }
 

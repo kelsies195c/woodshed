@@ -19,6 +19,11 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
     else if (k === "key") await page.keyboard.press(v);
     else if (k === "eval") console.log("EVAL", JSON.stringify(await page.evaluate(v)));
     else if (k === "shot") await page.screenshot({ path: v, fullPage: false });
+    else if (k === "tall") {
+      const h = await page.evaluate(() => { const s = document.querySelector(".stage"); return s ? s.scrollHeight : document.body.scrollHeight; });
+      await page.setViewportSize({ width: w, height: Math.min(6000, h + 170) });
+      await page.waitForTimeout(300);
+    }
   }
   await page.screenshot({ path: out, fullPage: true });
   await browser.close();

@@ -137,3 +137,13 @@ describe("scale boxes", () => {
     expect(box).toHaveLength(18);
   });
 });
+
+describe("ukulele fingering", () => {
+  it("fingers G as 1-3-2 without a barre and labels it honestly", () => {
+    const g = voicings("G", "ukulele")[0];
+    expect(g.frets.join("")).toBe("0232");
+    expect(g.barre).toBeUndefined();
+    expect(g.fingers).toEqual([0, 1, 3, 2]);
+    expect(g.label).not.toMatch(/barre/i);
+  });
+});

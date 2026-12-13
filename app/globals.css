@@ -116,6 +116,7 @@ sup {
 
 .app {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto 1fr auto;
   height: 100dvh;
   overflow: hidden;
@@ -501,6 +502,10 @@ sup {
 .stack-row > .part-diagram {
   flex: 0 0 auto;
 }
+.part-stack.changed {
+  padding: 14px;
+  margin: -14px;
+}
 .stack-row > .wide {
   flex-basis: 100%;
 }
@@ -637,15 +642,15 @@ sup {
 }
 
 /* Parts that sit straight on the screen get the panel look. */
-.screen-body > .part:not(.part-card):not(.part-diagram):not(.part-text):not(.part-fretboard),
-.stack > .part:not(.part-card):not(.part-diagram):not(.part-text):not(.part-fretboard) {
+.screen-body > .part:not(.part-card):not(.part-stack):not(.part-diagram):not(.part-text):not(.part-fretboard),
+.stack > .part:not(.part-card):not(.part-stack):not(.part-diagram):not(.part-text):not(.part-fretboard) {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 16px;
   padding: 16px 18px;
   box-shadow: var(--shadow);
 }
-.card .part:not(.part-card):not(.part-diagram):not(.part-text):not(.part-fretboard) {
+.card .part:not(.part-card):not(.part-stack):not(.part-diagram):not(.part-text):not(.part-fretboard) {
   background: none;
   border: 0;
   padding: 0;
@@ -977,7 +982,7 @@ sup {
   fill: var(--ink-3);
 }
 .inlay {
-  opacity: 0.9;
+  opacity: 0.5;
 }
 .neck-sweep {
   stroke: var(--brass);
@@ -1680,7 +1685,8 @@ sup {
   min-width: 200px;
 }
 .chroma-wheel {
-  width: 128px;
+  width: 156px;
+  flex: none;
 }
 .wedge path {
   fill: var(--line-2);
@@ -2128,7 +2134,7 @@ kbd {
     font-size: 14.5px;
   }
   .topbar {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: "brand right" "ask ask";
     padding: 10px 12px;
     gap: 10px;
@@ -2143,6 +2149,7 @@ kbd {
   .ask {
     grid-area: ask;
     width: 100%;
+    min-width: 0;
   }
   .ask-new {
     display: none;
@@ -2201,6 +2208,27 @@ kbd {
     margin: 0;
     justify-content: space-between;
     order: 9;
+    white-space: normal;
+    font-size: 11.5px;
+    gap: 8px;
+  }
+  .tp-source {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tp-calls {
+    flex: none;
+  }
+  .timeline-diagrams {
+    gap: 8px;
+  }
+  .timeline-diagrams .part-diagram {
+    flex: 0 0 calc(33.333% - 6px);
+  }
+  .timeline-diagrams .diagram {
+    width: 100%;
   }
   .tp-group .iconbtn {
     width: 28px;

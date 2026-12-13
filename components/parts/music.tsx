@@ -86,7 +86,7 @@ export function ChordDiagramView({ chord, instrument: rawInst, voicing = 0, lit,
         ) : (
           <ChordSvg v={v} instrument={instrument} rootPc={info.chroma[0]} shared={shared} key={tap} />
         )}
-        {caption && <span className="diagram-role">{caption}</span>}
+        {caption && caption.trim().toLowerCase() !== v.label.toLowerCase() && <span className="diagram-role">{caption}</span>}
         <span className="diagram-caption">{v.label}</span>
       </button>
       {lit && <span className="lit-ring" aria-hidden />}
@@ -423,10 +423,10 @@ export function FretboardView({
           ))}
           {/* strings */}
           {tuning.map((_, s) => (
-            <line key={`st${s}`} x1={left - 22} x2={W - 12} y1={Y(s)} y2={Y(s)} className="neck-string" strokeWidth={instrument === "guitar" ? 0.9 + (5 - s) * 0.32 : 1.2} />
+            <line key={`st${s}`} x1={left - 6} x2={W - 12} y1={Y(s)} y2={Y(s)} className="neck-string" strokeWidth={instrument === "guitar" ? 0.9 + (5 - s) * 0.32 : 1.2} />
           ))}
           {names.map((nm, s) => (
-            <text key={`nm${s}`} x={8} y={Y(s) + 4} className="neck-label">
+            <text key={`nm${s}`} x={4} y={Y(s) + 4} className="neck-label" textAnchor="start">
               {nm}
             </text>
           ))}
