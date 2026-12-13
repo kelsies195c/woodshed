@@ -1131,7 +1131,10 @@ const PRESET_LOOK: Record<string, { stones: string[]; kind: string; color?: stri
   "play-along": { stones: ["G", "C", "D"], kind: "Play along, graded from the mic" },
   riff: { stones: ["0", "0", "0", "0"], kind: "Playable tab, palm-muted gallop", color: STONE[5] },
   blues: { stones: ["A7", "D7", "E7"], kind: "Shuffle strum, 12 bars" },
-  "switch-c-g": { stones: ["C", "G"], kind: "Chord change drill" },
+  "switch-c-g": { stones: ["C", "G"], kind: "One-minute changes, counted by the mic" },
+  "speed-blues": { stones: ["70", "80", "90", "100"], kind: "Band and a speed trainer", color: STONE[4] },
+  "fret-notes": { stones: ["E", "A", "C", "G"], kind: "Fretboard quiz, answered by playing" },
+  timing: { stones: ["1", "2", "3", "4"], kind: "Timing meter, early or late in ms", color: STONE[3] },
   pentatonic: {
     stones: ["A", "C", "D", "E", "G"],
     kind: "Scale boxes on the neck",

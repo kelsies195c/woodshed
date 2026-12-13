@@ -25,7 +25,10 @@ import sadD from "@/replays/sad-d.json";
 import rising from "@/replays/rising-sun.json";
 import riff from "@/replays/riff.json";
 import playAlong from "@/replays/play-along.json";
+import speedBlues from "@/replays/speed-blues.json";
+import fretNotes from "@/replays/fret-notes.json";
+import timing from "@/replays/timing.json";
 
-export const REPLAYS: Replay[] = [blues, playAlong, riff, switchCG, pentatonic, easierF, sadD, rising] as Replay[];
+export const REPLAYS: Replay[] = [blues, speedBlues, switchCG, playAlong, riff, fretNotes, timing, pentatonic, easierF, sadD, rising] as Replay[];
 
 export const replayText = (r: { chunks: ReplayChunk[] }) => r.chunks.map((c) => c.d).join("");

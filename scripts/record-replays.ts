@@ -14,6 +14,9 @@ const SET: { id: string; chip: string; question: string; followups?: string[] }[
   { id: "rising-sun", chip: "House of the Rising Sun", question: "House of the Rising Sun" },
   { id: "riff", chip: "Gallop riff", question: "Write me an original 4-bar palm-muted gallop riff on the low E string for downpicking practice" },
   { id: "play-along", chip: "Grade my changes", question: "Grade me while I play G, C and D, one bar each" },
+  { id: "speed-blues", chip: "Speed up my blues", question: "Help me get my 12-bar blues in A from 70 up to 100 bpm, with a band" },
+  { id: "fret-notes", chip: "Notes on the neck", question: "I don't know the notes on the low E and A strings" },
+  { id: "timing", chip: "Strumming rushes", question: "My strumming keeps rushing, help me keep time" },
 ];
 
 async function capture(question: string, current?: string) {

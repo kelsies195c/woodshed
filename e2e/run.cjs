@@ -1,5 +1,5 @@
 // End-to-end run in one headless, muted Chromium.
-//   node e2e/run.cjs replays   all eight recorded screens + follow-ups + pin round trip, 1440 and 390
+//   node e2e/run.cjs replays   all eleven recorded screens + follow-ups + pin round trip, 1440 and 390
 //   node e2e/run.cjs live      four live questions and one live follow-up (needs the model env)
 // Screenshots go to docs/shots/, results to docs/e2e-<mode>.json.
 const fs = require("fs");
@@ -17,6 +17,9 @@ const REPLAY_CHIPS = [
   ["play-along", "Grade me while I play G, C and D"],
   ["riff", "Write me an original 4-bar palm-muted gallop riff"],
   ["switch-c-g", "I keep fumbling the switch from C to G"],
+  ["speed-blues", "Help me get my 12-bar blues in A from 70"],
+  ["fret-notes", "I don't know the notes on the low E and A strings"],
+  ["timing", "My strumming keeps rushing"],
   ["pentatonic", "Show me the A minor pentatonic"],
   ["easier-f", "Easier way to play F?"],
   ["sad-d", "Something sad and pretty in D"],
