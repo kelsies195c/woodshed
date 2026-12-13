@@ -344,7 +344,7 @@ export function FretboardView({
   }, [box, scale?.name]);
   const span = sel ? sel.map((x) => x.fret) : chordV ? chordV.frets.filter((f) => f >= 0) : [0, 12];
   const first = sel || chordV ? Math.max(0, Math.min(...span) - 1) : 0;
-  const last = sel || chordV ? Math.max(first + 6, Math.max(...span) + 1) : 15;
+  const last = sel || chordV ? Math.max(first + 6, Math.max(...span) + 1) : 12; // the note map: the twelve frets before the octave
   // Real fret spacing (rule of 17.817), normalised to the window.
   const scaleLen = 1000;
   const fx = (f: number) => scaleLen * (1 - Math.pow(2, -f / 12));

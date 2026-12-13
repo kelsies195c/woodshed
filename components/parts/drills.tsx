@@ -560,7 +560,7 @@ export function FretQuizView({
                 x2={W - 10}
                 y1={Y(si)}
                 y2={Y(si)}
-                className={`quiz-string ${item?.string === si ? "ask" : ""}`}
+                className={`quiz-string ${item?.string === si ? "ask" : ""} ${pool.includes(n - si) ? "in" : "out"}`}
                 strokeWidth={
                   inst === "guitar" ? 0.8 + si * -0.1 + (n - si) * 0.3 : 1.2
                 }
@@ -568,7 +568,7 @@ export function FretQuizView({
               <text
                 x={10}
                 y={Y(si) + 4}
-                className={`quiz-sname ${item?.string === si ? "ask" : ""}`}
+                className={`quiz-sname ${item?.string === si ? "ask" : ""} ${pool.includes(n - si) ? "in" : "out"}`}
               >
                 {STRING_NAMES[inst][si]}
               </text>

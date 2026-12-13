@@ -1138,8 +1138,9 @@ function Transport({
       </div>
       <div className="tp-meta">
         {source.note && (
-          <span className="tp-source" title={source.note}>
-            {source.note}
+          <span className={`tp-source src-${source.kind}`} title={source.note}>
+            {/* the short form ("Recorded answer", "Pinned screen"); the full note is the tooltip */}
+            {source.note.split(/,| from /)[0]}
           </span>
         )}
         <span
