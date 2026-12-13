@@ -2664,6 +2664,9 @@ kbd {
   color: var(--ink-3);
   min-width: 56px;
 }
+.tab-stage {
+  position: relative;
+}
 .tab-paper {
   background: var(--paper);
   color: var(--graphite);
@@ -2671,7 +2674,11 @@ kbd {
   padding: 12px 14px 4px;
   max-height: 460px;
   overflow: auto;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 12px 26px -16px rgba(0, 0, 0, 0.7);
+  box-shadow:
+    inset 0 0 0 1px rgba(60, 40, 20, 0.08),
+    inset 0 -18px 30px -24px rgba(90, 60, 20, 0.35),
+    0 1px 0 rgba(255, 255, 255, 0.5) inset,
+    0 12px 26px -16px rgba(0, 0, 0, 0.7);
   scroll-padding: 12px;
 }
 .tab-row {
@@ -2742,14 +2749,94 @@ kbd {
   stroke: var(--graphite);
   stroke-width: 3;
 }
-.tab-rest {
-  font-size: 14px;
-  fill: var(--graphite-2);
-}
-.tab-whole {
+.tab-flag,
+.tab-rest-line {
   fill: none;
   stroke: var(--graphite);
-  stroke-width: 1.5;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tab-rest,
+.tab-dot {
+  fill: var(--graphite);
+}
+.tab-rest-line,
+.tab-rest-line .tab-rest {
+  stroke: var(--graphite-2);
+  fill: var(--graphite-2);
+}
+.tab-rest-line path {
+  fill: none;
+}
+.tab-num.now {
+  fill: var(--root);
+  font-weight: 700;
+}
+.tab-ev.done .tab-fret {
+  fill: var(--graphite-2);
+}
+.tab-ev.on .tab-knock {
+  filter: drop-shadow(0 0 5px rgba(230, 170, 69, 0.95));
+}
+.tab-cursor circle {
+  fill: var(--root);
+}
+.tab-cursor-band {
+  stroke: none;
+}
+.tab-count {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  font-family: "Young Serif", serif;
+  font-size: 88px;
+  line-height: 1;
+  color: var(--root);
+  opacity: 0;
+  pointer-events: none;
+  animation: tabcount 0.6s ease-out;
+}
+@keyframes tabcount {
+  from {
+    opacity: 0.9;
+    scale: 1.25;
+  }
+  to {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+.tab-map {
+  display: flex;
+  gap: 3px;
+  margin: -4px 0 12px;
+}
+.tab-map button {
+  flex: 1;
+  height: 8px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: var(--line, rgba(255, 255, 255, 0.12));
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.tab-map button:hover {
+  background: var(--ink-3);
+}
+.tab-map button.sel {
+  box-shadow: 0 0 0 1.5px var(--brass) inset;
+}
+.tab-map button.past {
+  background: color-mix(in srgb, var(--brass) 45%, transparent);
+}
+.tab-map button.now {
+  background: var(--brass);
+  box-shadow: 0 0 8px rgba(230, 170, 69, 0.7);
 }
 .tab-hit {
   fill: transparent;
@@ -2759,10 +2846,12 @@ kbd {
   fill: rgba(181, 109, 18, 0.06);
 }
 .tab-sel {
-  fill: rgba(181, 109, 18, 0.13);
+  fill: rgba(181, 109, 18, 0.14);
+  mix-blend-mode: multiply;
 }
 .tab-now {
-  fill: rgba(230, 170, 69, 0.18);
+  fill: rgba(230, 170, 69, 0.22);
+  mix-blend-mode: multiply;
 }
 .tab-cursor line {
   stroke: var(--root);
@@ -2961,4 +3050,13 @@ kbd {
 .tab-sel,
 .tab-num {
   pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab-count {
+    animation: none;
+    opacity: 0.7;
+  }
+  .tab-ev.on .tab-knock {
+    animation: none;
+  }
 }
