@@ -3561,3 +3561,138 @@ kbd {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* maple neck in the day theme: the dark slab stays for the night */
+[data-theme="light"] .tiles {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.25), rgba(0, 0, 0, 0) 35%, rgba(90, 55, 20, 0.12)),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0) 0 37px, rgba(120, 70, 20, 0.05) 37px 39px),
+    linear-gradient(90deg, #c99d69, #d9b07b 55%, #c69660);
+  box-shadow:
+    inset 0 0 0 1px rgba(90, 55, 20, 0.18),
+    inset 0 -20px 30px -24px rgba(90, 55, 20, 0.45);
+}
+[data-theme="light"] .tiles:not(.charts) .tile {
+  background: rgba(255, 250, 238, 0.55);
+  box-shadow:
+    inset 0 0 0 1px rgba(90, 55, 20, 0.15),
+    0 4px 10px -6px rgba(90, 55, 20, 0.5);
+}
+[data-theme="light"] .tiles:not(.charts) .tile-chord {
+  color: var(--graphite);
+}
+[data-theme="light"] .tiles:not(.charts) .tile-roman {
+  color: var(--graphite-2);
+}
+[data-theme="light"] .tiles:not(.charts) .tile-beats i {
+  background: rgba(60, 40, 20, 0.2);
+}
+
+/* a few bars: every bar is a paper chord chart on the neck */
+.tiles.charts {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  padding: 14px;
+}
+.tiles.charts .tile {
+  min-height: 0;
+  color: var(--graphite);
+  background: var(--paper);
+  background-image:
+    radial-gradient(rgba(120, 90, 50, 0.07) 1px, transparent 1.2px),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 40%);
+  background-size: 7px 7px, 100% 100%;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.6) inset,
+    0 10px 22px -12px rgba(0, 0, 0, 0.6);
+}
+.tiles.charts .tile:hover {
+  transform: translateY(-2px);
+}
+.tiles.charts .tile-hit {
+  align-items: stretch;
+  padding: 12px 14px 12px;
+  gap: 6px;
+}
+.tile-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tiles.charts .tile-chord {
+  font-size: 30px;
+  color: var(--graphite);
+}
+.tiles.charts .tile-roman {
+  font-size: 15px;
+  color: var(--graphite-2);
+}
+.tile-chart {
+  display: flex;
+  justify-content: center;
+  padding: 2px 0;
+}
+.tile-chart .chord-svg {
+  width: 100%;
+  max-width: 118px;
+  height: auto;
+}
+.tiles.charts .tile-beats {
+  justify-content: center;
+  padding-top: 4px;
+}
+.tiles.charts .tile-beats i {
+  width: 8px;
+  height: 8px;
+  background: rgba(60, 40, 20, 0.18);
+}
+.tiles.charts .tile.now {
+  background: var(--paper);
+  box-shadow:
+    0 0 0 3px #e6aa45,
+    0 0 30px -2px rgba(230, 170, 69, 0.75);
+  transform: translateY(-3px);
+}
+.tiles.charts .tile.now .tile-chord {
+  color: var(--root);
+}
+.tiles.charts .tile.now .tile-roman {
+  color: var(--graphite-2);
+}
+.tiles.charts .tile.now .tile-beats i {
+  background: rgba(60, 40, 20, 0.18);
+}
+.tiles.charts .tile.now .tile-beats i.on {
+  background: #e6aa45;
+  box-shadow: 0 0 8px #e6aa45;
+}
+.tiles.charts .tile-head {
+  display: none;
+}
+@media (max-width: 560px) {
+  .tiles.charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 8px;
+  }
+  .tiles.charts .tile-chord {
+    font-size: 24px;
+  }
+}
+
+/* picking pattern: each string in its stone colour, the bass in brass */
+.pcell.on span {
+  background: var(--c);
+  box-shadow:
+    0 0 0 1.5px rgba(0, 0, 0, 0.25),
+    0 2px 5px rgba(0, 0, 0, 0.35);
+}
+.pcell.on.bass span {
+  background: var(--brass);
+}
+.pcell span {
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+}

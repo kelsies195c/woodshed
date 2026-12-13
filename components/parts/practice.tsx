@@ -10,7 +10,7 @@ import { readChord, startMic, stopMic } from "@/lib/listen";
 import { PlayAlongGrader } from "@/lib/playalong";
 import { browserKV, logSession } from "@/lib/practice";
 import { VISUAL_LEAD } from "@/lib/audio/engine";
-import { ChordDiagramView, ChordName, PlayIcon, spokenChord, StopIcon } from "./music";
+import { ChordChart, ChordDiagramView, ChordName, PlayIcon, spokenChord, STONE, StopIcon } from "./music";
 
 export type ChordInput = string | { name?: string; roman?: string; beats?: number };
 export function normChords(chords: unknown, beats = 4): { name: string; roman: string; beats: number }[] {
@@ -164,6 +164,8 @@ export function ProgressionTimelineView({ chords, beats = 4, instrument: rawInst
     e.strumNow(name, instrument);
   };
   const unique = [...new Set(list.map((c) => c.name))];
+  // up to eight bars, each bar is its own chord chart; longer forms keep compact tiles plus one chart per chord
+  const charts = list.length <= 8 && instrument !== "piano";
   if (!list.length) return <div className="timeline timeline-empty">Waiting for chords…</div>;
   return (
     <div className={`timeline ${mine ? "is-playing" : ""}`}>
@@ -201,7 +203,7 @@ export function ProgressionTimelineView({ chords, beats = 4, instrument: rawInst
       )}
       {/* while the lane runs, the grid stays in the accessibility tree (visually hidden) */}
       <div
-        className={`tiles ${mine && !reducedMotion ? "sr-only" : ""}`}
+        className={`tiles ${charts ? "charts" : ""} ${mine && !reducedMotion ? "sr-only" : ""}`}
         role="list"
         aria-label="Progression"
         ref={(el) => {
@@ -219,8 +221,15 @@ export function ProgressionTimelineView({ chords, beats = 4, instrument: rawInst
             style={{ ["--beats" as string]: c.beats }}
           >
             <button className="tile-hit" onClick={() => preview(c.name)} aria-label={`Bar ${i + 1}, ${spokenChord(c.name)}${c.roman ? `, ${c.roman}` : ""}`} aria-current={i === cur ? "true" : undefined}>
-              <ChordName name={c.name} className="tile-chord" />
-              {c.roman && <span className="tile-roman">{c.roman.replace(/b(?=[IV])/g, "♭")}</span>}
+              <span className="tile-top">
+                <ChordName name={c.name} className="tile-chord" />
+                {c.roman && <span className="tile-roman">{c.roman.replace(/b(?=[IV])/g, "♭")}</span>}
+              </span>
+              {charts && (
+                <span className="tile-chart" aria-hidden>
+                  <ChordChart chord={c.name} instrument={instrument as "guitar" | "ukulele"} />
+                </span>
+              )}
               <span className="tile-beats" aria-hidden>
                 {Array.from({ length: Math.min(8, c.beats) }, (_, b) => (
                   <i key={b} className={i === cur && pos && Math.floor(((pos.slotInBar ?? 0) / Math.max(1, (getEngine()?.scheduler?.slotsPerBeat ?? 2)))) === b ? "on" : ""} />
@@ -231,7 +240,7 @@ export function ProgressionTimelineView({ chords, beats = 4, instrument: rawInst
           </div>
         ))}
       </div>
-      {diagrams && (
+      {diagrams && !charts && (
         <div className="timeline-diagrams">
           {unique.map((n) => (
             <ChordDiagramView key={n} chord={n} instrument={instrument} size="sm" />
@@ -349,7 +358,7 @@ export function PickPatternView({ pattern, setPattern, instrument: rawInstrument
               const on = t.split("+").includes(lane);
               const now = active && pos && !pos.countIn && pos.slotInBar === si;
               return (
-                <button key={si} role="gridcell" className={`pcell ${on ? "on" : ""} ${now ? "now" : ""} ${lane === "B" || lane === "A" ? "bass" : ""}`} aria-pressed={on} aria-label={`Step ${si + 1}, ${laneName(lane, li)}`} onClick={() => toggle(si, lane)}>
+                <button key={si} role="gridcell" style={{ ["--c" as string]: STONE[li] }} className={`pcell ${on ? "on" : ""} ${now ? "now" : ""} ${lane === "B" || lane === "A" ? "bass" : ""}`} aria-pressed={on} aria-label={`Step ${si + 1}, ${laneName(lane, li)}`} onClick={() => toggle(si, lane)}>
                   <span aria-hidden />
                 </button>
               );

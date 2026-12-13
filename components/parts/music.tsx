@@ -95,6 +95,17 @@ export function ChordDiagramView({ chord, instrument: rawInst, voicing = 0, lit,
   );
 }
 
+/** One colour per string, high string first: the stones of the flowing tab, the pick grid, the home page. */
+export const STONE = ["#f4c95d", "#f08a4b", "#e5607a", "#a685ea", "#4cc0b0", "#5fa8f0"];
+
+/** Just the chart of a chord's first shape, for places that bring their own card. */
+export function ChordChart({ chord, instrument }: { chord: string; instrument: "guitar" | "ukulele" }) {
+  const info = chordInfo(chord);
+  const v = useMemo(() => (info ? voicings(info.name, instrument, 1)[0] : undefined), [info?.name, instrument]);
+  if (!info || !v) return null;
+  return <ChordSvg v={v} instrument={instrument} rootPc={info.chroma[0]} shared={[]} />;
+}
+
 function ChordSvg({ v, instrument, rootPc, shared }: { v: Voicing; instrument: "guitar" | "ukulele"; rootPc: number; shared: number[] }) {
   const tuning = TUNINGS[instrument];
   const n = tuning.length;
