@@ -315,6 +315,7 @@ export function ProgressionTimelineView({ chords, beats = 4, instrument: rawInst
       {/* while the lane runs, the grid stays in the accessibility tree (visually hidden) */}
       <div
         className={`tiles ${charts ? "charts" : ""} ${mine && !reducedMotion ? "sr-only" : ""}`}
+        style={{ ["--rows" as string]: Math.ceil(list.length / 4) }}
         role="list"
         aria-label="Progression"
         ref={(el) => {

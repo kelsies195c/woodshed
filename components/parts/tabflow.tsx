@@ -56,9 +56,11 @@ export function TabFlow({
   }, []);
 
   const phone = W < 520;
-  const GAP = phone ? 30 : 34; // between strings
-  const TOP = 46;
-  const H = TOP + GAP * (nStr - 1) + 46;
+  // a short laptop screen gets a tighter staff so the tab, its controls and the next steps fit without scrolling
+  const short = !phone && typeof window !== "undefined" && window.innerHeight < 760;
+  const GAP = phone ? 30 : short ? 25 : 34; // between strings
+  const TOP = short ? 32 : 46;
+  const H = TOP + GAP * (nStr - 1) + (short ? 36 : 46);
   const NAMES = phone ? 26 : 34; // the string-name column
   const nowX = NAMES + Math.max(44, W * (phone ? 0.16 : 0.2));
   const ppb = Math.max(phone ? 92 : 104, Math.min(160, W / 7.5)); // px per beat
