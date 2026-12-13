@@ -15,6 +15,8 @@ const fail = (m) => {
   await page.goto("http://localhost:" + (process.env.PORT || 3277) + "/", { waitUntil: "networkidle" });
   await page.evaluate((program) => localStorage.setItem("woodshed.pins.v1", JSON.stringify([{ id: "ptab", title: "Gallop riff in E", program, state: {}, createdAt: Date.now(), openedAt: Date.now() }])), PROGRAM);
   await page.reload({ waitUntil: "networkidle" });
+  // pins live in the My practice drawer on wide screens
+  if (await page.locator(".railbtn").isVisible()) await page.locator(".railbtn").click();
   await page.getByText("Gallop riff in E").first().click();
   await page.waitForTimeout(1000);
   await page.click(".tab .playbig");

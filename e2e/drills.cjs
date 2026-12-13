@@ -25,6 +25,8 @@ async function open(wav, program, title, init) {
     [program, title],
   );
   await page.reload({ waitUntil: "networkidle" });
+  // pins live in the My practice drawer on wide screens
+  if (await page.locator(".railbtn").isVisible()) await page.locator(".railbtn").click();
   await page.getByText(title, { exact: true }).first().click();
   await page.waitForTimeout(1200);
   return { browser, page };

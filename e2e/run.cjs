@@ -122,6 +122,8 @@ async function pinRoundTrip(page) {
   await page.getByRole("button", { name: /^Pin/ }).click();
   await page.waitForTimeout(400);
   await page.reload({ waitUntil: "networkidle" });
+  // pins live in the My practice drawer on wide screens
+  if (await page.locator(".railbtn").isVisible()) await page.locator(".railbtn").click();
   await page.locator(".pin-open").first().click();
   await page.waitForSelector(".tempo-num");
   await page.waitForTimeout(500);

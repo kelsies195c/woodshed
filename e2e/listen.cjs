@@ -21,6 +21,8 @@ heard = Query("mic.chord", {target: "G"}, {listening: false}, 0.15)`;
     localStorage.setItem("woodshed.pins.v1", JSON.stringify([{ id: "pfake", title: "Check your G", program, state: {}, createdAt: Date.now(), openedAt: Date.now() }]));
   }, PROGRAM);
   await page.reload({ waitUntil: "networkidle" });
+  // pins live in the My practice drawer on wide screens
+  if (await page.locator(".railbtn").isVisible()) await page.locator(".railbtn").click();
   await page.getByText("Check your G").first().click();
   await page.waitForSelector(".chordcheck");
   const buttons = page.getByRole("button", { name: "Start listening" });
