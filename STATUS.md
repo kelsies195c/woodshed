@@ -5,7 +5,7 @@ Woodshed, Burn The Chat buildathon (OpenUI), Application track. All phases done 
 | Phase | Status |
 |---|---|
 | 1. Scaffold, theory layer and tests, audio engine | done |
-| 2. Parts library (26 with Tab and the listening drills), generated prompt, guard | done |
+| 2. Parts library (27 with Tab, the listening drills and NextSteps), generated prompt, guard with filler rules | done |
 | 3. Model route, streaming, self-heal, 6 replays, `$state` wiring, playback | done |
 | 4. Listen mode (tuner, chord check) with fake-mic tests | done |
 | 5. My practice (pins, log, streak, week), follow-up edits, instrument switch | done |
@@ -13,10 +13,11 @@ Woodshed, Burn The Chat buildathon (OpenUI), Application track. All phases done 
 | 7. Playwright, screenshots, 3 polish passes, self-review fixes | done (`docs/REVIEW.md`) |
 | 8. Demo film, 2 review passes | done (`video/FILM.md`) |
 | 9. README, credits, deploy prep, this file | done |
+| 10. Tap-not-type next steps, demo player (no instrument), pick up where you left off, My practice drawer | done (13 Dec) |
 
 ## Tests (13 Dec 2026)
 
-- **vitest: 62 passing** in 5 files: theory, scheduler, guard, listen (WAV fixtures), pins and practice log.
+- **vitest: 85 passing** (13 Dec, latest). Earlier count: **62 passing** in 5 files: theory, scheduler, guard, listen (WAV fixtures), pins and practice log.
   No network.
 - **Replays e2e:** 6 of 6 at 1440 px and 390 px, no page errors, 0 model calls. Each played (the right chord lit,
   Space stops). Follow-ups changed only their blocks (blues: `feel`, C to G: `shapes`, `drill`). Pin round trip
@@ -24,6 +25,10 @@ Woodshed, Burn The Chat buildathon (OpenUI), Application track. All phases done 
 - **Live e2e:** 4 of 4 questions (waltz 2.8 s, D7 4.1 s after one repair round, ukulele tune and check C 2.1 s, travis
   picking 2.4 s), then a live follow-up "make it slower and add a metronome" changed only `tempo` with 1 call.
 - **Fake mic:** Chromium fake capture plays a sampled G chord; the chord check lights green, 0 model calls.
+- **Demo player (no mic device):** `e2e/demo.cjs` counted 9 changes in 12 s, finished wait mode (3 chords), a
+  10-note fret quiz and 7 graded strums, 0 model calls.
+- **Replays (re-recorded 13 Dec):** all eleven end with NextSteps; each tap on the first three replays a recorded
+  answer with 0 model calls (`e2e/run.cjs replays`, errors: none).
 - **Production build:** `next build` passes (one dynamic route, `/api/generate`).
 
 ## Timing accuracy

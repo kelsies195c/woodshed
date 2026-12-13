@@ -22,6 +22,12 @@ the low strings" gets a **fretboard quiz** you answer by playing the note at the
 a **timing meter** that shows each strum early or late in milliseconds, after a one-step latency calibration.
 **Wait for me** turns a progression into a no-clock drill: each chord waits until the mic hears it.
 
+Every screen ends with **next steps** the model chose for it ("10 bpm slower", "Harder: C, G, Am", "Same on ukulele"):
+tap one and the screen changes, no typing. No instrument at hand? **No guitar? Demo** above any screen that listens
+lets the drills hear Woodshed play your part with its recorded guitar samples instead of the mic, and says so on the
+screen. The start page picks up where you left off: the last screen with its tempo, your streak, best tempo and change
+records, and your pinned screens.
+
 Everything after the answer runs in the browser with no model call: playing, looping, tempo, editing the pattern,
 listening, playing along, pinning, sharing and reopening a screen. The footer counts every request to the model.
 
@@ -71,8 +77,12 @@ reps = Stack([Timer(60, "One minute", true), Counter("Clean switches", $switches
   "G"})`, `Mutation("log.session", …)`.
 - A follow-up ("switch to ukulele", "make it faster", "add a bridge") is answered with only the changed statements,
   merged into the program. The changed blocks get a "Changed" spotlight; the rest stays put.
+- `NextSteps([...])` buttons have no action of their own, so OpenUI sends their label back as a follow-up
+  (`continue_conversation`). On a recorded screen each tap replays a recorded answer.
+- The guard also rejects filler: a Timer beside a drill that keeps its own clock, chord charts the timeline already
+  draws, a second play button or tempo slider. The repair round removes it.
 
-26 parts in four groups: layout (Screen, Stack, Card, Text, Tag, Button), charts (ChordDiagram, Fretboard, Keyboard),
+27 parts in four groups: layout (Screen, Stack, Card, Text, Tag, Button, NextSteps), charts (ChordDiagram, Fretboard, Keyboard),
 playing (ProgressionTimeline, StrumGrid, PickPattern, Tab, Metronome, TempoSlider, LoopRange, Band), listening and practice
 (Tuner, ChordCheck, ChangeChallenge, SpeedTrainer, FretQuiz, TimingMeter, Counter, Timer, PracticeLog). The system prompt is
 generated from this library
@@ -116,13 +126,14 @@ check against your source", and you can paste the chords yourself on the start p
 ## Tests
 
 ```bash
-npm run typecheck && npm test                 # 79 vitest tests
+npm run typecheck && npm test                 # 85 vitest tests
 ./local.sh node e2e/run.cjs replays           # all replays + follow-ups + pin round trip, 1440 and 390 px
 ./local.sh node e2e/run.cjs live              # four live questions and a live follow-up (needs the model env)
 ./local.sh node e2e/listen.cjs                # Chromium fake mic plays a G chord, the chord check lights
 ./local.sh node e2e/playalong.cjs             # fake mic plays G over a G C G C lane: G graded clean, C missed, logged
 ./local.sh node e2e/share.cjs                 # a share link reopens the screen and its tempo with 0 calls
 ./local.sh node e2e/drills.cjs                # fake mic: changes counted, wait mode, quiz, band, speed trainer, timing calibrated
+./local.sh node e2e/demo.cjs                  # no mic at all: the demo player drives changes, wait mode, quiz and timing
 ./local.sh node e2e/tab.cjs                   # a riff plays in tab mode, 50% halves the tempo, shift-click loops bars
 ```
 
