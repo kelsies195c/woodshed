@@ -5,6 +5,7 @@ import { createContext, useContext, type ReactNode } from "react";
 import { z } from "zod/v4";
 import { ChordCheckView, TunerView } from "@/components/parts/listen";
 import { TabView } from "@/components/parts/tab";
+import { BandView, ChangeChallengeView, FretQuizView, SpeedTrainerView, TimingMeterView } from "@/components/parts/drills";
 import { ChordDiagramView, FretboardView, KeyboardView } from "@/components/parts/music";
 import {
   CounterView,
@@ -213,17 +214,18 @@ const Keyboard = defineComponent({
 const ProgressionTimeline = defineComponent({
   name: "ProgressionTimeline",
   description:
-    "The main playable: bars of chords with a big play button, one-bar count-in, a playhead and the current chord glowing in time. It plays with the screen's StrumGrid or PickPattern, TempoSlider and Metronome. beats = beats per chord (4 = one bar). diagrams: true adds a chart for each chord.",
+    "The main playable: bars of chords with a big play button, one-bar count-in, a playhead and the current chord glowing in time. It plays with the screen's StrumGrid or PickPattern, TempoSlider, Metronome and Band. beats = beats per chord (4 = one bar). diagrams: true adds a chart for each chord. Its Play along button grades each chord from the mic. wait: true starts Play along in wait mode (no clock: each chord waits until the mic hears it), best for beginners and slow changes.",
   props: z.object({
     chords: chordList,
     beats: z.number().optional(),
     instrument,
     diagrams: z.boolean().optional(),
     title: z.string().optional(),
+    wait: z.boolean().optional(),
   }),
   component: ({ props, statementId }) => (
     <Part id={statementId} kind="timeline" wide>
-      <ProgressionTimelineView chords={props.chords} beats={props.beats ?? 4} instrument={props.instrument} diagrams={props.diagrams} title={props.title} />
+      <ProgressionTimelineView chords={props.chords} beats={props.beats ?? 4} instrument={props.instrument} diagrams={props.diagrams} title={props.title} wait={props.wait} />
     </Part>
   ),
 });
@@ -381,6 +383,69 @@ const Timer = defineComponent({
   ),
 });
 
+const ChangeChallenge = defineComponent({
+  name: "ChangeChallenge",
+  description:
+    'One-minute changes: switch between 2-4 chords as many times as you can; the mic counts each clean change and keeps a best score. chords: e.g. ["C", "G"], neighbours must differ. seconds: 60 (15-300). The answer to "I keep fumbling the switch from X to Y".',
+  props: z.object({ chords: z.array(z.string()), seconds: z.number().optional(), instrument }),
+  component: ({ props, statementId }) => (
+    <Part id={statementId} kind="drill" wide>
+      <ChangeChallengeView chords={props.chords} seconds={props.seconds} instrument={props.instrument} />
+    </Part>
+  ),
+});
+
+const SpeedTrainer = defineComponent({
+  name: "SpeedTrainer",
+  description:
+    "Builds speed: the tempo climbs by step after a clean loop of the ProgressionTimeline (graded through Play along) and eases off after a rough one; without the mic it climbs every loop. bpm: bind the same $bpm as the TempoSlider and start it at from. from < to, both 30-240; step 2-10.",
+  props: z.object({ bpm: reactive(z.number()), from: z.number(), to: z.number(), step: z.number().optional() }),
+  component: ({ props, statementId }) => {
+    const f = useStateField("bpm", props.bpm);
+    return (
+      <Part id={statementId} kind="drill" wide>
+        <SpeedTrainerView bpm={Number(f.value ?? props.from)} setBpm={(v) => f.setValue(v as any)} from={props.from} to={props.to} step={props.step} />
+      </Part>
+    );
+  },
+});
+
+const FretQuiz = defineComponent({
+  name: "FretQuiz",
+  description:
+    'Learn the notes on the neck: "find C on the A string", answered by playing it; the mic checks the exact pitch. Ten notes a round with a best time. strings: which strings, counted 6 (low E) to 1 (high e), e.g. [6, 5]. maxFret: 5-12. naturals: true for natural notes only (beginners).',
+  props: z.object({ strings: z.array(z.number()).optional(), maxFret: z.number().optional(), naturals: z.boolean().optional(), instrument: z.enum(["guitar", "ukulele"]).optional() }),
+  component: ({ props, statementId }) => (
+    <Part id={statementId} kind="drill" wide>
+      <FretQuizView strings={props.strings} maxFret={props.maxFret} naturals={props.naturals} instrument={props.instrument} />
+    </Part>
+  ),
+});
+
+const Band = defineComponent({
+  name: "Band",
+  description:
+    'A drum and bass band that plays under the ProgressionTimeline or Tab, following its chords and tempo, and keeps playing under Play along. style: "rock", "shuffle" (blues, walks a boogie bass line), "ballad", "waltz" (3/4) or "folk". The player can mute drums or bass.',
+  props: z.object({ style: z.enum(["rock", "shuffle", "ballad", "waltz", "folk"]).optional(), drums: z.boolean().optional(), bass: z.boolean().optional() }),
+  component: ({ props, statementId }) => (
+    <Part id={statementId} kind="drill" wide>
+      <BandView style={props.style} drums={props.drums} bass={props.bass} />
+    </Part>
+  ),
+});
+
+const TimingMeter = defineComponent({
+  name: "TimingMeter",
+  description:
+    "Rhythm feedback: the player strums muted strings with the click; each hit shows early, on time or late in milliseconds, with a streak and a rushing/dragging average. It plays the screen's progression (or a click). subdivision: 1 = every beat, 2 = every eighth.",
+  props: z.object({ subdivision: z.number().optional() }),
+  component: ({ props, statementId }) => (
+    <Part id={statementId} kind="drill" wide>
+      <TimingMeterView subdivision={props.subdivision} />
+    </Part>
+  ),
+});
+
 const PracticeLog = defineComponent({
   name: "PracticeLog",
   description: 'Streak, minutes and a 7-day chart. log = Query("practice.log", {}, {}).',
@@ -396,12 +461,12 @@ export const library = createLibrary({
   root: "Screen",
   components: [
     Screen, Stack, Card, Text, Tag, Button, ChordDiagram, Fretboard, Keyboard, ProgressionTimeline, Tab, StrumGrid, PickPattern,
-    Metronome, TempoSlider, LoopRange, Tuner, ChordCheck, Counter, Timer, PracticeLog,
+    Metronome, TempoSlider, LoopRange, Band, Tuner, ChordCheck, ChangeChallenge, SpeedTrainer, FretQuiz, TimingMeter, Counter, Timer, PracticeLog,
   ],
   componentGroups: [
     { name: "Layout", components: ["Screen", "Stack", "Card", "Text", "Tag", "Button"] },
     { name: "Charts and instruments", components: ["ChordDiagram", "Fretboard", "Keyboard"] },
-    { name: "Playing", components: ["ProgressionTimeline", "Tab", "StrumGrid", "PickPattern", "Metronome", "TempoSlider", "LoopRange"] },
-    { name: "Listening and practice", components: ["Tuner", "ChordCheck", "Counter", "Timer", "PracticeLog"] },
+    { name: "Playing", components: ["ProgressionTimeline", "Tab", "StrumGrid", "PickPattern", "Metronome", "TempoSlider", "LoopRange", "Band"] },
+    { name: "Listening and practice", components: ["Tuner", "ChordCheck", "ChangeChallenge", "SpeedTrainer", "FretQuiz", "TimingMeter", "Counter", "Timer", "PracticeLog"] },
   ],
 });

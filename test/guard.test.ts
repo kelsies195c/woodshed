@@ -148,3 +148,20 @@ describe("guard: pattern kinds", () => {
     expect(codes(`root = Screen("x", [p])\n$pick = "B 3 2 1 A 3 2 1"\np = PickPattern($pick, "guitar")`)).not.toContain("bad-pattern");
   });
 });
+
+describe("guard: drills", () => {
+  it("checks changes, speed and quiz ranges", () => {
+    const one = (line: string) => codes(`root = Screen("x", [d])\n$bpm = 60\nd = ${line}`);
+    expect(one(`ChangeChallenge(["C", "G"], 60)`)).toEqual([]);
+    expect(one(`ChangeChallenge(["C", "C"], 60)`)).toContain("bad-drill");
+    expect(one(`ChangeChallenge(["C", "Hm7"], 60)`)).toContain("bad-chord");
+    expect(one(`ChangeChallenge(["C"], 60)`)).toContain("bad-drill");
+    expect(one(`SpeedTrainer($bpm, 60, 100, 4)`)).toEqual([]);
+    expect(one(`SpeedTrainer($bpm, 100, 60, 4)`)).toContain("bad-drill");
+    expect(one(`SpeedTrainer($bpm, 60, 300, 4)`)).toContain("bad-tempo");
+    expect(one(`FretQuiz([6, 5], 12, true)`)).toEqual([]);
+    expect(one(`FretQuiz([7], 12, true)`)).toContain("bad-drill");
+    expect(one(`Band("shuffle")`)).toEqual([]);
+    expect(one(`TimingMeter(3)`)).toContain("bad-drill");
+  });
+});

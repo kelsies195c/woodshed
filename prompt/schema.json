@@ -50,11 +50,26 @@
   "LoopRange": {
    "$ref": "#/$defs/LoopRange"
   },
+  "Band": {
+   "$ref": "#/$defs/Band"
+  },
   "Tuner": {
    "$ref": "#/$defs/Tuner"
   },
   "ChordCheck": {
    "$ref": "#/$defs/ChordCheck"
+  },
+  "ChangeChallenge": {
+   "$ref": "#/$defs/ChangeChallenge"
+  },
+  "SpeedTrainer": {
+   "$ref": "#/$defs/SpeedTrainer"
+  },
+  "FretQuiz": {
+   "$ref": "#/$defs/FretQuiz"
+  },
+  "TimingMeter": {
+   "$ref": "#/$defs/TimingMeter"
   },
   "Counter": {
    "$ref": "#/$defs/Counter"
@@ -83,8 +98,13 @@
   "Metronome",
   "TempoSlider",
   "LoopRange",
+  "Band",
   "Tuner",
   "ChordCheck",
+  "ChangeChallenge",
+  "SpeedTrainer",
+  "FretQuiz",
+  "TimingMeter",
   "Counter",
   "Timer",
   "PracticeLog"
@@ -425,13 +445,16 @@
     },
     "title": {
      "type": "string"
+    },
+    "wait": {
+     "type": "boolean"
     }
    },
    "required": [
     "chords"
    ],
    "additionalProperties": false,
-   "description": "The main playable: bars of chords with a big play button, one-bar count-in, a playhead and the current chord glowing in time. It plays with the screen's StrumGrid or PickPattern, TempoSlider and Metronome. beats = beats per chord (4 = one bar). diagrams: true adds a chart for each chord."
+   "description": "The main playable: bars of chords with a big play button, one-bar count-in, a playhead and the current chord glowing in time. It plays with the screen's StrumGrid or PickPattern, TempoSlider, Metronome and Band. beats = beats per chord (4 = one bar). diagrams: true adds a chart for each chord. Its Play along button grades each chord from the mic. wait: true starts Play along in wait mode (no clock: each chord waits until the mic hears it), best for beginners and slow changes."
   },
   "Tab": {
    "type": "object",
@@ -592,6 +615,29 @@
    "additionalProperties": false,
    "description": "Pick a few bars of the progression to loop. range: bind a $variable (null = loop everything). chords: same chords as the timeline."
   },
+  "Band": {
+   "type": "object",
+   "properties": {
+    "style": {
+     "type": "string",
+     "enum": [
+      "rock",
+      "shuffle",
+      "ballad",
+      "waltz",
+      "folk"
+     ]
+    },
+    "drums": {
+     "type": "boolean"
+    },
+    "bass": {
+     "type": "boolean"
+    }
+   },
+   "additionalProperties": false,
+   "description": "A drum and bass band that plays under the ProgressionTimeline or Tab, following its chords and tempo, and keeps playing under Play along. style: \"rock\", \"shuffle\" (blues, walks a boogie bass line), \"ballad\", \"waltz\" (3/4) or \"folk\". The player can mute drums or bass."
+  },
   "Tuner": {
    "type": "object",
    "properties": {
@@ -632,6 +678,93 @@
    ],
    "additionalProperties": false,
    "description": "Play the chord into the mic: its chart lights green with a chime when every note rings. check = Query(\"mic.chord\", {target: \"G\"}, {}, 0.25) with the same chord. target = clean-hit goal."
+  },
+  "ChangeChallenge": {
+   "type": "object",
+   "properties": {
+    "chords": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "seconds": {
+     "type": "number"
+    },
+    "instrument": {
+     "type": "string",
+     "enum": [
+      "guitar",
+      "ukulele",
+      "piano"
+     ]
+    }
+   },
+   "required": [
+    "chords"
+   ],
+   "additionalProperties": false,
+   "description": "One-minute changes: switch between 2-4 chords as many times as you can; the mic counts each clean change and keeps a best score. chords: e.g. [\"C\", \"G\"], neighbours must differ. seconds: 60 (15-300). The answer to \"I keep fumbling the switch from X to Y\"."
+  },
+  "SpeedTrainer": {
+   "type": "object",
+   "properties": {
+    "bpm": {
+     "type": "number"
+    },
+    "from": {
+     "type": "number"
+    },
+    "to": {
+     "type": "number"
+    },
+    "step": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "bpm",
+    "from",
+    "to"
+   ],
+   "additionalProperties": false,
+   "description": "Builds speed: the tempo climbs by step after a clean loop of the ProgressionTimeline (graded through Play along) and eases off after a rough one; without the mic it climbs every loop. bpm: bind the same $bpm as the TempoSlider and start it at from. from < to, both 30-240; step 2-10."
+  },
+  "FretQuiz": {
+   "type": "object",
+   "properties": {
+    "strings": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     }
+    },
+    "maxFret": {
+     "type": "number"
+    },
+    "naturals": {
+     "type": "boolean"
+    },
+    "instrument": {
+     "type": "string",
+     "enum": [
+      "guitar",
+      "ukulele"
+     ]
+    }
+   },
+   "additionalProperties": false,
+   "description": "Learn the notes on the neck: \"find C on the A string\", answered by playing it; the mic checks the exact pitch. Ten notes a round with a best time. strings: which strings, counted 6 (low E) to 1 (high e), e.g. [6, 5]. maxFret: 5-12. naturals: true for natural notes only (beginners)."
+  },
+  "TimingMeter": {
+   "type": "object",
+   "properties": {
+    "subdivision": {
+     "type": "number"
+    }
+   },
+   "additionalProperties": false,
+   "description": "Rhythm feedback: the player strums muted strings with the click; each hit shows early, on time or late in milliseconds, with a streak and a rushing/dragging average. It plays the screen's progression (or a click). subdivision: 1 = every beat, 2 = every eighth."
   },
   "Counter": {
    "type": "object",

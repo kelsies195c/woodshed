@@ -102,6 +102,27 @@ export function guard(text: string, schema: unknown): GuardResult {
       }
       if (typeof p.tempo === "number" && (p.tempo < 30 || p.tempo > 240)) issues.push({ code: "bad-tempo", message: `Tab tempo ${p.tempo} is outside 30-240.`, statementId: id });
     }
+    if (node.typeName === "ChangeChallenge" && Array.isArray(p.chords)) {
+      const cs = p.chords.filter((c: unknown) => typeof c === "string") as string[];
+      for (const c of cs) if (!isValidChord(c)) issues.push({ code: "bad-chord", message: `"${c}" is not a chord symbol.`, statementId: id });
+      if (cs.length < 2 || cs.length > 4) issues.push({ code: "bad-drill", message: `ChangeChallenge needs 2 to 4 chords, got ${cs.length}.`, statementId: id });
+      if (cs.some((c, i) => c === cs[(i + 1) % cs.length])) issues.push({ code: "bad-drill", message: `ChangeChallenge chords must change: neighbours (and last to first) must differ.`, statementId: id });
+      if (typeof p.seconds === "number" && (p.seconds < 15 || p.seconds > 300)) issues.push({ code: "bad-drill", message: `ChangeChallenge seconds ${p.seconds} is outside 15-300.`, statementId: id });
+    }
+    if (node.typeName === "SpeedTrainer") {
+      const { from, to, step } = p;
+      if (typeof from === "number" && typeof to === "number") {
+        if (from < 30 || to > 240) issues.push({ code: "bad-tempo", message: `SpeedTrainer ${from}-${to} must stay within 30-240.`, statementId: id });
+        if (from >= to) issues.push({ code: "bad-drill", message: `SpeedTrainer from (${from}) must be below to (${to}).`, statementId: id });
+      }
+      if (typeof step === "number" && (step < 1 || step > 20)) issues.push({ code: "bad-drill", message: `SpeedTrainer step ${step} is outside 1-20.`, statementId: id });
+    }
+    if (node.typeName === "FretQuiz") {
+      const top = p.instrument === "ukulele" ? 4 : 6;
+      if (Array.isArray(p.strings) && p.strings.some((x: unknown) => typeof x !== "number" || x < 1 || x > top)) issues.push({ code: "bad-drill", message: `FretQuiz strings are counted 1-${top} (${top} = lowest).`, statementId: id });
+      if (typeof p.maxFret === "number" && (p.maxFret < 3 || p.maxFret > 15)) issues.push({ code: "bad-drill", message: `FretQuiz maxFret ${p.maxFret} is outside 3-15.`, statementId: id });
+    }
+    if (node.typeName === "TimingMeter" && typeof p.subdivision === "number" && p.subdivision !== 1 && p.subdivision !== 2) issues.push({ code: "bad-drill", message: `TimingMeter subdivision is 1 (beats) or 2 (eighths).`, statementId: id });
     if (node.typeName === "PickPattern" && typeof p.pattern === "string" && !parsePick(p.pattern)) issues.push({ code: "bad-pattern", message: `Pick pattern "${p.pattern}" must be 4-16 steps of B A 1-6 -.`, statementId: id });
     if (Array.isArray(p.children))
       for (const c of p.children)

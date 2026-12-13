@@ -20,8 +20,18 @@ shapes = Stack([ChordDiagram("Am", "guitar", 0, false, "E", "From"), ChordDiagra
 $bpm = 56
 $pattern = "D---D---"
 drill = Card([ProgressionTimeline(["Am", "E"], 4, "guitar", false, "Switch every bar"), Stack([StrumGrid($pattern), TempoSlider($bpm, 40, 120, 90, 4)], "row")], "The drill")
-$switches = 0
-reps = Stack([Timer(60, "One minute", true), Counter("Clean switches", $switches, 25)], "row")`,
+reps = ChangeChallenge(["Am", "E"], 60, "guitar")`,
+  },
+  {
+    question: "Get my 12-bar shuffle in E up to speed",
+    program: `root = Screen("Shuffle in E, faster", [play, band, speed, feel], "Same 12 bars, a little faster every clean pass.", ["Blues", "Speed"])
+prog = Query("theory.progression", {key: "E", roman: ["I7", "I7", "I7", "I7", "IV7", "IV7", "I7", "I7", "V7", "IV7", "I7", "V7"]}, {chords: []})
+play = ProgressionTimeline(prog.chords, 4, "guitar", false, "12-bar in E")
+band = Band("shuffle")
+$bpm = 70
+speed = SpeedTrainer($bpm, 70, 110, 4)
+$pattern = "D-DUD-DU"
+feel = Stack([StrumGrid($pattern, true), TempoSlider($bpm, 50, 140)], "row")`,
   },
   {
     question: "Fingerpick a gentle C major on ukulele",

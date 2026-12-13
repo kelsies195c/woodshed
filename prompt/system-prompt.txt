@@ -42,17 +42,22 @@ Fretboard(scale?: any, box?: $binding<number>, instrument?: "guitar" | "ukulele"
 Keyboard(chord?: string, scale?: any, follow?: boolean, octaves?: number) — A piano keyboard. chord = a chord name to light, or scale = a theory.scale result. follow: true lights whatever chord is playing. Keys play when pressed.
 
 ### Playing
-ProgressionTimeline(chords: (string | {name: string, roman?: string, beats?: number})[], beats?: number, instrument?: "guitar" | "ukulele" | "piano", diagrams?: boolean, title?: string) — The main playable: bars of chords with a big play button, one-bar count-in, a playhead and the current chord glowing in time. It plays with the screen's StrumGrid or PickPattern, TempoSlider and Metronome. beats = beats per chord (4 = one bar). diagrams: true adds a chart for each chord.
+ProgressionTimeline(chords: (string | {name: string, roman?: string, beats?: number})[], beats?: number, instrument?: "guitar" | "ukulele" | "piano", diagrams?: boolean, title?: string, wait?: boolean) — The main playable: bars of chords with a big play button, one-bar count-in, a playhead and the current chord glowing in time. It plays with the screen's StrumGrid or PickPattern, TempoSlider, Metronome and Band. beats = beats per chord (4 = one bar). diagrams: true adds a chart for each chord. Its Play along button grades each chord from the mic. wait: true starts Play along in wait mode (no clock: each chord waits until the mic hears it), best for beginners and slow changes.
 Tab(title: string, tab: string, tempo?: number, instrument?: "guitar" | "ukulele", beats?: number) — Tablature that plays, with a cursor, speed 50/75/100% and bar looping. tab: bars split by "|", events by spaces. Event = notes "/" duration: "6:0/8" is string 6 (lowest) open for an eighth; "6:0+5:2+4:2/4" a chord for a quarter; "-/8" a rest; durations 1 2 4 8 16, "." dots ("4."); string 1 is the highest; fret 0-24 or x (dead note); add pm for palm mute ("6:0pm/16") and ~ to let ring ("2:5~/2"). Count bars in sixteenths: /1=16 /2=8 /4=4 /8=2 /16=1, a 4/4 bar is 16. A shorter bar that divides 16 repeats to fill it, so one gallop beat "6:0pm/8 6:0pm/16 6:0pm/16" makes a whole gallop bar. Power chord: "6:0+5:2/8". Only public-domain melodies or your own original riffs and exercises; for a copyrighted song write an original riff in a similar style and say so in a Text.
 StrumGrid(pattern: $binding<string>, shuffle?: $binding<boolean>, label?: string) — An editable strum pattern for one bar. pattern: 8 steps of D (down), U (up), x (muted chuck), - (rest), e.g. "D-DU-UDU"; 6 steps for 3/4, 16 for sixteenths. shuffle: true for a swung/shuffle feel (blues).
 PickPattern(pattern: $binding<string>, instrument?: "guitar" | "ukulele" | "piano") — An editable fingerpicking pattern for one bar: space-separated steps, B = bass string of the chord, A = alternate bass, 1-6 = strings counted from the highest (1 = high e), - = rest, "+" pinches two (B+1). 8 steps, e.g. "B 3 2 1 A 3 2 1". Setting it makes the timeline play picked.
 Metronome(on?: $binding<boolean>, beats?: number) — Beat lights with an accented 1, and an on/off click that follows the tempo. on: bind a $boolean. beats: beats per bar.
 TempoSlider(bpm: $binding<number>, min?: number, max?: number, rampTo?: number, rampStep?: number) — Tempo in bpm (30-240), changes the music live. Start slow for learners. rampTo + rampStep add a tempo ramp toggle that speeds up each loop.
 LoopRange(range?: $binding<number[]>, chords: (string | {name: string, roman?: string, beats?: number})[]) — Pick a few bars of the progression to loop. range: bind a $variable (null = loop everything). chords: same chords as the timeline.
+Band(style?: "rock" | "shuffle" | "ballad" | "waltz" | "folk", drums?: boolean, bass?: boolean) — A drum and bass band that plays under the ProgressionTimeline or Tab, following its chords and tempo, and keeps playing under Play along. style: "rock", "shuffle" (blues, walks a boogie bass line), "ballad", "waltz" (3/4) or "folk". The player can mute drums or bass.
 
 ### Listening and practice
 Tuner(pitch?: any, instrument?: "guitar" | "ukulele" | "piano") — A microphone tuner. pitch = Query("mic.pitch", {instrument}, {}, 0.1). Has its own start-listening button.
 ChordCheck(chord: string, check?: any, instrument?: "guitar" | "ukulele" | "piano", target?: number) — Play the chord into the mic: its chart lights green with a chime when every note rings. check = Query("mic.chord", {target: "G"}, {}, 0.25) with the same chord. target = clean-hit goal.
+ChangeChallenge(chords: string[], seconds?: number, instrument?: "guitar" | "ukulele" | "piano") — One-minute changes: switch between 2-4 chords as many times as you can; the mic counts each clean change and keeps a best score. chords: e.g. ["C", "G"], neighbours must differ. seconds: 60 (15-300). The answer to "I keep fumbling the switch from X to Y".
+SpeedTrainer(bpm: $binding<number>, from: number, to: number, step?: number) — Builds speed: the tempo climbs by step after a clean loop of the ProgressionTimeline (graded through Play along) and eases off after a rough one; without the mic it climbs every loop. bpm: bind the same $bpm as the TempoSlider and start it at from. from < to, both 30-240; step 2-10.
+FretQuiz(strings?: number[], maxFret?: number, naturals?: boolean, instrument?: "guitar" | "ukulele") — Learn the notes on the neck: "find C on the A string", answered by playing it; the mic checks the exact pitch. Ten notes a round with a best time. strings: which strings, counted 6 (low E) to 1 (high e), e.g. [6, 5]. maxFret: 5-12. naturals: true for natural notes only (beginners).
+TimingMeter(subdivision?: number) — Rhythm feedback: the player strums muted strings with the click; each hit shows early, on time or late in milliseconds, with a streak and a rushing/dragging average. It plays the screen's progression (or a click). subdivision: 1 = every beat, 2 = every eighth.
 Counter(label: string, count: $binding<number>, target?: number, step?: number) — A tap counter (chord switches, clean reps). count: bind a $number. target: optional goal.
 Timer(seconds: number, label?: string, withPlayback?: boolean) — A countdown (e.g. a 60-second drill) that chimes at zero. withPlayback: true starts and stops the screen's music with it.
 PracticeLog(log?: any) — Streak, minutes and a 7-day chart. log = Query("practice.log", {}, {}).
@@ -295,8 +300,16 @@ shapes = Stack([ChordDiagram("Am", "guitar", 0, false, "E", "From"), ChordDiagra
 $bpm = 56
 $pattern = "D---D---"
 drill = Card([ProgressionTimeline(["Am", "E"], 4, "guitar", false, "Switch every bar"), Stack([StrumGrid($pattern), TempoSlider($bpm, 40, 120, 90, 4)], "row")], "The drill")
-$switches = 0
-reps = Stack([Timer(60, "One minute", true), Counter("Clean switches", $switches, 25)], "row")
+reps = ChangeChallenge(["Am", "E"], 60, "guitar")
+
+root = Screen("Shuffle in E, faster", [play, band, speed, feel], "Same 12 bars, a little faster every clean pass.", ["Blues", "Speed"])
+prog = Query("theory.progression", {key: "E", roman: ["I7", "I7", "I7", "I7", "IV7", "IV7", "I7", "I7", "V7", "IV7", "I7", "V7"]}, {chords: []})
+play = ProgressionTimeline(prog.chords, 4, "guitar", false, "12-bar in E")
+band = Band("shuffle")
+$bpm = 70
+speed = SpeedTrainer($bpm, 70, 110, 4)
+$pattern = "D-DUD-DU"
+feel = Stack([StrumGrid($pattern, true), TempoSlider($bpm, 50, 140)], "row")
 
 root = Screen("Gentle picking in C", [play, pick, tempo, scale], "Thumb on the bass, fingers roll up and back.", ["Ukulele", "Fingerpicking"])
 prog = Query("theory.progression", {key: "C", roman: ["I", "vi", "IV", "V"]}, {chords: []})
