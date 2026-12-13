@@ -14,10 +14,11 @@ Woodshed, Burn The Chat buildathon (OpenUI), Application track. All phases done 
 | 8. Demo film, 2 review passes | done (`video/FILM.md`) |
 | 9. README, credits, deploy prep, this file | done |
 | 10. Tap-not-type next steps, demo player (no instrument), pick up where you left off, My practice drawer | done (13 Dec) |
+| 11. Visual pass: compact head, centred chord charts, light control rail, brass-edged drills, focused fret quiz | done (13 Dec) |
 
 ## Tests (13 Dec 2026)
 
-- **vitest: 85 passing** (13 Dec, latest). Earlier count: **62 passing** in 5 files: theory, scheduler, guard, listen (WAV fixtures), pins and practice log.
+- **vitest: 88 passing** (13 Dec, latest). Earlier count: **62 passing** in 5 files: theory, scheduler, guard, listen (WAV fixtures), pins and practice log.
   No network.
 - **Replays e2e:** 6 of 6 at 1440 px and 390 px, no page errors, 0 model calls. Each played (the right chord lit,
   Space stops). Follow-ups changed only their blocks (blues: `feel`, C to G: `shapes`, `drill`). Pin round trip

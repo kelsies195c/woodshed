@@ -81,6 +81,8 @@ reps = Stack([Timer(60, "One minute", true), Counter("Clean switches", $switches
   (`continue_conversation`). On a recorded screen each tap replays a recorded answer.
 - The guard also rejects filler: a Timer beside a drill that keeps its own clock, chord charts the timeline already
   draws, a second play button or tempo slider. The repair round removes it.
+- It also checks the music the model describes: minor numerals over a major key ask for the minor key, and a
+  timeline titled "Dm Bb F C" must play exactly those chords.
 
 27 parts in four groups: layout (Screen, Stack, Card, Text, Tag, Button, NextSteps), charts (ChordDiagram, Fretboard, Keyboard),
 playing (ProgressionTimeline, StrumGrid, PickPattern, Tab, Metronome, TempoSlider, LoopRange, Band), listening and practice
@@ -126,7 +128,7 @@ check against your source", and you can paste the chords yourself on the start p
 ## Tests
 
 ```bash
-npm run typecheck && npm test                 # 85 vitest tests
+npm run typecheck && npm test                 # 88 vitest tests
 ./local.sh node e2e/run.cjs replays           # all replays + follow-ups + pin round trip, 1440 and 390 px
 ./local.sh node e2e/run.cjs live              # four live questions and a live follow-up (needs the model env)
 ./local.sh node e2e/listen.cjs                # Chromium fake mic plays a G chord, the chord check lights

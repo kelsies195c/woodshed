@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-13T15:17:54.298Z",
+  "ranAt": "2026-12-13T16:06:03.872Z",
   "results": [
     {
       "id": "blues",
@@ -16,7 +16,7 @@
       ],
       "changed": [],
       "notice": "",
-      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "source": "Recorded answer",
       "tempo": "72",
       "play": {
         "playing": true,
@@ -53,7 +53,7 @@
       ],
       "changed": [],
       "notice": "",
-      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "source": "Recorded answer",
       "tempo": "60",
       "play": {
         "playing": true,
@@ -85,7 +85,7 @@
       ],
       "changed": [],
       "notice": "",
-      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "source": "Recorded answer",
       "tempo": "60",
       "play": {
         "playing": true,
@@ -121,7 +121,7 @@
       ],
       "changed": [],
       "notice": "",
-      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "source": "Recorded answer",
       "tempo": "56",
       "play": {
         "playing": true,
@@ -154,7 +154,7 @@
       ],
       "changed": [],
       "notice": "",
-      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "source": "Recorded answer",
       "tempo": "70",
       "play": {
         "playing": true,
@@ -178,14 +178,12 @@
       "title": "Learn Notes on Low E and A",
       "parts": [
         "part-text",
-        "part-card",
-        "part-fretboard",
         "part-drill",
         "part-next"
       ],
       "changed": [],
       "notice": "",
-      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "source": "Recorded answer",
       "tempo": "",
       "play": {
         "played": false,
@@ -193,7 +191,8 @@
       },
       "followup": "Add the D string",
       "followupChanged": [
-        "quiz"
+        "fretQuiz",
+        "next"
       ],
       "followupTitle": "Learn Notes on Low E and A",
       "modelCalls": 0
@@ -213,7 +212,7 @@
       ],
       "changed": [],
       "notice": "",
-      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "source": "Recorded answer",
       "tempo": "66",
       "play": {
         "playing": true,
@@ -247,7 +246,7 @@
       ],
       "changed": [],
       "notice": "",
-      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "source": "Recorded answer",
       "tempo": "72",
       "play": {
         "playing": true,
@@ -281,7 +280,7 @@
       ],
       "changed": [],
       "notice": "",
-      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "source": "Recorded answer",
       "tempo": "68",
       "play": {
         "playing": true,
@@ -302,7 +301,7 @@
     {
       "id": "sad-d",
       "width": 1440,
-      "title": "Sad & Pretty in D",
+      "title": "Sad & Pretty in Dm",
       "parts": [
         "part-text",
         "part-timeline",
@@ -314,7 +313,7 @@
       ],
       "changed": [],
       "notice": "",
-      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "source": "Recorded answer",
       "tempo": "64",
       "play": {
         "playing": true,
@@ -328,7 +327,7 @@
       "followupChanged": [
         "tempo"
       ],
-      "followupTitle": "Sad & Pretty in D",
+      "followupTitle": "Sad & Pretty in Dm",
       "modelCalls": 0
     },
     {
@@ -345,7 +344,7 @@
       ],
       "changed": [],
       "notice": "",
-      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "source": "Recorded answer",
       "tempo": "68",
       "play": {
         "playing": true,
@@ -367,7 +366,7 @@
       "tempoBefore": "80",
       "tempoAfter": "80",
       "modelCalls": 0,
-      "source": "Pinned screen, opened without a model call"
+      "source": "Pinned screen"
     },
     {
       "id": "blues",
@@ -384,7 +383,7 @@
       ],
       "changed": [],
       "notice": "",
-      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "source": "Recorded answer",
       "tempo": "72",
       "followup": "10 bpm slower",
       "followupChanged": [
@@ -413,7 +412,7 @@
       ],
       "changed": [],
       "notice": "",
-      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "source": "Recorded answer",
       "tempo": "60",
       "followup": "10 bpm slower",
       "followupChanged": [
@@ -437,7 +436,7 @@
       ],
       "changed": [],
       "notice": "",
-      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "source": "Recorded answer",
       "tempo": "60",
       "followup": "10 bpm faster",
       "followupChanged": [
@@ -465,7 +464,7 @@
       ],
       "changed": [],
       "notice": "",
-      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "source": "Recorded answer",
       "tempo": "56",
       "followup": "Harder: C, G, Am",
       "followupChanged": [
@@ -490,7 +489,7 @@
       ],
       "changed": [],
       "notice": "",
-      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "source": "Recorded answer",
       "tempo": "70",
       "followup": "Straight feel",
       "followupChanged": [
@@ -506,18 +505,17 @@
       "title": "Learn Notes on Low E and A",
       "parts": [
         "part-text",
-        "part-card",
-        "part-fretboard",
         "part-drill",
         "part-next"
       ],
       "changed": [],
       "notice": "",
-      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "source": "Recorded answer",
       "tempo": "",
       "followup": "Add the D string",
       "followupChanged": [
-        "quiz"
+        "fretQuiz",
+        "next"
       ],
       "followupTitle": "Learn Notes on Low E and A",
       "modelCalls": 0
@@ -537,7 +535,7 @@
       ],
       "changed": [],
       "notice": "",
-      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "source": "Recorded answer",
       "tempo": "66",
       "followup": "10 bpm slower",
       "followupChanged": [
@@ -563,7 +561,7 @@
       ],
       "changed": [],
       "notice": "",
-      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "source": "Recorded answer",
       "tempo": "72",
       "followup": "Try Box 2",
       "followupChanged": [
@@ -589,7 +587,7 @@
       ],
       "changed": [],
       "notice": "",
-      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "source": "Recorded answer",
       "tempo": "68",
       "followup": "Try Fmaj7",
       "followupChanged": [
@@ -602,7 +600,7 @@
     {
       "id": "sad-d",
       "width": 390,
-      "title": "Sad & Pretty in D",
+      "title": "Sad & Pretty in Dm",
       "parts": [
         "part-text",
         "part-timeline",
@@ -614,13 +612,13 @@
       ],
       "changed": [],
       "notice": "",
-      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "source": "Recorded answer",
       "tempo": "64",
       "followup": "Slower: 50 bpm",
       "followupChanged": [
         "tempo"
       ],
-      "followupTitle": "Sad & Pretty in D",
+      "followupTitle": "Sad & Pretty in Dm",
       "modelCalls": 0
     },
     {
@@ -637,7 +635,7 @@
       ],
       "changed": [],
       "notice": "",
-      "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "source": "Recorded answer",
       "tempo": "68",
       "followup": "10 bpm slower",
       "followupChanged": [
