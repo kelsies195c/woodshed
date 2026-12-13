@@ -81,7 +81,7 @@ OpenUI Renderer (react-lang)                                guard: parse, parts,
 ```
 
 - **Timing:** a "two clocks" lookahead scheduler puts every note on the audio clock. Tested with a simulated clock to
-  be sample-exact at 240 bpm through timer jitter and stalls; tempo changes land on the next step, loops have no gap.
+  be sample-exact at 240 bpm despite timer jitter; tempo changes land on the next step, loops have no gap.
 - **Guard:** every answer is parsed and checked before it is accepted. Unknown chords, impossible voicings, tempos
   outside 30–240, unplayable patterns, a strum pattern that doesn't fit the meter, unknown tools and anything that
   looks like lyrics are rejected. Then one repair round with the findings, then a warm-up screen.
@@ -98,7 +98,7 @@ check against your source", and you can paste the chords yourself on the start p
 ## Tests
 
 ```bash
-npm run typecheck && npm test                 # 61 vitest tests
+npm run typecheck && npm test                 # 62 vitest tests
 ./local.sh node e2e/run.cjs replays           # all replays + follow-ups + pin round trip, 1440 and 390 px
 ./local.sh node e2e/run.cjs live              # four live questions and a live follow-up (needs the model env)
 ./local.sh node e2e/listen.cjs                # Chromium fake mic plays a G chord, the chord check lights

@@ -22,6 +22,10 @@ reopen) and the live runs in `docs/e2e-live.json`. Harsh on purpose.
 | Strings ran under the string names on the fretboard | pentatonic | strings start at the nut |
 | "Waiting for chords…" was a bare line of grey text | mid-stream | it is a shimmering placeholder the size of the timeline |
 | After a follow-up the changed block could be off screen | blues follow-up | the first changed block scrolls into the middle of the view |
+| A pin made after an edit reopened at the old tempo (60, not 80) | film take: ukulele edit, then pin | the app keeps the edited state values after the remount, so the pin saves 80 and reopens at 80 |
+| Logging a short session left the streak at 0 | film take: log right after pinning | any logged session counts for that day |
+| The playhead was drawn about one frame after the beat was heard | film sync check | the picture runs 25 ms ahead of the audio clock, and the position loop keeps running between plays (worst offset 20.5 ms) |
+| "How do I play a D7" fell back when the model renamed a block in the root and left the real one unplaced | live run | the rename is swapped for the unplaced block in code; the live run passes |
 
 ## Still true (not fixed, by choice or by limit)
 
