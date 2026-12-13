@@ -1,7 +1,7 @@
 "use client";
 // The Woodshed part library: small generic music parts the model composes into screens.
 import { createLibrary, defineComponent, reactive, useIsStreaming, useStateField, useTriggerAction, action } from "@openuidev/react-lang";
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { z } from "zod/v4";
 import { ChordCheckView, TunerView } from "@/components/parts/listen";
 import { TabView } from "@/components/parts/tab";
@@ -122,6 +122,56 @@ function stageLabel(n: Node, label?: string): string {
   }
 }
 
+/** Shrinks a box's content (CSS zoom) until it fits its frame, so the desk never scrolls. Never below `floor`:
+ *  past that the frame scrolls rather than the text getting too small to read. Desktop only. */
+function useFit(floor = 0.58) {
+  const frame = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const f = frame.current;
+    const el = inner.current;
+    if (!f || !el) return;
+    const wide = window.matchMedia("(min-width: 900px)");
+    let z = 1;
+    const set = (v: number) => {
+      z = v;
+      // at full size the CSS width is 100%; zoomed, a px width (which the zoom does scale) keeps the layout it had
+      // at full size, so everything shrinks evenly, a full-width fretboard included, and sits centred
+      el.style.zoom = v === 1 ? "" : String(v);
+      el.style.width = v === 1 ? "" : `${f.clientWidth}px`;
+    };
+    // step down from full size until it fits: deterministic for a given frame and content, so the observer
+    // settles instead of bouncing between two sizes (content does not always shrink in proportion)
+    const fit = () => {
+      if (!wide.matches || f.offsetParent === null) {
+        if (z !== 1) set(1);
+        return;
+      }
+      const room = f.clientHeight + 1;
+      let next = 1;
+      set(1);
+      while (next > floor && el.getBoundingClientRect().height > room) set((next = Math.max(floor, Math.round((next - 0.03) * 100) / 100)));
+    };
+    const ro = new ResizeObserver(fit);
+    ro.observe(f);
+    ro.observe(el);
+    fit();
+    return () => ro.disconnect();
+  }, [floor]);
+  return { frame, inner };
+}
+
+function Fit({ className, hidden, role, children }: { className: string; hidden?: boolean; role?: string; children: ReactNode }) {
+  const { frame, inner } = useFit();
+  return (
+    <div ref={frame} className={className} hidden={hidden} role={role}>
+      <div ref={inner} className="desk-fit">
+        {children}
+      </div>
+    </div>
+  );
+}
+
 function ScreenDesk({ props, renderNode }: { props: any; renderNode: (n: unknown) => ReactNode }) {
   const all: Node[] = (Array.isArray(props.children) ? props.children : []).filter(isEl);
   // the model's one-line intro joins the head
@@ -169,9 +219,9 @@ function ScreenDesk({ props, renderNode }: { props: any; renderNode: (n: unknown
           )}
           {stage.map((x, i) => (
             // hidden, not unmounted: a drill keeps its count and the timeline its place while you look at another tab
-            <div key={key(x, i)} className="desk-slot" role={stage.length > 1 ? "tabpanel" : undefined} hidden={i !== cur}>
+            <Fit key={key(x, i)} className="desk-slot" role={stage.length > 1 ? "tabpanel" : undefined} hidden={i !== cur}>
               {renderNode(x.node)}
-            </div>
+            </Fit>
           ))}
           {next.map((x, i) => (
             <div key={key(x, i)} className="desk-next">
@@ -180,12 +230,14 @@ function ScreenDesk({ props, renderNode }: { props: any; renderNode: (n: unknown
           ))}
         </div>
         {side.length > 0 && (
-          <aside className="desk-side" aria-label="Also on this screen">
-            {side.map((x, i) => (
-              <div key={key(x, i)} className="desk-aside">
-                {renderNode(x.node)}
-              </div>
-            ))}
+          <aside className="desk-side-wrap" aria-label="Also on this screen">
+            <Fit className="desk-side">
+              {side.map((x, i) => (
+                <div key={key(x, i)} className="desk-aside">
+                  {renderNode(x.node)}
+                </div>
+              ))}
+            </Fit>
           </aside>
         )}
         {dock.length > 0 && (
