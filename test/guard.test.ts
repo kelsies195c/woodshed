@@ -165,3 +165,42 @@ describe("guard: drills", () => {
     expect(one(`TimingMeter(3)`)).toContain("bad-drill");
   });
 });
+
+describe("guard: filler", () => {
+  it("rejects parts that repeat another part's job", () => {
+    expect(codes(`root = Screen("x", [c, t])\nc = ChangeChallenge(["C", "G"], 60)\nt = Timer(60, "One minute")`)).toContain("filler");
+    expect(codes(`root = Screen("x", [q, t])\nq = FretQuiz([6], 12, true)\nt = Timer(60, "Go", true)`)).toContain("filler");
+    expect(codes(`root = Screen("x", [t])\nt = Timer(60, "Go", true)`)).toContain("filler");
+    expect(codes(`root = Screen("x", [p, t])\np = ProgressionTimeline(["C", "G"])\nt = Timer(60, "Go", true)`)).not.toContain("filler");
+    expect(codes(`root = Screen("x", [n])\nn = NextSteps(["Slower", "Same on ukulele"])`)).toEqual([]);
+    expect(codes(`root = Screen("x", [n])\nn = NextSteps(["a", "b", "c", "d", "e"])`)).toContain("bad-next");
+  });
+});
+
+describe("guard: duplicate charts", () => {
+  it("flags chord charts the timeline already draws", () => {
+    expect(codes(`root = Screen("x", [p, c])\np = ProgressionTimeline(["A7", "D7"], 4, "guitar", true)\nc = ChordDiagram("A7", "guitar")`)).toContain("filler");
+    expect(codes(`root = Screen("x", [p, c])\np = ProgressionTimeline(["A7", "D7"], 4, "guitar", false)\nc = ChordDiagram("A7", "guitar")`)).not.toContain("filler");
+  });
+});
+
+describe("applyEdit", () => {
+  it("keeps a part a follow-up added but forgot to put on the screen", () => {
+    const base = `root = Screen("x", [a, next])\na = Text("hi")\nnext = NextSteps(["Add a solo"])`;
+    const out = applyEdit(base, `s = Query("theory.scale", {tonic: "A", type: "blues"}, {boxes: []})\nsolo = Card([Fretboard(s)], "Solo")`);
+    expect(out).toMatch(/root = Screen\("x", \[a, next, solo\]\)/);
+    expect(out).toContain("s = Query");
+  });
+});
+
+describe("guard: second play button", () => {
+  it("flags an audio.play button next to a timeline", () => {
+    expect(codes(`root = Screen("x", [p, b])\np = ProgressionTimeline(["C", "G"])\nb = Button("Play", @Run(go))\ngo = Mutation("audio.play", {chords: ["C"]})`)).toContain("filler");
+  });
+});
+
+describe("guard: inline play button", () => {
+  it("flags an audio.play Mutation written inside a Button", () => {
+    expect(codes(`root = Screen("x", [p, b])\np = ProgressionTimeline(["C", "G"])\nb = Button("Play", Action([@Run(Mutation("audio.play", {chords: ["C"]}))]))`)).toContain("filler");
+  });
+});

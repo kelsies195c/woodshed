@@ -74,6 +74,7 @@ export function guard(text: string, schema: unknown): GuardResult {
     issues.push({ code: "unresolved", message: `"${u}" is referenced but never defined. If you wrote ${u}: value inside a call, arguments are positional instead.`, statementId: u });
 
   const bindings = new Map<string, Set<string>>(); // $var -> pattern parts bound to it
+  const used = new Map<string, { id?: string; props: any }[]>(); // part name -> uses, for the filler checks
   const timelineBeats: number[] = [];
   const walk = (node: any, stmt?: string) => {
     if (!node || typeof node !== "object") return;
@@ -82,6 +83,7 @@ export function guard(text: string, schema: unknown): GuardResult {
     const id = node.statementId ?? stmt;
     const p = node.props ?? {};
     if (node.typeName === "Screen" && typeof p.title === "string") title = p.title;
+    used.set(node.typeName, [...(used.get(node.typeName) ?? []), { id, props: p }]);
     for (const k of CHORD_PROPS[node.typeName] ?? [])
       if (typeof p[k] === "string" && p[k] && !isValidChord(p[k])) issues.push({ code: "bad-chord", message: `"${p[k]}" is not a chord symbol.`, statementId: id });
     for (const k of LIST_PROPS[node.typeName] ?? [])
@@ -138,6 +140,26 @@ export function guard(text: string, schema: unknown): GuardResult {
     for (const v of Object.values(p)) if (v && typeof v === "object") walk(v, id);
   };
   walk(r.root);
+  // Filler: parts that repeat a job another part on the screen already does.
+  const has = (n: string) => used.has(n);
+  const playable = has("ProgressionTimeline") || has("Tab");
+  if (has("ChangeChallenge") || has("FretQuiz"))
+    for (const n of ["Timer", "Counter"])
+      for (const u of used.get(n) ?? [])
+        issues.push({ code: "filler", message: `${n} repeats what ${has("ChangeChallenge") ? "ChangeChallenge" : "FretQuiz"} already does (it keeps its own clock and count). Remove the ${n}.`, statementId: u.id });
+  for (const u of used.get("Timer") ?? [])
+    if (u.props.withPlayback === true && !playable) issues.push({ code: "filler", message: `Timer withPlayback has nothing to play on this screen: drop withPlayback or the Timer.`, statementId: u.id });
+  if ((has("ProgressionTimeline") || has("Tab")) && /Mutation\(\s*"audio\.(play|stop)"/.test(text))
+    issues.push({ code: "filler", message: "The ProgressionTimeline (or Tab) already has its own play button: remove the audio.play / audio.stop Mutations and the Buttons that run them." });
+  if ((used.get("ProgressionTimeline") ?? []).some((u) => u.props.diagrams === true))
+    for (const u of used.get("ChordDiagram") ?? [])
+      if (!u.props.compare && !u.props.voicing && !u.props.lit)
+        issues.push({ code: "filler", message: `The ProgressionTimeline already draws a chart for each chord (diagrams: true): remove the separate ChordDiagram("${u.props.chord}") or set diagrams to false.`, statementId: u.id });
+  if ((used.get("TempoSlider")?.length ?? 0) > 1) issues.push({ code: "filler", message: "Two TempoSliders on one screen: keep one.", statementId: used.get("TempoSlider")![1].id });
+  for (const u of used.get("NextSteps") ?? []) {
+    const steps = Array.isArray(u.props.steps) ? u.props.steps : [];
+    if (steps.length > 4 || steps.some((x: unknown) => typeof x === "string" && x.length > 40)) issues.push({ code: "bad-next", message: "NextSteps takes 2-4 short steps (under 40 characters each).", statementId: u.id });
+  }
   for (const [v, parts] of bindings) {
     if (parts.size > 1) issues.push({ code: "shared-pattern", message: `StrumGrid and PickPattern both bind ${v}. Give each its own variable ($strum = "D-DU-UDU", $pick = "B 3 2 1 A 3 2 1") or use only one.`, statementId: v });
     // a strum string in a PickPattern (or the reverse) passes the state check but plays nonsense
@@ -216,7 +238,35 @@ export function guard(text: string, schema: unknown): GuardResult {
 
 /** Merge a follow-up patch into the current program (spec section 7). */
 export function applyEdit(current: string, patch: string): string {
-  return mergeStatements(current, patch, "root");
+  const merged = mergeStatements(current, patch, "root");
+  // The merge drops statements nothing reaches. A follow-up that adds a part ("add a solo") but forgets to
+  // put it in root would vanish silently, so the new top parts are appended to the screen instead.
+  const kept = statementMap(merged);
+  const dropped = [...statementMap(patch)].filter(([k]) => !kept.has(k));
+  if (!dropped.length) return merged;
+  const tops = dropped
+    .map(([k]) => k)
+    .filter((k) => !k.startsWith("$") && k !== "root" && !dropped.some(([o, body]) => o !== k && new RegExp(`\\b${k}\\b`).test(body.slice(body.indexOf("=") + 1))));
+  const adopted = adoptOrphans([merged, ...dropped.map(([, body]) => body)].join("\n"), tops.map((k) => ({ code: "orphan", message: "", statementId: k })));
+  return adopted ? mergeStatements(adopted, "", "root") : merged;
+}
+
+/** Top-level statements of a program, name -> full text. */
+function statementMap(t: string): Map<string, string> {
+  const m = new Map<string, string>();
+  let cur = "";
+  let buf: string[] = [];
+  const flush = () => cur && m.set(cur, buf.join("\n").trim());
+  for (const line of t.split("\n")) {
+    const head = /^\s*(\$?[A-Za-z_][\w]*)\s*=(?!=)/.exec(line);
+    if (head && depth(buf.join("\n")) === 0) {
+      flush();
+      cur = head[1];
+      buf = [line];
+    } else buf.push(line);
+  }
+  flush();
+  return m;
 }
 
 function statementHeads(t: string): Map<string, number> {
@@ -234,24 +284,8 @@ function statementHeads(t: string): Map<string, number> {
 
 /** Statement names whose text differs between two programs (for the "Changed" spotlight). */
 export function changedStatements(before: string, after: string): string[] {
-  const map = (t: string) => {
-    const m = new Map<string, string>();
-    let cur = "";
-    let buf: string[] = [];
-    const flush = () => cur && m.set(cur, buf.join("\n").trim());
-    for (const line of t.split("\n")) {
-      const head = /^\s*(\$?[A-Za-z_][\w]*)\s*=/.exec(line);
-      if (head && depth(buf.join("\n")) === 0) {
-        flush();
-        cur = head[1];
-        buf = [line];
-      } else buf.push(line);
-    }
-    flush();
-    return m;
-  };
-  const a = map(before);
-  const b = map(after);
+  const a = statementMap(before);
+  const b = statementMap(after);
   const changed = new Set([...b.keys()].filter((k) => a.get(k) !== b.get(k)));
   // A new state default (say $bpm) changes every part bound to it, so those light up too.
   for (const v of [...changed].filter((k) => k.startsWith("$"))) {
