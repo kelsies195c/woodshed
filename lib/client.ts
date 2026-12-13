@@ -123,3 +123,18 @@ export function setLive(apply: (e: AudioEngine) => void, patch: Partial<EngineSt
   if (e) apply(e);
   else presetState(patch);
 }
+
+/** A progression finished a loop: score is the play-along grade, null when nobody was listening. */
+export interface LoopEvent {
+  source: string;
+  loop: number;
+  score: { clean: number; total: number } | null;
+}
+const loopListeners = new Set<(e: LoopEvent) => void>();
+export function emitLoop(e: LoopEvent) {
+  loopListeners.forEach((f) => f(e));
+}
+export function onLoop(f: (e: LoopEvent) => void) {
+  loopListeners.add(f);
+  return () => void loopListeners.delete(f);
+}

@@ -1,6 +1,7 @@
 // The audio engine: sampled instruments, synthesized clicks, a lookahead transport and
 // an event log that can be replayed through an OfflineAudioContext into a WAV.
 import { parseToken } from "../tab";
+import { bandHits, type BandStyle } from "../drills";
 import { Note } from "tonal";
 import { bestVoicing, chordInfo, TUNINGS, type Instrument, type Voicing } from "../theory";
 import { clampBpm, parsePick, parseStrum, StepScheduler, type PatternMode, type Slot, type TransportSpec } from "./scheduler";
@@ -45,6 +46,8 @@ export interface EngineState {
   ramp: { step: number; max: number; every: number } | null;
   /** False while playing along: the instrument is silent so the mic hears only the player (clicks stay). */
   backing: boolean;
+  /** A synthesized drum and bass band under the music (null = none). */
+  band: { style: BandStyle; drums: boolean; bass: boolean } | null;
 }
 
 /** Seconds the picture looks ahead of the audio clock to cover the draw pipeline. */
@@ -79,6 +82,8 @@ export class AudioEngine {
   inst: GainNode;
   clicks: GainNode;
   fx: GainNode;
+  band: GainNode;
+  private noise: AudioBuffer;
   scope: AnalyserNode;
   banks: Partial<Record<Instrument, Bank>> = {};
   scheduler: StepScheduler | null = null;
@@ -104,6 +109,7 @@ export class AudioEngine {
     lastSuccess: 0,
     ramp: null,
     backing: true,
+    band: null,
   };
   /** Clock override for offline rendering. */
   clock: (() => number) | null = null;
@@ -127,6 +133,14 @@ export class AudioEngine {
     this.inst.connect(this.master);
     this.clicks.connect(this.master);
     this.fx.connect(this.master);
+    // the band is not "the instrument": it keeps playing under a play-along, like a backing track
+    this.band = ctx.createGain();
+    this.band.gain.value = 0.3; // kicks peak near 1: this sits the band level with the guitar
+    this.band.connect(this.master);
+    this.noise = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.5), ctx.sampleRate);
+    const nd = this.noise.getChannelData(0);
+    let seed = 7;
+    for (let i = 0; i < nd.length; i++) nd[i] = ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
     this.master.connect(comp);
     comp.connect(ctx.destination);
     // analysis tap for the visuals: the instrument before the volume knob, never routed anywhere
@@ -253,6 +267,99 @@ export class AudioEngine {
     osc.stop(t + decay + 0.02);
   }
 
+  // -- band: drums and bass, synthesized (no samples, no licences) ----------
+
+  private bandStep(s: Slot, slotsPerBar: number, beatsPerBar: number) {
+    const b = this.state.band!;
+    const h = bandHits(beatsPerBar === 3 && b.style !== "waltz" ? "waltz" : b.style, s.slotInBar, slotsPerBar, beatsPerBar);
+    if (!h) return;
+    if (b.drums) {
+      if (h.kick) this.kick(s.time);
+      if (h.snare) this.snare(s.time, b.style === "ballad" || b.style === "folk" ? 0.55 : 0.8);
+      if (h.hat) this.hat(s.time, h.eighth % 2 ? 0.16 : 0.26);
+    }
+    const info = b.bass && h.bass !== null && s.chordName ? chordInfo(s.chordName) : null;
+    if (info) {
+      // root in the bass register (E1..D#2), walking line intervals on top; a slash chord's bass note leads
+      const root = Note.chroma(info.bass || info.root) ?? 0;
+      const midi = 28 + ((root - 4 + 12) % 12) + h.bass!;
+      const eighth = (60 / s.bpm) / 2;
+      this.bassNote(midi, s.time, b.style === "ballad" ? eighth * 3.5 : eighth * 0.92);
+    }
+  }
+  private kick(t: number) {
+    const ctx = this.ctx;
+    const o = ctx.createOscillator();
+    o.frequency.setValueAtTime(140, t);
+    o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.9, t + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+    o.connect(g).connect(this.band);
+    o.start(t);
+    o.stop(t + 0.34);
+    this.noiseHit(t, "highpass", 3000, 0.18, 0.012); // the beater click that small speakers can play
+  }
+  private snare(t: number, level: number) {
+    const ctx = this.ctx;
+    const o = ctx.createOscillator();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(200, t);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(level * 0.5, t + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+    o.connect(g).connect(this.band);
+    o.start(t);
+    o.stop(t + 0.12);
+    this.noiseHit(t, "bandpass", 1900, level * 0.7, 0.16);
+  }
+  private hat(t: number, level: number) {
+    this.noiseHit(t, "highpass", 7500, level, 0.045);
+  }
+  private noiseHit(t: number, type: BiquadFilterType, freq: number, level: number, decay: number) {
+    const ctx = this.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = freq;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(level, t + 0.001);
+    g.gain.exponentialRampToValueAtTime(0.001, t + decay);
+    src.connect(f).connect(g).connect(this.band);
+    src.start(t, Math.random() * 0.3);
+    src.stop(t + decay + 0.02);
+  }
+  private bassNote(midi: number, t: number, len: number) {
+    const ctx = this.ctx;
+    const hz = 440 * Math.pow(2, (midi - 69) / 12);
+    const f = ctx.createBiquadFilter();
+    f.type = "lowpass";
+    f.frequency.setValueAtTime(1100, t);
+    f.frequency.exponentialRampToValueAtTime(380, t + 0.18);
+    f.Q.value = 2;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.32, t + 0.006);
+    g.gain.setTargetAtTime(0.18, t + 0.05, 0.1);
+    g.gain.setTargetAtTime(0, t + Math.max(0.06, len - 0.04), 0.025);
+    f.connect(g).connect(this.band);
+    // a saw an octave up carries the line on laptop speakers; the sine holds the bottom
+    for (const [type, mul, lvl] of [["sawtooth", 1, 0.55], ["sine", 1, 0.9]] as const) {
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.setValueAtTime(hz * mul, t);
+      const og = ctx.createGain();
+      og.gain.value = lvl;
+      o.connect(og).connect(f);
+      o.start(t);
+      o.stop(t + len + 0.2);
+    }
+  }
+
   /** A soft two-note chime for chord-check success. */
   success(at?: number) {
     const t = at ?? this.now() + 0.01;
@@ -346,8 +453,8 @@ export class AudioEngine {
     const inst = spec.instrument ?? this.state.instrument;
     await this.loadInstrument(inst);
     // The live state the spec leans on (tempo, feel, pattern, volume), so an offline replay starts identical.
-    const { bpm: b0, metronome: m0, volume: v0, swing: s0, mode: md0, tokens: t0, loopRange: l0, ramp: r0, instrument: i0, backing: k0 } = this.state;
-    this.record("state", [{ bpm: b0, metronome: m0, volume: v0, swing: s0, mode: md0, tokens: t0, loopRange: l0, ramp: r0, instrument: i0, backing: k0 }]);
+    const { bpm: b0, metronome: m0, volume: v0, swing: s0, mode: md0, tokens: t0, loopRange: l0, ramp: r0, instrument: i0, backing: k0, band: d0 } = this.state;
+    this.record("state", [{ bpm: b0, metronome: m0, volume: v0, swing: s0, mode: md0, tokens: t0, loopRange: l0, ramp: r0, instrument: i0, backing: k0, band: d0 }]);
     this.record("play", [spec]);
     this.stopVoices(this.now());
     const beats = spec.beats ?? 4;
@@ -415,6 +522,7 @@ export class AudioEngine {
       return;
     }
     if ((met || this.scheduler?.spec.mode === "metronome") && s.beatStart) this.click(s.time, s.accent ? "accent" : "beat");
+    if (this.state.band && this.scheduler) this.bandStep(s, this.scheduler.slotsPerBar, this.scheduler.spec.beatsPerBar);
     const mode = this.scheduler?.spec.mode;
     const spread = Math.min(0.022, (60 / s.bpm) * 0.035);
     if (mode === "strum" && /^[DUdux]$/.test(s.token)) this.strum(s.chordName, inst, s.time, s.token as "D", spread);
@@ -511,6 +619,10 @@ export class AudioEngine {
     this.inst.gain.setTargetAtTime(on ? 1 : 0, this.now(), 0.03);
     this.set({ backing: on });
   }
+  setBand(b: EngineState["band"]) {
+    this.record("band", [b]);
+    this.set({ band: b });
+  }
   setInstrument(inst: Instrument) {
     this.set({ instrument: inst });
   }
@@ -594,6 +706,7 @@ const DEFAULT_STATE: EngineState = {
   lastSuccess: 0,
   ramp: null,
   backing: true,
+  band: null,
 };
 export function engineState(): EngineState {
   return live?.state ?? shadowState ?? DEFAULT_STATE;
@@ -633,6 +746,7 @@ export async function renderOffline(log: LogEntry[], seconds: number, sampleRate
       switch (e.cmd) {
         case "state": Object.assign(eng.state, a[0]); eng.setVolume(a[0].volume); eng.setBacking(a[0].backing ?? true); break;
         case "backing": eng.setBacking(a[0]); break;
+        case "band": eng.setBand(a[0]); break;
         case "play": await eng.play(a[0]); break;
         case "stop": eng.stop(); break;
         case "bpm": eng.setBpm(a[0]); break;
