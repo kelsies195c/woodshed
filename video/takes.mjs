@@ -273,7 +273,7 @@ if (take === "write") {
   await page.keyboard.press("Space");
   mark("stopped");
   await pause(600);
-  await cur.click(page.locator(".desk-pill", { hasText: "Share" }).first(), "share");
+  await cur.click(page.getByRole("button", { name: "Copy a link to this screen" }), "share");
   mark("share");
   await pause(400);
   await rects("toast", ".toast");
