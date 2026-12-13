@@ -2224,11 +2224,9 @@ kbd {
   .timeline-diagrams {
     gap: 8px;
   }
-  .timeline-diagrams .part-diagram {
-    flex: 0 0 calc(33.333% - 6px);
-  }
   .timeline-diagrams .diagram {
-    width: 100%;
+    flex: 0 0 calc(33.333% - 6px);
+    width: auto;
   }
   .tp-group .iconbtn {
     width: 28px;

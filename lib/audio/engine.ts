@@ -603,8 +603,8 @@ export async function renderOffline(log: LogEntry[], seconds: number, sampleRate
   return ctx.startRendering();
 }
 
-export function encodeWav(buf: AudioBuffer): ArrayBuffer {
-  const ch = buf.numberOfChannels;
+export function encodeWav(buf: AudioBuffer, channels = buf.numberOfChannels): ArrayBuffer {
+  const ch = Math.min(channels, buf.numberOfChannels);
   const len = buf.length;
   const out = new DataView(new ArrayBuffer(44 + len * ch * 2));
   const w = (o: number, s: string) => [...s].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0)));

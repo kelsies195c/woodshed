@@ -3,11 +3,11 @@ import { Renderer } from "@openuidev/react-lang";
 import { createParser } from "@openuidev/lang-core";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import schema from "@/prompt/schema.json";
-import { getEngine, startAudio } from "@/lib/audio/engine";
+import { encodeWav, getEngine, renderOffline, startAudio } from "@/lib/audio/engine";
 import { primaryPlayable, ScreenContext, setLive, stop, useEngineState, usePosition, usePrimaryPlayable } from "@/lib/client";
 import { applyEdit, changedStatements, guard } from "@/lib/guard";
 import { library } from "@/lib/library";
-import { browserKV, listPins, logSession, practiceVersion, removePin, savePin, subscribePractice, summarize, touchPin, type Pin } from "@/lib/practice";
+import { browserKV, listPins, memoryKV, logSession, practiceVersion, removePin, savePin, subscribePractice, summarize, touchPin, type Pin } from "@/lib/practice";
 import { REPLAYS, type Replay, type ReplayChunk } from "@/lib/replays";
 import { createTools } from "@/lib/tools";
 import { PracticeLogView } from "./parts/practice";
@@ -56,6 +56,9 @@ function patchDefaults(patch: string): Record<string, unknown> {
   }
 }
 
+const noopSubscribe = () => () => {};
+const emptyKV = memoryKV();
+
 export default function App() {
   const [program, setProgram] = useState("");
   const [streaming, setStreaming] = useState(false);
@@ -87,6 +90,10 @@ export default function App() {
   const st = useEngineState();
   const primary = usePrimaryPlayable();
 
+  useEffect(() => {
+    // Test and film hook: replay an engine event log offline into a WAV (no speakers involved).
+    (window as any).__wsOffline = { renderOffline, encodeWav, log: () => getEngine()?.log ?? [] };
+  }, []);
   useEffect(() => {
     setTheme((document.documentElement.dataset.theme as "dark" | "light") || "dark");
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -305,8 +312,10 @@ export default function App() {
   // ---------------------------------------------------------------- pins
 
   const pins = useSyncExternalStore(subscribePractice, practiceVersion, () => 0);
-  const pinList = useMemo(() => listPins(kv), [pins, kv]);
-  const summary = useMemo(() => summarize(kv), [pins, kv]);
+  // Local storage is only read after hydration, so the server and first client render agree.
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const pinList = useMemo(() => (hydrated ? listPins(kv) : []), [pins, kv, hydrated]);
+  const summary = useMemo(() => summarize(hydrated ? kv : emptyKV), [pins, kv, hydrated]);
   const pinned = pinList.find((p) => p.program === program);
 
   const pinNow = () => {
