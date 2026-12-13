@@ -409,6 +409,16 @@ export function FretboardView({
   const dots: { s: number; f: number; m: number; deg: number; note: string; kind: "sel" | "other" | "chord" }[] = [];
   if (chordV) {
     chordV.frets.forEach((f, s) => f >= 0 && dots.push({ s, f, m: tuning[s] + f, deg: (tuning[s] + f) % 12 === chordRoot ? 0 : 1, note: midiToPc(tuning[s] + f), kind: "chord" }));
+  } else if (!boxes.length) {
+    // no scale and no chord: a map of the natural notes, each letter its own colour (where is every C?)
+    const LETTERS = ["C", "D", "E", "F", "G", "A", "B"];
+    tuning.forEach((open, si) => {
+      for (let f = first; f <= Math.min(last, 12); f++) {
+        const note = midiToPc(open + f);
+        const deg = LETTERS.indexOf(note);
+        if (deg >= 0) dots.push({ s: si, f, m: open + f, deg, note, kind: "sel" });
+      }
+    });
   } else {
     const seen = new Set<string>();
     sel?.forEach((x) => {
@@ -427,7 +437,7 @@ export function FretboardView({
   const DEG = ["R", "2", "3", "4", "5", "6", "7"];
   const degLabel = (d: number, note: string) => {
     if (labels === "none") return "";
-    if (labels === "notes") return note.replace("#", "♯");
+    if (labels === "notes" || (!boxes.length && !chordV)) return note.replace("#", "♯");
     if (d === 0) return "R";
     if (!scale?.notes) return "";
     // Interval names from the scale's own spelling.
