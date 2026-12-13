@@ -40,7 +40,12 @@ export function progBeat(p: Slot, t: number, starts: number[], cache: { key: str
 
 const ARROW: Record<string, string> = { D: "down", d: "down soft", U: "up", u: "up soft", x: "mute" };
 
-export function ChordLane({ list: all, instrument, pos, range, minHeight }: { list: Chord[]; instrument: Instrument; pos: Slot | null; range: number[] | null; minHeight?: number }) {
+export interface AlongView {
+  grades: Map<string, "clean" | "missed">;
+  heard: { name: string; level: number; match: boolean } | null;
+}
+
+export function ChordLane({ list: all, instrument, pos, range, minHeight, along }: { list: Chord[]; instrument: Instrument; pos: Slot | null; range: number[] | null; minHeight?: number; along?: AlongView | null }) {
   // With a loop range the lane only carries the chords that will actually come round again
   // (once playback is inside the range; until then it shows the whole progression).
   const inRange = !!range && !!pos && !pos.countIn && pos.chordIdx >= range[0] && pos.chordIdx <= range[1];
@@ -111,6 +116,8 @@ export function ChordLane({ list: all, instrument, pos, range, minHeight }: { li
   const changing = cur < 0 || list[next]?.name !== list[cur]?.name;
   const showing = list[cur < 0 ? 0 : cur];
 
+  // the grade that landed last pops up by the nut, where the eye is
+  const lastGrade = along ? [...along.grades.entries()].pop() : undefined;
   const cards = [];
   const marks = [];
   // copy 0 is a loop that already played: nothing to show before the first loop has finished.
@@ -122,13 +129,22 @@ export function ChordLane({ list: all, instrument, pos, range, minHeight }: { li
       const c = list[j];
       const same = (j > 0 || looping) && list[(j - 1 + n) % n].name === c.name;
       const state = k === 1 && j === cur ? "now" : k === nextCopy && j === next ? "next" : k < 1 || (k === 1 && j < cur) ? "past" : "";
+      // copy 1 is the loop playing now, copy 0 the one before it
+      const grade = along ? along.grades.get(`${(pos?.loopIdx ?? 0) - 1 + k}:${j + lo}`) : undefined;
       cards.push(
-        <div key={`c${k}-${j}`} className={`lane-card ${state} ${same ? "same" : "change"}`} style={{ ["--b" as string]: k * total + lStarts[j], ["--w" as string]: c.beats }} aria-hidden>
+        <div key={`c${k}-${j}`} className={`lane-card ${state} ${same ? "same" : "change"} ${grade ? `g-${grade}` : ""}`} style={{ ["--b" as string]: k * total + lStarts[j], ["--w" as string]: c.beats }} aria-hidden>
           <span className="lane-label">
             <ChordName name={c.name} className="lane-chord" />
             {c.roman && <span className="lane-roman">{c.roman.replace(/b(?=[IV])/g, "♭")}</span>}
           </span>
           {state === "now" && <span className="lane-fill" />}
+          {grade === "clean" && (
+            <span className="lane-grade" aria-hidden>
+              <svg viewBox="0 0 16 16" width="16" height="16">
+                <path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+          )}
           {state === "next" && changing && (
             <span className="lane-count" aria-hidden>
               {Array.from({ length: Math.min(8, Math.max(1, beatsLeft)) }, (_, b) => (
@@ -157,10 +173,30 @@ export function ChordLane({ list: all, instrument, pos, range, minHeight }: { li
   return (
     <div className={`lane ${counting ? "counting" : ""}`} ref={root} style={{ ["--hit" as string]: `${hitX}px`, ["--bpb" as string]: bpb, minHeight }} aria-hidden>
       <div className="lane-now">
-        <span className="lane-now-label">{counting ? "Get ready" : "Now"}</span>
+        <span className="lane-now-label">{counting ? "Get ready" : along ? "Your turn" : "Now"}</span>
         <div className="lane-now-diagram" key={showing?.name}>
           {showing && <ChordDiagramView chord={showing.name} instrument={instrument} size="sm" />}
         </div>
+        {along && (
+          <div className="lane-tally" aria-hidden>
+            {list.map((c, j) => {
+              const g = along.grades.get(`${pos?.loopIdx ?? 0}:${j + lo}`);
+              return (
+                <i key={j} className={g ?? (j === cur ? "now" : "")} title={c.name}>
+                  {g === "clean" ? "✓" : g === "missed" ? "×" : ""}
+                </i>
+              );
+            })}
+          </div>
+        )}
+        {along && (
+          <div className={`lane-hear ${along.heard?.match ? "match" : ""}`} aria-hidden>
+            <span className="lane-meter">
+              <i style={{ transform: `scaleX(${Math.min(1, Math.sqrt((along.heard?.level ?? 0) * 12)).toFixed(3)})` }} />
+            </span>
+            <span>{along.heard?.name ? `Hearing ${along.heard.name}` : "Listening…"}</span>
+          </div>
+        )}
       </div>
       <div className="lane-view">
         <div className="lane-track" ref={track} style={{ ["--len" as string]: copies * total }}>
@@ -169,6 +205,11 @@ export function ChordLane({ list: all, instrument, pos, range, minHeight }: { li
           <div className="lane-marks">{marks}</div>
         </div>
         <div className="lane-nut" />
+        {along && lastGrade && (
+          <span key={lastGrade[0]} className={`lane-pop ${lastGrade[1]}`} aria-hidden>
+            {lastGrade[1] === "clean" ? "Clean" : "Missed"}
+          </span>
+        )}
       </div>
     </div>
   );

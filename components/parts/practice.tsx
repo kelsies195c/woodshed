@@ -5,7 +5,11 @@ import { parsePick, parseStrum } from "@/lib/audio/scheduler";
 import { play, primaryPlayable, registerPlayable, setLive, stop, useAudioFrame, useEngineState, usePosition, useScreen, useUid } from "@/lib/client";
 import type { LogSummary } from "@/lib/practice";
 import { asInstrument, chordInfo, STRING_NAMES, type Instrument } from "@/lib/theory";
-import { ChordLane } from "./lane";
+import { ChordLane, progBeat } from "./lane";
+import { readChord, startMic, stopMic } from "@/lib/listen";
+import { PlayAlongGrader } from "@/lib/playalong";
+import { browserKV, logSession } from "@/lib/practice";
+import { VISUAL_LEAD } from "@/lib/audio/engine";
 import { ChordDiagramView, ChordName, PlayIcon, spokenChord, StopIcon } from "./music";
 
 export type ChordInput = string | { name?: string; roman?: string; beats?: number };
@@ -75,6 +79,85 @@ export function ProgressionTimelineView({ chords, beats = 4, instrument: rawInst
   const range = st.loopRange && mine ? st.loopRange : null;
   const gridH = useRef<number | undefined>(undefined);
   const toggle = async () => (mine ? stop() : play(spec()));
+
+  // ---- play along: the instrument goes quiet (clicks stay), the mic grades each chord the lane passes
+  const [along, setAlong] = useState(false);
+  const [alongErr, setAlongErr] = useState("");
+  const [heard, setHeard] = useState<{ name: string; level: number; match: boolean } | null>(null);
+  const [, setGraded] = useState(0);
+  const [lastScore, setLastScore] = useState<{ clean: number; total: number } | null>(null);
+  const grader = useRef(new PlayAlongGrader());
+  const best = useRef<{ clean: number; total: number } | null>(null);
+  const alongStart = useRef(0);
+  const lastRead = useRef(0);
+  const alongStarts = useMemo(() => {
+    let b = 0;
+    return list.map((c) => ((b += c.beats), b - c.beats));
+  }, [list]);
+  const alongCache = useRef({ key: "", seq: 0 });
+  const endAlong = () => {
+    const g = grader.current;
+    const last = g.close();
+    // the best complete loop counts; a loop cut short only counts if no loop was completed
+    if (last && !best.current) {
+      const sc = g.score(Number(last.key.split(":")[0]));
+      if (sc.total) best.current = sc;
+    }
+    const minutes = (performance.now() - alongStart.current) / 60000;
+    if (best.current && minutes > 0.05)
+      logSession(browserKV(), { minutes, bpm: engineState().bpm, title: `${title || "Play-along"}: ${best.current.clean} of ${best.current.total} clean` });
+    getEngine()?.setBacking(true);
+    stopMic();
+    setAlong(false);
+    setHeard(null);
+  };
+  const startAlong = async () => {
+    setAlongErr("");
+    try {
+      const e = await startAudio();
+      await startMic(e.ctx as AudioContext);
+      grader.current = new PlayAlongGrader();
+      best.current = null;
+      setLastScore(null);
+      alongStart.current = performance.now();
+      e.setBacking(false);
+      e.setMetronome(true);
+      setAlong(true);
+      if (!mine) await play(spec());
+    } catch (x) {
+      setAlongErr((x as Error)?.name === "NotAllowedError" ? "Microphone blocked. Allow it in the address bar, then try again." : "No microphone found.");
+    }
+  };
+  // playback ended (stop, end of the progression, another part took over): grade, log, give the sound back
+  useEffect(() => {
+    if (!mine && along) endAlong();
+  }, [mine]);
+  const alongRef = useRef(false);
+  alongRef.current = along;
+  const endRef = useRef(endAlong);
+  endRef.current = endAlong;
+  useEffect(() => () => void (alongRef.current && endRef.current()), []);
+  useAudioFrame((now) => {
+    if (now - lastRead.current < 0.08) return;
+    lastRead.current = now;
+    const p = getEngine()?.position();
+    if (!p || p.countIn) return;
+    const c = list[p.chordIdx];
+    if (!c) return;
+    const r = readChord(c.name);
+    const beat = progBeat(p, now + VISUAL_LEAD, alongStarts, alongCache.current);
+    const done = grader.current.feed(p.loopIdx, p.chordIdx, Math.max(0, (beat - alongStarts[p.chordIdx]) / c.beats), r.match);
+    setHeard({ name: r.level > 0.004 ? r.heard : "", level: r.level, match: r.match });
+    if (!done) return;
+    setGraded((n) => n + 1);
+    const loopDone = Number(done.key.split(":")[0]);
+    if (loopDone !== p.loopIdx) {
+      const sc = grader.current.score(loopDone);
+      setLastScore(sc);
+      if (!best.current || sc.clean / sc.total > best.current.clean / best.current.total) best.current = sc;
+      announce(`${sc.clean} of ${sc.total} chords clean`);
+    }
+  }, mine && along);
   const preview = async (name: string) => {
     if (mine) return;
     const e = await startAudio();
@@ -92,15 +175,30 @@ export function ProgressionTimelineView({ chords, beats = 4, instrument: rawInst
           <span className="timeline-title">{title || `${list.length} bars`}</span>
           <span className="timeline-sub">
             {mine ? (counting ? `Count-in ${counting}` : `Bar ${cur + 1} of ${list.length}`) : "Space to play, with a one-bar count-in"}
+            {along && lastScore ? ` · last loop ${lastScore.clean} of ${lastScore.total} clean` : ""}
           </span>
         </div>
+        <button className={`btn along ${along ? "on" : ""}`} onClick={along ? () => stop() : startAlong} aria-pressed={along} title="The guitar goes quiet, you play, the mic grades every chord">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>
+            <rect x="5.5" y="1.5" width="5" height="8.5" rx="2.5" fill="currentColor" />
+            <path d="M3 8a5 5 0 0 0 10 0M8 13v2" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" />
+          </svg>
+          {along ? "Stop playing along" : "Play along"}
+        </button>
         {counting > 0 && (
           <span className="countin" aria-hidden key={counting}>
             {counting}
           </span>
         )}
       </div>
-      {mine && !reducedMotion && <ChordLane list={list} instrument={instrument} pos={pos} range={range} minHeight={gridH.current} />}
+      {alongErr && (
+        <p className="part-error" role="alert">
+          {alongErr}
+        </p>
+      )}
+      {mine && !reducedMotion && (
+        <ChordLane list={list} instrument={instrument} pos={pos} range={range} minHeight={gridH.current} along={along ? { grades: grader.current.grades, heard } : null} />
+      )}
       {/* while the lane runs, the grid stays in the accessibility tree (visually hidden) */}
       <div
         className={`tiles ${mine && !reducedMotion ? "sr-only" : ""}`}

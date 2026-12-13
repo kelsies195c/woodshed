@@ -39,6 +39,8 @@ export interface EngineState {
   tokens: string[];
   lastSuccess: number;
   ramp: { step: number; max: number; every: number } | null;
+  /** False while playing along: the instrument is silent so the mic hears only the player (clicks stay). */
+  backing: boolean;
 }
 
 /** Seconds the picture looks ahead of the audio clock to cover the draw pipeline. */
@@ -94,6 +96,7 @@ export class AudioEngine {
     tokens: "D-DU-UDU".split(""),
     lastSuccess: 0,
     ramp: null,
+    backing: true,
   };
   /** Clock override for offline rendering. */
   clock: (() => number) | null = null;
@@ -331,8 +334,8 @@ export class AudioEngine {
     const inst = spec.instrument ?? this.state.instrument;
     await this.loadInstrument(inst);
     // The live state the spec leans on (tempo, feel, pattern, volume), so an offline replay starts identical.
-    const { bpm: b0, metronome: m0, volume: v0, swing: s0, mode: md0, tokens: t0, loopRange: l0, ramp: r0, instrument: i0 } = this.state;
-    this.record("state", [{ bpm: b0, metronome: m0, volume: v0, swing: s0, mode: md0, tokens: t0, loopRange: l0, ramp: r0, instrument: i0 }]);
+    const { bpm: b0, metronome: m0, volume: v0, swing: s0, mode: md0, tokens: t0, loopRange: l0, ramp: r0, instrument: i0, backing: k0 } = this.state;
+    this.record("state", [{ bpm: b0, metronome: m0, volume: v0, swing: s0, mode: md0, tokens: t0, loopRange: l0, ramp: r0, instrument: i0, backing: k0 }]);
     this.record("play", [spec]);
     this.stopVoices(this.now());
     const beats = spec.beats ?? 4;
@@ -475,6 +478,11 @@ export class AudioEngine {
     this.master.gain.setTargetAtTime(vol, this.now(), 0.02);
     this.set({ volume: vol });
   }
+  setBacking(on: boolean) {
+    this.record("backing", [on]);
+    this.inst.gain.setTargetAtTime(on ? 1 : 0, this.now(), 0.03);
+    this.set({ backing: on });
+  }
   setInstrument(inst: Instrument) {
     this.set({ instrument: inst });
   }
@@ -557,6 +565,7 @@ const DEFAULT_STATE: EngineState = {
   tokens: "D-DU-UDU".split(""),
   lastSuccess: 0,
   ramp: null,
+  backing: true,
 };
 export function engineState(): EngineState {
   return live?.state ?? shadowState ?? DEFAULT_STATE;
@@ -594,7 +603,8 @@ export async function renderOffline(log: LogEntry[], seconds: number, sampleRate
       const a = e.args as any[];
       at = e.rel;
       switch (e.cmd) {
-        case "state": Object.assign(eng.state, a[0]); eng.setVolume(a[0].volume); break;
+        case "state": Object.assign(eng.state, a[0]); eng.setVolume(a[0].volume); eng.setBacking(a[0].backing ?? true); break;
+        case "backing": eng.setBacking(a[0]); break;
         case "play": await eng.play(a[0]); break;
         case "stop": eng.stop(); break;
         case "bpm": eng.setBpm(a[0]); break;
