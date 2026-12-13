@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-13T01:40:28.361Z",
+  "ranAt": "2026-12-13T01:44:35.976Z",
   "results": [
     {
       "id": "blues",
@@ -23,16 +23,19 @@
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "tempo": "72",
       "play": {
         "playing": true,
-        "chord": "",
-        "countIn": true,
+        "chord": "A7",
+        "countIn": false,
         "bpm": 72,
-        "lit": false,
+        "lit": true,
         "stoppedByKey": true
       },
       "followup": "make it faster",
-      "followupChanged": [],
+      "followupChanged": [
+        "feel"
+      ],
       "followupTitle": "12-Bar Blues in A",
       "modelCalls": 0
     },
@@ -57,12 +60,13 @@
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "tempo": "60",
       "play": {
         "playing": true,
-        "chord": "",
-        "countIn": true,
+        "chord": "C",
+        "countIn": false,
         "bpm": 60,
-        "lit": false,
+        "lit": true,
         "stoppedByKey": true
       },
       "followup": "switch to ukulele",
@@ -90,12 +94,13 @@
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "tempo": "72",
       "play": {
         "playing": true,
-        "chord": "",
-        "countIn": true,
+        "chord": "Am",
+        "countIn": false,
         "bpm": 72,
-        "lit": false,
+        "lit": true,
         "stoppedByKey": true
       },
       "modelCalls": 0
@@ -116,12 +121,13 @@
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "tempo": "",
       "play": {
         "playing": true,
-        "chord": "",
-        "countIn": true,
+        "chord": "F",
+        "countIn": false,
         "bpm": 72,
-        "lit": false,
+        "lit": true,
         "stoppedByKey": true
       },
       "modelCalls": 0
@@ -141,6 +147,7 @@
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "tempo": "68",
       "play": {
         "playing": true,
         "chord": "D",
@@ -172,12 +179,13 @@
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "tempo": "68",
       "play": {
         "playing": true,
-        "chord": "",
-        "countIn": true,
+        "chord": "Am",
+        "countIn": false,
         "bpm": 68,
-        "lit": false,
+        "lit": true,
         "stoppedByKey": true
       },
       "modelCalls": 0
@@ -211,8 +219,11 @@
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "tempo": "72",
       "followup": "make it faster",
-      "followupChanged": [],
+      "followupChanged": [
+        "feel"
+      ],
       "followupTitle": "12-Bar Blues in A",
       "modelCalls": 0
     },
@@ -237,6 +248,7 @@
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "tempo": "60",
       "followup": "switch to ukulele",
       "followupChanged": [
         "shapes",
@@ -262,6 +274,7 @@
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "tempo": "72",
       "modelCalls": 0
     },
     {
@@ -280,6 +293,7 @@
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "tempo": "",
       "modelCalls": 0
     },
     {
@@ -297,6 +311,7 @@
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "tempo": "68",
       "modelCalls": 0
     },
     {
@@ -320,6 +335,7 @@
       "changed": [],
       "notice": "",
       "source": "Recorded answer from qwen3-next-80b-instruct, real timing",
+      "tempo": "68",
       "modelCalls": 0
     }
   ],

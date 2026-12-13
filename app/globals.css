@@ -986,7 +986,7 @@ sup {
   fill: var(--ink-3);
 }
 .inlay {
-  opacity: 0.5;
+  opacity: 0.32;
 }
 .neck-sweep {
   stroke: var(--brass);
@@ -2257,6 +2257,18 @@ kbd {
   }
   .neck {
     min-width: 520px;
+  }
+  .seg {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  .seg button {
+    padding: 4px 9px;
+    flex: none;
+  }
+  .tp-loop {
+    display: none;
   }
   .program {
     width: 100%;

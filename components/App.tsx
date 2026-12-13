@@ -70,6 +70,12 @@ export default function App() {
   const [calls, setCalls] = useState(0);
   const [changed, setChanged] = useState<Set<string>>(new Set());
   const [editId, setEditId] = useState(0);
+  useEffect(() => {
+    // After a follow-up, bring the first changed block into view.
+    if (!editId) return;
+    const t = setTimeout(() => document.querySelector(".part.changed")?.scrollIntoView({ block: "center", behavior: reducedMotion ? "auto" : "smooth" }), 120);
+    return () => clearTimeout(t);
+  }, [editId]);
   const [notice, setNotice] = useState("");
   const [showProgram, setShowProgram] = useState(false);
   const [tab, setTab] = useState<"screen" | "practice">("screen");
@@ -603,7 +609,7 @@ function Transport({ primaryLabel, onToggle, calls, source }: { primaryLabel: st
         Click
       </button>
       <button
-        className={`chip ${st.loopRange ? "on" : ""}`}
+        className={`chip tp-loop ${st.loopRange ? "on" : ""}`}
         aria-pressed={!!st.loopRange}
         aria-keyshortcuts="L"
         onClick={() => {
