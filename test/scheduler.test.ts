@@ -151,3 +151,23 @@ describe("pattern parsing", () => {
     expect(parsePick("B 7 2 1")).toBeNull();
   });
 });
+
+describe("tab mode", () => {
+  it("steps in 16ths through every bar's tokens, and a loop range is a bar range", () => {
+    const tokens = Array.from({ length: 32 }, (_, i) => (i % 4 === 0 ? `6:${40 + i}` : ""));
+    const s = new StepScheduler({ chords: [{ name: "", beats: 4 }, { name: "", beats: 4 }], mode: "tab", tokens, bpm: 120, beatsPerBar: 4, swing: 0, loop: true, countInBars: 0 });
+    const got: { t: string; bar: number; dur: number }[] = [];
+    s.onSlot = (x) => got.push({ t: x.token, bar: x.chordIdx, dur: x.dur });
+    s.start(0);
+    s.tick(4.5); // 2 bars at 120 bpm = 4 s, plus a little of the next loop
+    expect(got[0]).toEqual({ t: "6:40", bar: 0, dur: 0.125 });
+    expect(got[16]).toEqual({ t: "6:56", bar: 1, dur: 0.125 });
+    expect(got[32].t).toBe("6:40"); // looped back to bar 1
+    const l = new StepScheduler({ chords: [{ name: "", beats: 4 }, { name: "", beats: 4 }], mode: "tab", tokens, bpm: 120, beatsPerBar: 4, swing: 0, loop: true, countInBars: 0, loopRange: [1, 1] });
+    const bars: number[] = [];
+    l.onSlot = (x) => bars.push(x.chordIdx);
+    l.start(0);
+    l.tick(4.5);
+    expect(new Set(bars)).toEqual(new Set([1]));
+  });
+});

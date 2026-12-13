@@ -1,5 +1,6 @@
 // The audio engine: sampled instruments, synthesized clicks, a lookahead transport and
 // an event log that can be replayed through an OfflineAudioContext into a WAV.
+import { parseToken } from "../tab";
 import { Note } from "tonal";
 import { bestVoicing, chordInfo, TUNINGS, type Instrument, type Voicing } from "../theory";
 import { clampBpm, parsePick, parseStrum, StepScheduler, type PatternMode, type Slot, type TransportSpec } from "./scheduler";
@@ -17,6 +18,9 @@ export interface PlaySpec {
   countIn?: number;
   metronome?: boolean;
   notes?: number[]; // scale mode
+  /** Tab mode: one token per 16th step (lib/tab.ts tabTokens), and how many bars that is. */
+  tab?: string[];
+  bars?: number;
   loopRange?: [number, number];
   ramp?: { step: number; max: number; every: number } | null;
   /** Chosen shapes per chord name (frets, low string first). */
@@ -363,25 +367,32 @@ export class AudioEngine {
       }
     }
     if (mode === "scale") tokens = (spec.notes ?? []).map(String);
+    if (mode === "tab") tokens = spec.tab ?? [];
     if ((mode === "strum" && !tokens.every((t) => /^[DUdux-]$/.test(t))) || (mode === "pick" && !parsePick(tokens.join(" ")))) {
       tokens = "D-DU-UDU".split("");
       mode = "strum";
     }
-    if (chords.length === 0 && mode !== "scale") mode = "metronome";
+    if (chords.length === 0 && mode !== "scale" && mode !== "tab") mode = "metronome";
+    const tabBpb = spec.beatsPerBar ?? 4;
     const bpm = clampBpm(spec.bpm ?? this.state.bpm);
     const metronome = spec.metronome ?? this.state.metronome;
     const swing = spec.swing ?? this.state.swing;
     const loopRange = spec.loopRange ?? this.state.loopRange ?? undefined;
     const tspec: TransportSpec = {
-      chords: mode === "scale" || mode === "metronome" ? [{ name: chords[0]?.name ?? "", beats: 4 }] : chords,
+      chords:
+        mode === "tab"
+          ? Array.from({ length: Math.max(1, spec.bars ?? Math.ceil(tokens.length / (tabBpb * 4))) }, () => ({ name: "", beats: tabBpb }))
+          : mode === "scale" || mode === "metronome"
+            ? [{ name: chords[0]?.name ?? "", beats: 4 }]
+            : chords,
       mode,
       tokens,
       bpm,
       beatsPerBar: spec.beatsPerBar ?? (tokens.length === 6 && mode !== "scale" ? 3 : 4),
-      swing,
+      swing: mode === "tab" ? 0 : swing,
       loop: spec.loop ?? true,
       countInBars: spec.countIn ?? 1,
-      loopRange: loopRange && chords.length ? loopRange : undefined,
+      loopRange: loopRange && (chords.length || mode === "tab") ? loopRange : undefined,
       ramp: (spec.ramp === undefined ? this.state.ramp : spec.ramp) ?? undefined,
     };
     const sch = new StepScheduler(tspec);
@@ -408,6 +419,15 @@ export class AudioEngine {
     else if (mode === "pick") this.pick(s.chordName, inst, s.time, s.token);
     else if (mode === "block" && s.token === "C") this.strum(s.chordName, inst, s.time, "D", 0.006);
     else if (mode === "scale" && s.token) this.note(inst, Number(s.token), s.time, 0.8, "scale", 0.9);
+    else if (mode === "tab" && s.token) {
+      const t = parseToken(s.token);
+      if (!t) return;
+      // each string is its own voice: a new note on a string chokes the last one, like a real string
+      const held = t.len * s.dur;
+      const len = t.dead ? 0.05 : t.pm ? Math.min(held, 0.16) : t.ring ? Math.max(held, 2.5) : held + 0.08;
+      const vel = t.dead ? 0.45 : t.pm ? 0.75 : 0.9;
+      t.notes.forEach((n, i) => this.note(inst, n.midi, s.time + i * 0.004, vel, `tab${n.string}`, len));
+    }
   }
 
   /** Coarse timer; all precision comes from the audio clock. */

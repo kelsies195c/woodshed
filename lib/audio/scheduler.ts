@@ -2,7 +2,7 @@
 // and every step inside [now, now + lookahead) is scheduled at an exact audio-clock
 // time. Pure TypeScript with an injected clock, so it is tested with a simulated one.
 
-export type PatternMode = "strum" | "pick" | "scale" | "block" | "metronome";
+export type PatternMode = "strum" | "pick" | "scale" | "block" | "metronome" | "tab";
 
 export interface SeqChord {
   name: string;
@@ -67,6 +67,8 @@ export class StepScheduler {
   }
 
   get slotsPerBar() {
+    // tab: one step per 16th, one "chord" per bar (so loop ranges are bar ranges)
+    if (this.spec.mode === "tab") return this.spec.beatsPerBar * 4;
     return this.spec.mode === "scale" || this.spec.mode === "metronome" || this.spec.mode === "block"
       ? this.spec.beatsPerBar * 2
       : Math.max(1, this.spec.tokens.length);
@@ -154,6 +156,7 @@ export class StepScheduler {
       const sib = this.slotInBar;
       let token = "";
       if (this.spec.mode === "scale") token = this.spec.tokens[this.scaleIdx % Math.max(1, this.spec.tokens.length)] ?? "";
+      else if (this.spec.mode === "tab") token = this.spec.tokens[this.chordIdx * spBar + this.slotInChord] ?? "";
       else if (this.spec.mode === "block") token = this.slotInChord === 0 ? "C" : "";
       else if (this.spec.mode !== "metronome") token = this.spec.tokens[sib % Math.max(1, this.spec.tokens.length)] ?? "-";
       slot = {
