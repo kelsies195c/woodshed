@@ -109,7 +109,9 @@ export function ChordCheckView({ chord, check, instrument: rawInstrument, target
     if (!match && was.current) litTimer.current = setTimeout(() => setLit(false), 900);
     was.current = match;
   }, [match]);
-  const c = live?.chroma ?? new Array(12).fill(0);
+  const raw = live?.chroma ?? new Array(12).fill(0);
+  const peak = Math.max(1e-6, ...raw);
+  const c = raw.map((v) => (live?.level && live.level > 0.004 ? v / peak : 0)); // loudest pitch class = full wedge
   const tones = new Set(info?.chroma ?? []);
   if (!info) return <div className="diagram diagram-bad">Unknown chord “{chord}”</div>;
   return (
@@ -121,12 +123,13 @@ export function ChordCheckView({ chord, check, instrument: rawInstrument, target
             const a0 = ((i - 0.45) / 12) * Math.PI * 2 - Math.PI / 2;
             const a1 = ((i + 0.45) / 12) * Math.PI * 2 - Math.PI / 2;
             const r0 = 30;
-            const r1 = 30 + 22 * Math.min(1, c[i] ?? 0) + 2;
-            const path = `M ${60 + Math.cos(a0) * r0} ${60 + Math.sin(a0) * r0} L ${60 + Math.cos(a0) * r1} ${60 + Math.sin(a0) * r1} A ${r1} ${r1} 0 0 1 ${60 + Math.cos(a1) * r1} ${60 + Math.sin(a1) * r1} L ${60 + Math.cos(a1) * r0} ${60 + Math.sin(a1) * r0} A ${r0} ${r0} 0 0 0 ${60 + Math.cos(a0) * r0} ${60 + Math.sin(a0) * r0} Z`;
+            const wedge = (r1: number) =>
+              `M ${60 + Math.cos(a0) * r0} ${60 + Math.sin(a0) * r0} L ${60 + Math.cos(a0) * r1} ${60 + Math.sin(a0) * r1} A ${r1} ${r1} 0 0 1 ${60 + Math.cos(a1) * r1} ${60 + Math.sin(a1) * r1} L ${60 + Math.cos(a1) * r0} ${60 + Math.sin(a1) * r0} A ${r0} ${r0} 0 0 0 ${60 + Math.cos(a0) * r0} ${60 + Math.sin(a0) * r0} Z`;
             const am = (i / 12) * Math.PI * 2 - Math.PI / 2;
             return (
               <g key={i} className={`wedge ${tones.has(i) ? "tone" : ""}`}>
-                <path d={path} />
+                <path className="wedge-track" d={wedge(57)} />
+                <path className="wedge-fill" d={wedge(31 + 26 * Math.min(1, c[i] ?? 0))} />
                 <text x={60 + Math.cos(am) * 21} y={60 + Math.sin(am) * 21 + 3} textAnchor="middle">
                   {n}
                 </text>
