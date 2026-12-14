@@ -1,6 +1,6 @@
 # Status
 
-Woodshed, Burn The Chat buildathon (OpenUI), Application track. All phases done locally. Not pushed, not deployed.
+Woodshed, Burn The Chat buildathon (OpenUI), Application track. Public at github.com/kelsies195c/woodshed, live at https://main.dsold6el2kalw.amplifyapp.com (AWS Amplify, every push to main deploys).
 
 | Phase | Status |
 |---|---|
@@ -70,6 +70,6 @@ npm run build                       # what amplify.yml runs
 
 ## Open
 
-- Live demo link: placeholder in README and film until a deploy exists (env var names in `.env.example` and
-  `amplify.yml`).
-- Remote and push: not done (no remote added).
+- Hosted check (14 Dec): a live ask renders (12-bar blues in E, one repair round, 2 model calls), the recorded answers
+  play, the 429 message shows, 390 px has no sideways scroll. Amplify returns the live answer in one piece instead of
+  streaming it, so on the hosted site a live screen appears at once; the recorded answers still stream line by line.

@@ -2,6 +2,8 @@
 
 **Ask how to play it. Get a practice screen you can play.**
 
+**Live demo: https://main.dsold6el2kalw.amplifyapp.com**. The example cards play recorded answers with no model call; typed questions go to the live model (rate-limited per visitor and per hour).
+
 Woodshed is a practice room for guitar, ukulele and piano. Type a question in plain words ("Teach me a 12-bar blues in
 A", "I keep fumbling the switch from C to G", "Easier way to play F?"). A model writes a small
 [OpenUI Lang](https://github.com/thesysdev/openui) program, and it streams in as a practice screen: chord charts, a
