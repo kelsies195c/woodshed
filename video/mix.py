@@ -62,22 +62,47 @@ for name, b in TL["beats"].items():
         pieces.append((os.path.join(here, "takes", take, "app.wav"), a - off, e - a, at))
         at += e - a
 
-inputs, chains = [], []
-for n, (src, start, dur, at) in enumerate(pieces):
-    inputs += ["-i", src]
-    gain = ""
-    pad = 0.0
+# Summed in numpy: ffmpeg's amix can end early on many delayed, padded pieces (it cut a 62.9 s bus to 54.2 s).
+import wave
+import numpy as np
+
+
+def read_wav(path, _c={}):
+    if path not in _c:
+        with wave.open(path) as w:
+            assert w.getsampwidth() == 2 and w.getframerate() == SR, path
+            a = np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").astype(np.float32) / 32768
+            _c[path] = a.reshape(-1, w.getnchannels()) if w.getnchannels() == 2 else np.repeat(a[:, None], 2, axis=1)
+    return _c[path]
+
+
+bus = np.zeros((int(round(DUR * SR)), 2), dtype=np.float32)
+fade = int(0.015 * SR)
+used = 0
+for src, start, dur, at in pieces:
     if start < 0:  # before the first engine event: silence
-        pad, dur, start = -start, dur + start, 0.0
-    if dur <= 0:
-        inputs = inputs[:-2]
+        at, dur, start = at - start, dur + start, 0.0
+    a = read_wav(src)
+    s0, n = int(round(start * SR)), int(round(dur * SR))
+    if n <= fade * 2:  # nothing of this piece reaches the engine's first sound
         continue
-    ms = int(round((at + pad) * 1000))
-    chains.append(f"[{len([c for c in chains])}:a]{gain}atrim=start={start:.4f}:duration={dur:.4f},asetpts=N/SR/TB,aformat=sample_rates={SR}:channel_layouts=stereo,"
-                  f"afade=t=in:d=0.015,afade=t=out:st={max(0, dur - 0.015):.4f}:d=0.015,adelay={ms}|{ms},apad=whole_dur={DUR}[p{len(chains)}]")
+    seg = a[s0:s0 + n].copy()
+    if len(seg) <= fade * 2:
+        continue
+    ramp = np.linspace(0, 1, fade, dtype=np.float32)[:, None]
+    seg[:fade] *= ramp
+    seg[-fade:] *= ramp[::-1]
+    o = int(round(at * SR))
+    seg = seg[:max(0, len(bus) - o)]
+    bus[o:o + len(seg)] += seg
+    used += 1
 app_bus0 = os.path.join(work, "app-bus0.wav")
-ff(*inputs, "-filter_complex", ";".join(chains) + ";" + "".join(f"[p{n}]" for n in range(len(chains)))
-   + f"amix=inputs={len(chains)}:normalize=0:duration=longest,atrim=0:{DUR}[o]", "-map", "[o]", "-ar", str(SR), "-ac", "2", app_bus0)
+with wave.open(app_bus0, "wb") as w:
+    w.setnchannels(2)
+    w.setsampwidth(2)
+    w.setframerate(SR)
+    w.writeframes((np.clip(bus, -1, 1) * 32767).astype("<i2").tobytes())
+chains = [None] * used
 i, _ = lufs(app_bus0)
 app_bus = os.path.join(work, "app-bus.wav")
 ff("-i", app_bus0, "-af", f"volume={-21 - i:.2f}dB", app_bus)
