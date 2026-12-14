@@ -1,18 +1,16 @@
 {
-  "ranAt": "2026-12-13T16:06:03.872Z",
+  "ranAt": "2026-12-14T01:27:38.403Z",
   "results": [
     {
       "id": "blues",
       "width": 1440,
       "title": "12-Bar Blues in A",
       "parts": [
-        "part-text",
         "part-timeline",
+        "part-next",
         "part-drill",
-        "part-stack",
         "part-strum",
-        "part-tempo",
-        "part-next"
+        "part-tempo"
       ],
       "changed": [],
       "notice": "",
@@ -27,9 +25,7 @@
         "stoppedByKey": true
       },
       "followup": "10 bpm slower",
-      "followupChanged": [
-        "feel"
-      ],
+      "followupChanged": [],
       "followupTitle": "12-Bar Blues in A",
       "modelCalls": 0
     },
@@ -38,16 +34,14 @@
       "width": 1440,
       "title": "Grade G, C, D changes",
       "parts": [
-        "part-text",
         "part-timeline",
         "part-card",
         "part-chordcheck",
         "part-chordcheck",
         "part-chordcheck",
+        "part-next",
         "part-card",
         "part-log",
-        "part-next",
-        "part-stack",
         "part-tempo",
         "part-metronome"
       ],
@@ -64,9 +58,7 @@
         "stoppedByKey": true
       },
       "followup": "10 bpm slower",
-      "followupChanged": [
-        "feel"
-      ],
+      "followupChanged": [],
       "followupTitle": "Grade G, C, D changes",
       "modelCalls": 0
     },
@@ -75,13 +67,11 @@
       "width": 1440,
       "title": "Palm-Muted Gallop Riff",
       "parts": [
-        "part-text",
         "part-tab",
-        "part-stack",
+        "part-next",
         "part-strum",
         "part-tempo",
-        "part-metronome",
-        "part-next"
+        "part-metronome"
       ],
       "changed": [],
       "notice": "",
@@ -96,9 +86,7 @@
         "stoppedByKey": true
       },
       "followup": "10 bpm faster",
-      "followupChanged": [
-        "feel"
-      ],
+      "followupChanged": [],
       "followupTitle": "Palm-Muted Gallop Riff",
       "modelCalls": 0
     },
@@ -107,17 +95,14 @@
       "width": 1440,
       "title": "C to G, clean",
       "parts": [
-        "part-text",
-        "part-stack",
-        "part-diagram",
-        "part-diagram",
-        "part-card",
         "part-timeline",
-        "part-stack",
-        "part-strum",
-        "part-tempo",
         "part-drill",
-        "part-next"
+        "part-next",
+        "part-stack",
+        "part-diagram",
+        "part-diagram",
+        "part-strum",
+        "part-tempo"
       ],
       "changed": [],
       "notice": "",
@@ -145,12 +130,11 @@
       "title": "12-Bar Blues in A, 70→100",
       "parts": [
         "part-timeline",
+        "part-next",
         "part-drill",
         "part-drill",
-        "part-stack",
         "part-strum",
-        "part-tempo",
-        "part-next"
+        "part-tempo"
       ],
       "changed": [],
       "notice": "",
@@ -166,7 +150,6 @@
       },
       "followup": "Straight feel",
       "followupChanged": [
-        "feel",
         "next"
       ],
       "followupTitle": "12-Bar Blues in A, 70→100",
@@ -177,7 +160,6 @@
       "width": 1440,
       "title": "Learn Notes on Low E and A",
       "parts": [
-        "part-text",
         "part-drill",
         "part-next"
       ],
@@ -202,13 +184,11 @@
       "width": 1440,
       "title": "Keep Time with Strumming",
       "parts": [
-        "part-text",
         "part-timeline",
-        "part-stack",
-        "part-strum",
-        "part-tempo",
         "part-drill",
-        "part-next"
+        "part-next",
+        "part-strum",
+        "part-tempo"
       ],
       "changed": [],
       "notice": "",
@@ -223,9 +203,7 @@
         "stoppedByKey": true
       },
       "followup": "10 bpm slower",
-      "followupChanged": [
-        "feel"
-      ],
+      "followupChanged": [],
       "followupTitle": "Keep Time with Strumming",
       "modelCalls": 0
     },
@@ -234,15 +212,13 @@
       "width": 1440,
       "title": "A Minor Pentatonic for Solos",
       "parts": [
-        "part-text",
         "part-card",
         "part-fretboard",
         "part-timeline",
-        "part-stack",
+        "part-next",
         "part-strum",
         "part-metronome",
-        "part-tempo",
-        "part-next"
+        "part-tempo"
       ],
       "changed": [],
       "notice": "",
@@ -269,14 +245,13 @@
       "width": 1440,
       "title": "Easier F Chord",
       "parts": [
-        "part-text",
+        "part-timeline",
+        "part-next",
         "part-card",
         "part-diagram",
         "part-diagram",
         "part-diagram",
-        "part-timeline",
-        "part-tempo",
-        "part-next"
+        "part-tempo"
       ],
       "changed": [],
       "notice": "",
@@ -303,13 +278,12 @@
       "width": 1440,
       "title": "Sad & Pretty in Dm",
       "parts": [
-        "part-text",
         "part-timeline",
-        "part-pick",
-        "part-tempo",
         "part-card",
         "part-fretboard",
-        "part-next"
+        "part-next",
+        "part-pick",
+        "part-tempo"
       ],
       "changed": [],
       "notice": "",
@@ -335,12 +309,11 @@
       "width": 1440,
       "title": "House of the Rising Sun",
       "parts": [
-        "part-text",
         "part-timeline",
-        "part-stack",
+        "part-next",
+        "part-text",
         "part-strum",
-        "part-tempo",
-        "part-next"
+        "part-tempo"
       ],
       "changed": [],
       "notice": "",
@@ -355,9 +328,7 @@
         "stoppedByKey": true
       },
       "followup": "10 bpm slower",
-      "followupChanged": [
-        "feel"
-      ],
+      "followupChanged": [],
       "followupTitle": "House of the Rising Sun",
       "modelCalls": 0
     },
@@ -373,22 +344,18 @@
       "width": 390,
       "title": "12-Bar Blues in A",
       "parts": [
-        "part-text",
         "part-timeline",
+        "part-next",
         "part-drill",
-        "part-stack",
         "part-strum",
-        "part-tempo",
-        "part-next"
+        "part-tempo"
       ],
       "changed": [],
       "notice": "",
       "source": "Recorded answer",
       "tempo": "72",
       "followup": "10 bpm slower",
-      "followupChanged": [
-        "feel"
-      ],
+      "followupChanged": [],
       "followupTitle": "12-Bar Blues in A",
       "modelCalls": 0
     },
@@ -397,16 +364,14 @@
       "width": 390,
       "title": "Grade G, C, D changes",
       "parts": [
-        "part-text",
         "part-timeline",
         "part-card",
         "part-chordcheck",
         "part-chordcheck",
         "part-chordcheck",
+        "part-next",
         "part-card",
         "part-log",
-        "part-next",
-        "part-stack",
         "part-tempo",
         "part-metronome"
       ],
@@ -415,9 +380,7 @@
       "source": "Recorded answer",
       "tempo": "60",
       "followup": "10 bpm slower",
-      "followupChanged": [
-        "feel"
-      ],
+      "followupChanged": [],
       "followupTitle": "Grade G, C, D changes",
       "modelCalls": 0
     },
@@ -426,22 +389,18 @@
       "width": 390,
       "title": "Palm-Muted Gallop Riff",
       "parts": [
-        "part-text",
         "part-tab",
-        "part-stack",
+        "part-next",
         "part-strum",
         "part-tempo",
-        "part-metronome",
-        "part-next"
+        "part-metronome"
       ],
       "changed": [],
       "notice": "",
       "source": "Recorded answer",
       "tempo": "60",
       "followup": "10 bpm faster",
-      "followupChanged": [
-        "feel"
-      ],
+      "followupChanged": [],
       "followupTitle": "Palm-Muted Gallop Riff",
       "modelCalls": 0
     },
@@ -450,17 +409,14 @@
       "width": 390,
       "title": "C to G, clean",
       "parts": [
-        "part-text",
-        "part-stack",
-        "part-diagram",
-        "part-diagram",
-        "part-card",
         "part-timeline",
-        "part-stack",
-        "part-strum",
-        "part-tempo",
         "part-drill",
-        "part-next"
+        "part-next",
+        "part-stack",
+        "part-diagram",
+        "part-diagram",
+        "part-strum",
+        "part-tempo"
       ],
       "changed": [],
       "notice": "",
@@ -480,12 +436,11 @@
       "title": "12-Bar Blues in A, 70→100",
       "parts": [
         "part-timeline",
+        "part-next",
         "part-drill",
         "part-drill",
-        "part-stack",
         "part-strum",
-        "part-tempo",
-        "part-next"
+        "part-tempo"
       ],
       "changed": [],
       "notice": "",
@@ -493,7 +448,6 @@
       "tempo": "70",
       "followup": "Straight feel",
       "followupChanged": [
-        "feel",
         "next"
       ],
       "followupTitle": "12-Bar Blues in A, 70→100",
@@ -504,7 +458,6 @@
       "width": 390,
       "title": "Learn Notes on Low E and A",
       "parts": [
-        "part-text",
         "part-drill",
         "part-next"
       ],
@@ -525,22 +478,18 @@
       "width": 390,
       "title": "Keep Time with Strumming",
       "parts": [
-        "part-text",
         "part-timeline",
-        "part-stack",
-        "part-strum",
-        "part-tempo",
         "part-drill",
-        "part-next"
+        "part-next",
+        "part-strum",
+        "part-tempo"
       ],
       "changed": [],
       "notice": "",
       "source": "Recorded answer",
       "tempo": "66",
       "followup": "10 bpm slower",
-      "followupChanged": [
-        "feel"
-      ],
+      "followupChanged": [],
       "followupTitle": "Keep Time with Strumming",
       "modelCalls": 0
     },
@@ -549,15 +498,13 @@
       "width": 390,
       "title": "A Minor Pentatonic for Solos",
       "parts": [
-        "part-text",
         "part-card",
         "part-fretboard",
         "part-timeline",
-        "part-stack",
+        "part-next",
         "part-strum",
         "part-metronome",
-        "part-tempo",
-        "part-next"
+        "part-tempo"
       ],
       "changed": [],
       "notice": "",
@@ -576,14 +523,13 @@
       "width": 390,
       "title": "Easier F Chord",
       "parts": [
-        "part-text",
+        "part-timeline",
+        "part-next",
         "part-card",
         "part-diagram",
         "part-diagram",
         "part-diagram",
-        "part-timeline",
-        "part-tempo",
-        "part-next"
+        "part-tempo"
       ],
       "changed": [],
       "notice": "",
@@ -602,13 +548,12 @@
       "width": 390,
       "title": "Sad & Pretty in Dm",
       "parts": [
-        "part-text",
         "part-timeline",
-        "part-pick",
-        "part-tempo",
         "part-card",
         "part-fretboard",
-        "part-next"
+        "part-next",
+        "part-pick",
+        "part-tempo"
       ],
       "changed": [],
       "notice": "",
@@ -626,21 +571,18 @@
       "width": 390,
       "title": "House of the Rising Sun",
       "parts": [
-        "part-text",
         "part-timeline",
-        "part-stack",
+        "part-next",
+        "part-text",
         "part-strum",
-        "part-tempo",
-        "part-next"
+        "part-tempo"
       ],
       "changed": [],
       "notice": "",
       "source": "Recorded answer",
       "tempo": "68",
       "followup": "10 bpm slower",
-      "followupChanged": [
-        "feel"
-      ],
+      "followupChanged": [],
       "followupTitle": "House of the Rising Sun",
       "modelCalls": 0
     }
