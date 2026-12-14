@@ -780,6 +780,13 @@ export function TimerView({ seconds, label, withPlayback }: { seconds?: number; 
 export function PracticeLogView({ log }: { log: Partial<LogSummary> | null | undefined }) {
   const week = log?.week ?? [];
   const max = Math.max(10, ...week.map((d) => d.minutes));
+  // Nothing logged yet: say how it fills instead of showing 0 / 0 / —.
+  if (!log?.streakDays && !log?.minutesToday && !log?.bestBpm && !week.some((d) => d.minutes))
+    return (
+      <div className="plog">
+        <p className="plog-empty">Nothing logged yet. Play a screen for a minute and your streak, minutes and best tempo show up here.</p>
+      </div>
+    );
   return (
     <div className="plog">
       <div className="plog-stats">

@@ -5783,3 +5783,11 @@ kbd {
 .main:has(> .program) .desk-dock .ramp {
   display: none;
 }
+
+/* practice log before anything is logged */
+.plog-empty {
+  margin: 0;
+  color: var(--ink-2, #b9a68c);
+  font-size: 14px;
+  line-height: 1.5;
+}
