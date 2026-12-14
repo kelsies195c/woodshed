@@ -1,4 +1,5 @@
 // The takes of the Woodshed film (v2-v4). Usage: node takes.mjs <write|share|blues|rush|switch|gallop|phone|sync>
+//   v5-rush | v5-switch | v5-riff | v5-penta  (v5) 1440 px: a recorded answer's card, the pane writes, the screen runs
 //   share   (v4) recorded blues answer practised 33 s, Share, opened from the link, start page stats, light theme -> 0 requests
 //   write   (v3) 1440 px: typed "Teach me a 12-bar blues in A" (live model); the program pane writes the OpenUI Lang
 //           beside the screen as it assembles, folds away, play, Band panel, stop, tap "Same on ukulele" (live
@@ -14,7 +15,7 @@
 import { BASE, setup } from "./rec.mjs";
 
 const take = process.argv[2];
-const opts = take === "phone" ? { w: 390, h: 844, dpr: 2 } : take === "write" ? { w: 1440, h: 900, dpr: 2 } : take === "sync" ? { w: 1280, h: 900, dpr: 2, mic: true } : { w: 1280, h: 900, dpr: 2 };
+const opts = take === "phone" ? { w: 390, h: 844, dpr: 2 } : take === "write" || take.startsWith("v5-") ? { w: 1440, h: 900, dpr: 2 } : take === "sync" ? { w: 1280, h: 900, dpr: 2, mic: true } : { w: 1280, h: 900, dpr: 2 };
 const t = await setup(take, opts);
 const { page, cur, mark, start, stop, scroll, done, rects } = t;
 const pause = (ms) => page.waitForTimeout(ms);
@@ -54,7 +55,57 @@ async function preset(re) {
   await rects("parts", PARTS);
 }
 
-if (take === "write") {
+// v5: a recorded answer is born on camera at 1440 px: the card is clicked, the pane writes beside the screen (the
+// key statement's line is logged while the pane is open), it folds, then the screen does its job
+const V5 = {
+  "v5-rush": { card: /^My strumming keeps rushing/, key: "TimingMeter(", run: async () => {
+    await cur.click(page.locator(".demobtn"), "demo"); mark("demo"); await pause(900);
+    await cur.click(page.getByRole("button", { name: /Check my timing/ }), "go"); mark("go"); await cur.hide(); await pause(9000);
+  } },
+  "v5-switch": { card: /^I keep fumbling the switch/, key: "ChangeChallenge(", run: async () => {
+    await cur.click(page.locator(".demobtn"), "demo"); mark("demo"); await pause(900);
+    await cur.click(page.getByRole("button", { name: /Start 60 seconds/ }), "go"); mark("go"); await cur.hide(); await pause(11000);
+  } },
+  "v5-riff": { card: /gallop riff/, key: "Tab(", run: async () => {
+    await cur.click(page.locator(".desk-stage .playbig").first(), "go"); mark("go"); await cur.hide(); await pause(9000);
+    await page.evaluate(() => document.activeElement?.blur()); await page.keyboard.press("Space");
+  } },
+  "v5-penta": { card: /^Show me the A minor pentatonic/, key: "Fretboard(", run: async () => {
+    const b = page.locator("button", { hasText: "Play the box" }).first();
+    await b.scrollIntoViewIfNeeded(); await pause(500);
+    await cur.click(b, "go"); mark("go"); await cur.hide(); await pause(7000);
+  } },
+};
+if (V5[take]) {
+  const v = V5[take];
+  await start();
+  await pause(1500);
+  await rects("card", ".example, .preset, [class*=example] button");
+  await cur.click(page.getByRole("button", { name: v.card }).first(), "ask");
+  mark("ask");
+  await page.waitForSelector(".program", { timeout: 10_000 });
+  mark("pane");
+  await page.waitForSelector(PARTS, { state: "attached" });
+  mark("first-part");
+  await done();
+  mark("written");
+  await rects("pane", ".program");
+  const key = await page.evaluate((k) => {
+    const el = [...document.querySelectorAll(".program .pline")].find((e) => e.textContent.includes(k));
+    if (!el) return null;
+    const b = el.getBoundingClientRect();
+    return [Math.round(b.x), Math.round(b.y), Math.round(b.width), Math.round(b.height), el.textContent.trim().slice(0, 60)];
+  }, v.key);
+  mark("keyline", { rect: key });
+  console.log("key line", JSON.stringify(key));
+  if (!key) throw new Error("key statement not in the pane: " + v.key);
+  await page.waitForSelector(".program", { state: "detached", timeout: 8000 });
+  mark("folded");
+  await rects("stage", ".desk-stage");
+  await pause(600);
+  await v.run();
+  mark("end");
+} else if (take === "write") {
   // v3: nothing is cut while the model writes; the pane opens by itself while the answer streams
   await start();
   await pause(600);
@@ -320,6 +371,6 @@ if (take === "write") {
   await pause(17000);
   await page.keyboard.press("Space");
   await pause(500);
-} else throw new Error("take: write | share | blues | rush | switch | gallop | phone | sync");
+} else throw new Error("take: v5-rush | v5-switch | v5-riff | v5-penta | write | share | blues | rush | switch | gallop | phone | sync");
 
 await stop();
