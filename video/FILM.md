@@ -1,5 +1,61 @@
 # Woodshed demo film
 
+**v5 (current: every screen born on camera, light voice):** `video/out/woodshed-demo-v5.mp4`: 62.9 s, 1920×1080, 30 fps,
+H.264 (crf 17, yuv420p) + AAC 48 kHz stereo, about 24 MB, metadata stripped. Loudness −14.1 LUFS integrated, true peak
+−1.6 dBFS. Not tracked (the repo goes public; only v1 and v4 are). Stills: `video/out/stills-v5/`.
+
+| # | time (s) | clock | headline | how the screen is made |
+|---|---|---|---|---|
+| 1 | 0–3.4 | 6:42 PM | I want to learn the blues. / So I just ask. | typed in the app (live) |
+| 2 | 3.4–8.6 | 6:42 PM | It writes the lesson. / Line by line, part by part. | live stream, real speed, counter 0 → 1 → 2 (repair round) |
+| 3 | 8.6–14.4 | 6:50 PM | Playing alone is dull. / A band joins in. | the lane, the Band panel |
+| 4 | 14.4–21.2 | 7:15 PM | I only own a ukulele. / It rewrites two lines. | tapped next step (live), the patch lights `play =` and `next =`, counter 2 → 3, then the ukulele lane |
+| 5 | 21.2–28.5 | 7:40 PM | My strumming keeps rushing. / It writes a timing drill. | card → pane → push-in on `meter = TimingMeter(` → the meter grades the demo player |
+| 6 | 28.5–35.7 | 8:20 PM | I keep fumbling C to G. / It writes a one-minute drill. | card → `reps = ChangeChallenge(` → the ring counts |
+| 7 | 35.7–43.3 | 9:30 PM | Tabs lose me mid-riff. / It writes a riff that scrolls. | card → `riff = Tab(` → the tab flows |
+| 8 | 43.3–51.0 | 10:20 PM | My solos sound the same. / It maps the scale. | card → `scale = Card([Fretboard(` → the box plays |
+| 9 | 51.0–57.9 | 11:30 PM | Keep the evening. / Or send the screen. | Share, the start page numbers, dark → light |
+| 10 | 57.9–62.9 | — | end card (light) | — |
+
+- **Voice:** Kokoro af_heart, `vo/lines-v5.json` (wavs in `vo/v5/`, untracked), six short lines placed only where the
+  app is silent (while the pane writes, on the share), so none covers a part's first sound.
+- **The recorded beats' ask:** the clicked start-page card carries the question in the learner's words; the headline
+  and its dark floor fade in when the pane opens, so the card can be read first.
+- **Takes:** `v5-rush`, `v5-switch`, `v5-riff`, `v5-penta` (1440 px, recorded answers, 0 model requests); the live
+  `write` take and the `share` take are reused from v3/v4.
+- **Mix:** the app bus is now summed in numpy; ffmpeg's amix ended a bus of many delayed pieces early (62.9 s → 54.2 s).
+- Rebuild: `python3 -I make_timeline_v5.py`, then `FILM=v5 CHUNK=75 heavy-run ./render.sh` (75-frame chunks: the
+  2880 px clips push a 150-frame chunk past 3 GB).
+
+## v5 beat sheet (every screen is born on camera)
+
+Planned before the cut. v4's style (problems first, two-line headlines, darkened footage with push-ins and a light
+band, the evening clock, no voice, dark-to-light ending), with one new rule: every practice screen in the film is
+made on camera. Each problem beat runs: the problem as a headline, the ask, the OpenUI Lang pane writing beside the
+screen while the parts land (a push-in on the key statement), then the screen doing its job.
+
+- **The ask.** The blues and the ukulele follow-up are live and typed or tapped in the app. The other screens are
+  recorded real model answers that replay with their original token timing through the same pane. In the app a
+  recorded answer starts from its card on the start page (typing a question always goes to the live model), so in
+  those beats the ask is the click on the card that carries the question. They are labelled "Recorded answer, real
+  timing", as the app labels them. Their streams last 1-2 s, so nothing is sped up and no speed badge is needed.
+- **Pin and phone are cut.** Neither makes a screen. "Pick up where you left off" still shows in the ending (the
+  share take's start page), and the phone width (390 px) has no pane to show the writing.
+- All desktop takes for v5 are 1440 px wide, so the pane opens beside the screen.
+
+| # | clock | problem | headline (line 1 / line 2) | ask | key statement | the screen does |
+|---|---|---|---|---|---|---|
+| 1 | 6:42 PM | "Where do I even start with the blues?" | I want to learn the blues. / So I just ask. | typed, live | — | — |
+| 2 | 6:42 PM | (the build) | It writes the lesson. / Line by line, part by part. | live stream, counter 1 → 2 (repair round) | the whole program | the screen assembles |
+| 3 | 6:50 PM | "Playing alone is dull." | Playing alone is dull. / A band joins in. | — | — | the lane flows, the Band panel |
+| 4 | 7:15 PM | "I only own a ukulele." | I only own a ukulele. / It rewrites two lines. | tapped next step, live, counter 2 → 3 | the lit `play =` and `next =` lines | the ukulele lane |
+| 5 | 7:40 PM | "My strumming keeps rushing." | My strumming keeps rushing. / It writes a timing drill. | card, recorded | `meter = TimingMeter(` | the demo player strums, the meter grades |
+| 6 | 8:20 PM | "I keep fumbling C to G." | I keep fumbling C to G. / It writes a one-minute drill. | card, recorded | `reps = ChangeChallenge(` | the ring counts clean changes |
+| 7 | 9:30 PM | "Tabs lose me mid-riff." | Tabs lose me mid-riff. / It writes a riff that scrolls. | card, recorded | `riff = Tab(` | the tab flows past the playhead |
+| 8 | 10:20 PM | "My solos all sound the same." | My solos sound the same. / It maps the scale. | card, recorded | the Fretboard statement | the box plays note by note |
+| 9 | 11:30 PM | "Did tonight count?" | Keep the evening. / Or send the screen. | — | — | Share, the start page numbers, dark → light |
+| 10 | — | — | end card (light) | — | — | — |
+
 **v4 (story style, no voice):** `video/out/woodshed-demo-v4.mp4`: 62.6 s, 1920×1080, 30 fps, H.264 (crf 17, yuv420p) +
 AAC 48 kHz stereo, 21.1 MB (tracked), metadata stripped. Loudness −14.5 LUFS integrated, true peak −2.2 dBFS. Stills:
 `video/out/stills-v4/`. The beat sheet is below; as cut:
