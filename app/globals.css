@@ -5791,3 +5791,12 @@ kbd {
   font-size: 14px;
   line-height: 1.5;
 }
+
+/* while it plays the chord shapes are hidden, so the timeline goes back to a column and the lane, not the bar map,
+   takes the spare height (the grid's 1fr row otherwise lands on the bar map and leaves a band above the lane) */
+@media (min-width: 900px) {
+  .desk-slot .timeline.is-playing:has(> .timeline-diagrams) {
+    display: flex;
+    flex-direction: column;
+  }
+}
