@@ -21,3 +21,9 @@ video/vo/*.wav
 video/vo/*/*.wav
 video/work/
 __pycache__/
+
+# internal review notes, not part of the app
+judge-report.md
+docs/ux/competitor-gaps.md
+docs/ux/racksmith-review.md
+docs/ux/after/*.mp4
